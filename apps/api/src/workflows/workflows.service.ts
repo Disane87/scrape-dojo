@@ -111,7 +111,7 @@ export class WorkflowsService {
   ): Promise<WorkflowDocument> {
     await this.assertValid(definition, options);
     const { id } = definition;
-    const file = `${id}.jsonc`;
+    const file = path.basename(`${id}.jsonc`);
     const target = path.join(this.configService.getSitesPath(), file);
     if (
       this.readFiles().some((entry) => entry.definition.id === id) ||
@@ -440,8 +440,9 @@ function readableHtml(selector: string): string | null {
       if (!keep.test(name)) element.removeAttribute(name);
     }
   }
-  return root.outerHTML
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\s+/g, ' ')
-    .replace(/> </g, '>\n<');
+  const comments = document.createNodeIterator(root, NodeFilter.SHOW_COMMENT);
+  for (let node = comments.nextNode(); node; node = comments.nextNode()) {
+    (node as Comment).remove();
+  }
+  return root.outerHTML.replace(/\s+/g, ' ').replace(/> </g, '>\n<');
 }

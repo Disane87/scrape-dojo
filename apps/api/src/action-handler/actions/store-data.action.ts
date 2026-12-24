@@ -96,23 +96,17 @@ export class StoreDataAction extends BaseAction<StoreDataParams> {
    */
   private setNested(key: string, value: unknown): void {
     const teile = key.split('.');
-    // Würde Object.prototype und damit jedes Objekt der API verändern
-    if (teile.includes('__proto__')) {
-      throw new Error(`"${key}" is not allowed as a key.`);
-    }
-    if (teile.length === 1) {
-      this.storedData[key] = value;
-      return;
-    }
-
     let ziel: Record<string, any> = this.storedData;
-    for (let i = 0; i < teile.length - 1; i++) {
-      const t = teile[i];
-      if (typeof ziel[t] !== 'object' || ziel[t] === null) {
-        ziel[t] = {};
+    for (const [i, t] of teile.entries()) {
+      // Würde Object.prototype und damit jedes Objekt der API verändern
+      if (t === '__proto__') {
+        throw new Error(`"${key}" is not allowed as a key.`);
       }
-      ziel = ziel[t];
+      const naechstes = ziel[t];
+      if (i === teile.length - 1) ziel[t] = value;
+      else if (typeof naechstes === 'object' && naechstes !== null) {
+        ziel = naechstes;
+      } else ziel = ziel[t] = {};
     }
-    ziel[teile[teile.length - 1]] = value;
   }
 }

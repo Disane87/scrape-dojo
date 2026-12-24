@@ -81,7 +81,7 @@ describe('WorkflowsService', () => {
     expect(scrapeService.reloadScrapeDefinitions).toHaveBeenCalledTimes(1);
 
     const file = path.join(sites, 'shop.jsonc');
-    const commented = fs.readFileSync(file, 'utf-8').replace('{', '{ // note');
+    const commented = `{ // note${fs.readFileSync(file, 'utf-8').slice(1)}`;
     fs.writeFileSync(file, commented);
 
     const changed = await service.update(
