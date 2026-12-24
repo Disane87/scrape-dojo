@@ -1086,7 +1086,7 @@
     "waitForSelector": {
       "title": "Auf Element warten",
       "description": "Wartet, bis ein Element auf der Seite erscheint",
-      "result": "true oder false, wenn ein optionales Element fehlt",
+      "result": "true oder false, wenn beim optionalen Warten die Zeit abläuft",
       "params": {
         "selector": {
           "label": "CSS-Selektor",
@@ -1099,6 +1099,10 @@
         "optional": {
           "label": "Optional",
           "description": "Ohne Fehler weitermachen, wenn das Element fehlt."
+        },
+        "hidden": {
+          "label": "Warten, bis es weg ist",
+          "description": "Wartet darauf, dass das Element verschwindet statt erscheint."
         },
         "condition": {
           "label": "Nur wenn",

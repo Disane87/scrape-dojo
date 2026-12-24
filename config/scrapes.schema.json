@@ -1265,6 +1265,20 @@
                     "description": "Continue without an error when the element is missing.",
                     "default": false
                   },
+                  "hidden": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Wait until it is gone",
+                    "description": "Wait until the element disappears instead of appears.",
+                    "default": false
+                  },
                   "condition": {
                     "type": ["string", "number"],
                     "title": "Only if",
