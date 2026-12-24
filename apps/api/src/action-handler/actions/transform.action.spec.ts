@@ -154,5 +154,14 @@ describe('TransformAction', () => {
 
       expect(result).toBe(42);
     });
+
+    it('should return objects that can be turned into text', async () => {
+      action = createAction({ expression: "[{ 'a': { 'b': 1 } }]" });
+
+      const result = await action.run();
+
+      expect(result).toEqual([{ a: { b: 1 } }]);
+      expect(() => `${result} ${(result as any)[0].a}`).not.toThrow();
+    });
   });
 });
