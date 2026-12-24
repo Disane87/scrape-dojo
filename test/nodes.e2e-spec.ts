@@ -387,6 +387,30 @@ describe('nodes in a real browser', () => {
       expect(previousData.get('seen')).toEqual(['10', '20', '30']);
     });
 
+    it('does not carry a value over to an item that has none', async () => {
+      const { exec, previousData } = run();
+      await exec('getAll', { selector: '.product' }, 'products');
+      await exec('loop', {
+        elementKey: 'products',
+        actions: [
+          act(
+            'extract',
+            {
+              element: '$loopItem',
+              selector: ':scope:first-child .price',
+            },
+            'price',
+          ),
+          act(
+            'transform',
+            { expression: '$append(seen, [{"price": price}])' },
+            'seen',
+          ),
+        ],
+      });
+      expect(previousData.get('seen')).toEqual([{ price: '10' }, {}, {}]);
+    });
+
     it('reverse does not modify the source list', async () => {
       const { exec, previousData } = run();
       previousData.set('list', ['a', 'b', 'c']);

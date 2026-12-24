@@ -178,8 +178,10 @@ export class LoopAction extends BaseAction<LoopActionParams> {
             break; // Breche die innere Schleife ab (Actions), gehe zur nächsten Iteration
           }
 
-          // Speichere Ergebnis in previousData
-          if (ret !== undefined && ret !== null) {
+          // Ohne Ergebnis darf nicht der Wert der vorigen Iteration stehen bleiben
+          if (ret === undefined || ret === null) {
+            this.previousData.delete(actionConfig.name);
+          } else {
             this.previousData.set(actionConfig.name, ret);
           }
         } catch (error) {
