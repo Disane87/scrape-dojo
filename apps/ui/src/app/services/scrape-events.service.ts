@@ -24,13 +24,21 @@ export class ScrapeEventsService {
 
   readonly events$ = this.eventsSubject.asObservable();
 
+  constructor() {
+    // Seiten im Back/Forward-Cache halten ihre Verbindung offen. Nach sechs davon
+    // (HTTP/1.1-Limit pro Host) lädt der Browser gar nichts mehr.
+    window.addEventListener('pagehide', () => this.disconnect());
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) this.connect();
+    });
+  }
+
   connect(): void {
     if (this.eventSource || this.connecting) {
       return;
     }
 
-    const token = this.authService.getAccessToken();
-    if (!token) {
+    if (!this.authService.canUseApi()) {
       // Not authenticated -> don't start SSE (prevents noisy reconnect loops)
       return;
     }
@@ -86,7 +94,7 @@ export class ScrapeEventsService {
 
             this.retryTimeout = setTimeout(() => {
               this.retryTimeout = null;
-              if (this.authService.getAccessToken()) {
+              if (this.authService.canUseApi()) {
                 this.connect();
               }
             }, delay);
@@ -109,7 +117,7 @@ export class ScrapeEventsService {
 
         this.retryTimeout = setTimeout(() => {
           this.retryTimeout = null;
-          if (this.authService.getAccessToken()) {
+          if (this.authService.canUseApi()) {
             this.connect();
           }
         }, delay);

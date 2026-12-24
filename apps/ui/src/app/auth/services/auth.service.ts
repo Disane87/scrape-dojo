@@ -1,7 +1,7 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, firstValueFrom, of, throwError } from 'rxjs';
 import { tap, catchError, map, switchMap, finalize } from 'rxjs/operators';
 import {
   User,
@@ -35,6 +35,7 @@ export class AuthService {
   private _oidcConfig = signal<OidcConfig | null>(null);
   private _isInitialized = signal(false);
   private _sessionValidated = signal(false);
+  private configRequest: Promise<OidcConfig> | null = null;
 
   // Public computed signals
   readonly user = this._user.asReadonly();
@@ -51,6 +52,10 @@ export class AuthService {
 
   readonly isAuthenticated = computed(
     () => !!this._user() && !!this.getAccessToken(),
+  );
+  /** Mit SCRAPE_DOJO_AUTH_ENABLED=false gibt es weder Login noch Token */
+  readonly authDisabled = computed(
+    () => this._oidcConfig()?.authEnabled === false,
   );
   readonly isAdmin = computed(() => this._user()?.role === 'admin');
   readonly displayName = computed(() => {
@@ -103,16 +108,31 @@ export class AuthService {
   /**
    * Load OIDC configuration
    */
-  loadOidcConfig(): void {
-    this.http.get<OidcConfig>('/api/auth/oidc/config').subscribe({
-      next: (config) => {
-        this._oidcConfig.set(config);
-      },
-      error: (err) => {
+  loadOidcConfig(): Promise<OidcConfig> {
+    this.configRequest ??= firstValueFrom(
+      this.http.get<OidcConfig>('/api/auth/oidc/config'),
+    )
+      .catch((err): OidcConfig => {
         console.error('Failed to load OIDC config:', err);
-        this._oidcConfig.set({ enabled: false, name: '' });
-      },
-    });
+        this.configRequest = null;
+        return {
+          enabled: false,
+          name: '',
+          authEnabled: true,
+          allowLocalLogin: true,
+          allowRegistration: true,
+        };
+      })
+      .then((config) => {
+        this._oidcConfig.set(config);
+        if (!config.authEnabled) this._sessionValidated.set(true);
+        return config;
+      });
+    return this.configRequest;
+  }
+
+  canUseApi(): boolean {
+    return !!this.getAccessToken() || this.authDisabled();
   }
 
   /**

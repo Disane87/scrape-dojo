@@ -69,6 +69,45 @@ describe('OidcService', () => {
     });
   });
 
+  describe('local login policy', () => {
+    const create = (values: Record<string, string>) =>
+      new OidcService({
+        get: (key: string, fallback?: string) =>
+          ({ ...mockConfigValues, ...values })[key] ?? fallback,
+      } as any);
+    const OIDC = { SCRAPE_DOJO_AUTH_OIDC_ENABLED: 'true' };
+
+    it('allows local login and registration by default', () => {
+      const s = create(OIDC);
+      expect(s.isLocalLoginAllowed()).toBe(true);
+      expect(s.isRegistrationAllowed()).toBe(true);
+    });
+
+    it('can disable registration without OIDC', () => {
+      const s = create({ SCRAPE_DOJO_ALLOW_REGISTRATION: 'false' });
+      expect(s.isLocalLoginAllowed()).toBe(true);
+      expect(s.isRegistrationAllowed()).toBe(false);
+    });
+
+    it('disabling local login also disables registration', () => {
+      const s = create({ ...OIDC, SCRAPE_DOJO_ALLOW_LOCAL_LOGIN: 'false' });
+      expect(s.isLocalLoginAllowed()).toBe(false);
+      expect(s.isRegistrationAllowed()).toBe(false);
+    });
+
+    it('keeps local login when OIDC is not configured', () => {
+      const s = create({ SCRAPE_DOJO_ALLOW_LOCAL_LOGIN: 'false' });
+      expect(s.isLocalLoginAllowed()).toBe(true);
+    });
+
+    it('stays closed when the provider is unreachable', async () => {
+      vi.mocked(openidClient.discovery).mockRejectedValueOnce(new Error('x'));
+      const s = create({ ...OIDC, SCRAPE_DOJO_ALLOW_LOCAL_LOGIN: 'false' });
+      await s.onModuleInit();
+      expect(s.isLocalLoginAllowed()).toBe(false);
+    });
+  });
+
   describe('getProviderInfo', () => {
     it('should return disabled info when OIDC is not enabled', () => {
       const info = service.getProviderInfo();

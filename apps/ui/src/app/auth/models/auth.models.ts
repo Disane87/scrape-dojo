@@ -81,6 +81,10 @@ export interface OidcConfig {
   enabled: boolean;
   name: string;
   loginUrl?: string;
+  /** false: die API läuft ohne Authentifizierung */
+  authEnabled: boolean;
+  allowLocalLogin: boolean;
+  allowRegistration: boolean;
 }
 
 export interface AuthState {
