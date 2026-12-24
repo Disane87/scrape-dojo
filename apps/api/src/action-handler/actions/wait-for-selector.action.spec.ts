@@ -44,6 +44,17 @@ describe('WaitForSelectorAction', () => {
       });
     });
 
+    it('waits until the element is gone with hidden', async () => {
+      action.params = { selector: '#el', timeout: 100, hidden: true } as any;
+      (action as any).page.waitForSelector.mockResolvedValue(null);
+
+      expect(await action.run()).toBe(true);
+      expect((action as any).page.waitForSelector).toHaveBeenCalledWith('#el', {
+        timeout: 100,
+        hidden: true,
+      });
+    });
+
     it('should return false when optional and element not found', async () => {
       action.params = { selector: '#missing', optional: true } as any;
       (action as any).page.waitForSelector.mockRejectedValue(

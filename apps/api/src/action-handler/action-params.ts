@@ -186,6 +186,13 @@ export const actionParams: Record<string, ActionParam[]> = {
       description: 'Continue without an error when the element is missing.',
       default: false,
     },
+    {
+      name: 'hidden',
+      type: 'boolean',
+      label: 'Wait until it is gone',
+      description: 'Wait until the element disappears instead of appears.',
+      default: false,
+    },
     condition,
   ],
 
@@ -613,7 +620,7 @@ export const actionParams: Record<string, ActionParam[]> = {
 export const actionResults: Record<string, string> = {
   click: 'true, or false when an optional element was missing',
   waitForOtp: 'The entered code, or null',
-  waitForSelector: 'true, or false when an optional element was missing',
+  waitForSelector: 'true, or false when an optional wait ran out of time',
   extract: 'Text, or null when the element is missing',
   extractAll: 'List of texts, or null when nothing was found',
   get: 'Element, usable in "element" of later actions',

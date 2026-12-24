@@ -252,7 +252,8 @@ export class DownloadAction extends BaseAction<DownloadActionParams> {
   ): Promise<string> {
     // Verwende die eingeloggte Page um das PDF herunterzuladen
     // page.evaluate kann fetch mit den richtigen Cookies ausführen
-    const fileBuffer = await this.page.evaluate(async (downloadUrl: string) => {
+    // Als Base64: eine Liste aller Bytes ist langsam und bei großen Dateien verboten
+    const content = await this.page.evaluate(async (downloadUrl: string) => {
       const response = await fetch(downloadUrl, {
         credentials: 'include', // Wichtig: Sendet Cookies mit!
       });
@@ -262,16 +263,21 @@ export class DownloadAction extends BaseAction<DownloadActionParams> {
       }
 
       const blob = await response.blob();
-      const arrayBuffer = await blob.arrayBuffer();
-      return Array.from(new Uint8Array(arrayBuffer));
+      return new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () =>
+          resolve((reader.result as string).split(',')[1] ?? '');
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
     }, url);
 
-    if (!fileBuffer || fileBuffer.length === 0) {
+    if (!content) {
       this.logger.error(`❌ Failed to download: ${filename} - Empty response`);
       return null;
     }
 
-    const buffer = Buffer.from(fileBuffer);
+    const buffer = Buffer.from(content, 'base64');
     if (!this.magicMatches(buffer)) {
       return null;
     }

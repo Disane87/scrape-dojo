@@ -29,40 +29,25 @@ export class ExtractAllAction extends BaseAction<ExtractAllParams> {
     );
 
     try {
-      // Hole alle Elemente für den gegebenen Selektor
-      const elements = await pageOrElement.$$(this.params.selector);
-      if (!elements || elements.length === 0) {
+      // Alles in einem Aufruf: einzeln abgefragt kostet jedes Element eine Runde zum Browser
+      const raw = await pageOrElement.$$eval(
+        this.params.selector,
+        (elements, name) =>
+          elements.map((element) => {
+            const value = name.startsWith('data-')
+              ? element.getAttribute(name)
+              : (element as any)[name];
+            return value === null || value === undefined ? '' : String(value);
+          }),
+        prop,
+      );
+      if (raw.length === 0) {
         this.logger.warn(`⚠️ No elements found: ${this.params.selector}`);
         return null;
       }
 
-      this.logger.log(`📦 Found ${elements.length} elements`);
-
-      // Iteriere über alle Elemente und extrahiere die angegebene Property
-      const values: string[] = [];
-      for (const element of elements) {
-        let value: string | null = null;
-
-        // Für data-* Attribute: verwende getAttribute
-        if (prop.startsWith('data-')) {
-          value = await this.page.evaluate(
-            (el: HTMLElement, attr: string) => el.getAttribute(attr),
-            element,
-            prop,
-          );
-        } else {
-          // Für normale Properties: verwende getProperty
-          const propertyHandle = await element.getProperty(prop);
-          value = (await propertyHandle.jsonValue()) as string;
-        }
-
-        if (value != null && value !== undefined) {
-          const trimmedValue = String(value).trim();
-          if (trimmedValue) {
-            values.push(trimmedValue);
-          }
-        }
-      }
+      this.logger.log(`📦 Found ${raw.length} elements`);
+      const values = raw.map((value) => value.trim()).filter(Boolean);
 
       this.logger.log(`📤 Extracted ${values.length} values`);
       return values;

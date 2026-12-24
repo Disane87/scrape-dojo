@@ -36,7 +36,7 @@ describe('DownloadAction', () => {
         .fn()
         .mockResolvedValue(opts.pageUrl || 'https://example.com/page'),
       cookies: vi.fn().mockResolvedValue([]),
-      evaluate: vi.fn().mockResolvedValue([]),
+      evaluate: vi.fn().mockResolvedValue(''),
     };
     action.logger = {
       log: vi.fn(),
@@ -53,7 +53,7 @@ describe('DownloadAction', () => {
 
   describe('expectMagic', () => {
     function bytesOf(text: string) {
-      return Array.from(new Uint8Array(Buffer.from(text, 'latin1')));
+      return Buffer.from(text, 'latin1').toString('base64');
     }
 
     it('writes the file when the remote content starts with the signature', async () => {
@@ -206,7 +206,7 @@ describe('DownloadAction', () => {
       filename: 'doc.pdf',
     });
 
-    const fileBytes = Array.from(new Uint8Array([0x25, 0x50, 0x44, 0x46])); // %PDF
+    const fileBytes = Buffer.from([0x25, 0x50, 0x44, 0x46]).toString('base64'); // %PDF
     action.page.evaluate.mockResolvedValue(fileBytes);
 
     const result = await action.run();
@@ -226,7 +226,7 @@ describe('DownloadAction', () => {
       filename: 'empty.pdf',
     });
 
-    action.page.evaluate.mockResolvedValue([]);
+    action.page.evaluate.mockResolvedValue('');
 
     const result = await action.run();
     expect(result).toBeNull();
@@ -252,7 +252,7 @@ describe('DownloadAction', () => {
       filename: 'https://cdn.example.com/path/to/report.pdf',
     });
 
-    const fileBytes = Array.from(new Uint8Array([1, 2, 3]));
+    const fileBytes = Buffer.from([1, 2, 3]).toString('base64');
     action.page.evaluate.mockResolvedValue(fileBytes);
 
     const result = await action.run();
@@ -270,7 +270,7 @@ describe('DownloadAction', () => {
       filename: 'file:///tmp/local-name.pdf',
     });
 
-    const fileBytes = Array.from(new Uint8Array([1, 2, 3]));
+    const fileBytes = Buffer.from([1, 2, 3]).toString('base64');
     action.page.evaluate.mockResolvedValue(fileBytes);
 
     const result = await action.run();
@@ -287,7 +287,7 @@ describe('DownloadAction', () => {
     });
 
     vi.mocked(fs.existsSync).mockReturnValue(false);
-    const fileBytes = Array.from(new Uint8Array([1, 2, 3]));
+    const fileBytes = Buffer.from([1, 2, 3]).toString('base64');
     action.page.evaluate.mockResolvedValue(fileBytes);
 
     await action.run();
@@ -305,7 +305,7 @@ describe('DownloadAction', () => {
     });
 
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    const fileBytes = Array.from(new Uint8Array([1, 2, 3]));
+    const fileBytes = Buffer.from([1, 2, 3]).toString('base64');
     action.page.evaluate.mockResolvedValue(fileBytes);
 
     await action.run();
@@ -324,7 +324,7 @@ describe('DownloadAction', () => {
     );
 
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    const fileBytes = Array.from(new Uint8Array([1, 2, 3]));
+    const fileBytes = Buffer.from([1, 2, 3]).toString('base64');
     action.page.evaluate.mockResolvedValue(fileBytes);
 
     const result = await action.run();
@@ -342,7 +342,7 @@ describe('DownloadAction', () => {
     action.data = { scrapeId: undefined };
 
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    const fileBytes = Array.from(new Uint8Array([1, 2, 3]));
+    const fileBytes = Buffer.from([1, 2, 3]).toString('base64');
     action.page.evaluate.mockResolvedValue(fileBytes);
 
     const result = await action.run();

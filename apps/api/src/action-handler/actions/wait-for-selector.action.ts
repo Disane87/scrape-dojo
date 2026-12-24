@@ -5,6 +5,8 @@ export type WaitActionParams = {
   selector: string;
   timeout?: number;
   optional?: boolean;
+  /** Wartet, bis das Element verschwunden ist */
+  hidden?: boolean;
   /** Optional: Bedingung die erfüllt sein muss damit gewartet wird (Handlebars-Template) */
   condition?: string | boolean;
 };
@@ -34,19 +36,23 @@ export class WaitForSelectorAction extends BaseAction<WaitActionParams> {
 
     const timeout = this.params.timeout || 30000;
     const optional = this.params.optional || false;
+    const hidden = this.params.hidden || false;
 
     this.logger.log(
-      `⏳ Waiting for: ${this.params.selector} (timeout: ${timeout}ms, optional: ${optional})`,
+      `⏳ Waiting for: ${this.params.selector}${hidden ? ' to disappear' : ''} (timeout: ${timeout}ms, optional: ${optional})`,
     );
 
     try {
-      await this.page.waitForSelector(this.params.selector, { timeout });
-      this.logger.debug(`✅ Element found`);
+      await this.page.waitForSelector(this.params.selector, {
+        timeout,
+        ...(hidden && { hidden }),
+      });
+      this.logger.debug(`✅ Element ${hidden ? 'gone' : 'found'}`);
       return true;
     } catch (error) {
       if (optional) {
         this.logger.warn(
-          `⚠️ Optional element not found: ${this.params.selector}`,
+          `⚠️ Optional element ${hidden ? 'still visible' : 'not found'}: ${this.params.selector}`,
         );
         return false;
       }

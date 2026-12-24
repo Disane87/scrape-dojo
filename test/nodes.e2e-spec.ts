@@ -34,6 +34,9 @@ const STUBBORN = `<!doctype html><title>Stubborn</title><form action="/welcome">
 <input id="pw" name="pw" type="password" onkeydown="if(event.key.length===1){event.preventDefault();this.blur()}"></form>`;
 const SPA = `<!doctype html><title>Spa</title><form onsubmit="event.preventDefault();document.title='submitted'"><input id="q"></form>`;
 
+// Every byte value, and larger than Chrome allows for a list of numbers
+const BIG = Buffer.alloc(12 * 1024 * 1024, Buffer.from([...Array(256).keys()]));
+
 let server: Server;
 let browser: Browser;
 let page: Page;
@@ -65,6 +68,7 @@ beforeAll(async () => {
       return res
         .setHeader('content-type', 'application/pdf')
         .end('%PDF-1.7 fixture');
+    if (url.pathname === '/big') return res.end(BIG);
     if (url.pathname === '/hook') {
       received.push({
         method: req.method,
@@ -294,6 +298,23 @@ describe('nodes in a real browser', () => {
     ).rejects.toThrow();
   });
 
+  it('waitForSelector waits until an element is gone', async () => {
+    const { exec } = run();
+    const gone = { selector: '#btn', hidden: true };
+    expect(
+      await exec('waitForSelector', { ...gone, timeout: 50, optional: true }),
+    ).toBe(false);
+    await page.evaluate(() => {
+      setTimeout(() => document.querySelector('#btn').remove(), 100);
+    });
+    expect(await exec('waitForSelector', { ...gone, timeout: 2000 })).toBe(
+      true,
+    );
+    const start = Date.now();
+    await exec('waitForSelector', { ...gone, timeout: 2000 });
+    expect(Date.now() - start).toBeLessThan(500);
+  });
+
   it('delay', async () => {
     const start = Date.now();
     await run().exec('delay', { time: 120 });
@@ -478,6 +499,15 @@ describe('nodes in a real browser', () => {
   });
 
   describe('files', () => {
+    it('downloads a large file unchanged', async () => {
+      const file = await run().exec('download', {
+        url: '/big',
+        path: tmp,
+        filename: 'big.bin',
+      });
+      expect(fs.readFileSync(file).equals(BIG)).toBe(true);
+    });
+
     it('download, fileExists', async () => {
       const { exec } = run();
       const file = await exec('download', {
