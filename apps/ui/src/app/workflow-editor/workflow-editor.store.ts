@@ -74,7 +74,10 @@ export class WorkflowEditorStore {
 
   readonly canUndo = computed(() => this.past().length > 0);
   readonly canRedo = computed(() => this.future().length > 0);
-  readonly dirty = computed(() => this.draft() !== this.document()?.definition);
+  /** Ohne geladenen Workflow gibt es nichts zu speichern */
+  readonly dirty = computed(
+    () => !!this.draft() && this.draft() !== this.document()?.definition,
+  );
   readonly canEdit = computed(() => {
     const user = this.auth.user();
     return !user || user.role === 'admin';
