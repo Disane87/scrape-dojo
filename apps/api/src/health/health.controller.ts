@@ -132,7 +132,10 @@ export class HealthController {
         platform: process.platform,
         arch: process.arch,
         isDocker: process.env.SCRAPE_DOJO_DOCKER_ENV === 'true',
-        nodeEnv: process.env.SCRAPE_DOJO_NODE_ENV || 'development',
+        nodeEnv:
+          process.env.SCRAPE_DOJO_NODE_ENV ||
+          process.env.NODE_ENV ||
+          'development',
         variables: this.filterSensitiveEnvVars(),
       },
       memory: {

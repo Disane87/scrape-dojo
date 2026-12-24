@@ -170,10 +170,12 @@ describe('HealthController', () => {
     });
 
     it('should default nodeEnv to development', () => {
+      vi.stubEnv('NODE_ENV', undefined);
       mockedExistsSync.mockReturnValue(false);
 
       const result = controller.check();
 
+      vi.unstubAllEnvs();
       expect(result.environment.nodeEnv).toBe('development');
     });
 

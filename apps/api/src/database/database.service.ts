@@ -751,10 +751,6 @@ export class DatabaseService implements OnModuleInit {
                 `Failed to parse loop data for action ${action.actionName}: ${error.message}`,
               );
             }
-          } else if (action.actionType === 'loop') {
-            this.logger.warn(
-              `⚠️ Loop action ${action.actionName} has no loopData!`,
-            );
           }
 
           return actionDto;

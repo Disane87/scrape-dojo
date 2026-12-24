@@ -1,5 +1,6 @@
 import { Inject, Injectable, Optional, Scope, Logger } from '@nestjs/common';
 import { ScrapeEventsService, LogLevel } from '../scrape/scrape-events.service';
+import { EventLogger } from './event-logger';
 import { SecretRedactionService } from './secret-redaction.service';
 
 /**
@@ -99,26 +100,16 @@ export class ScrapeLogger {
     const indent = '  '.repeat(this.indentLevel);
     const formattedMessage = indent + redactedMessage;
 
-    // NestJS Logger aufrufen
-    switch (level) {
-      case 'error':
-        this.nestLogger.error(formattedMessage);
-        break;
-      case 'warn':
-        this.nestLogger.warn(formattedMessage);
-        break;
-      case 'debug':
-        this.nestLogger.debug(formattedMessage);
-        break;
-      case 'verbose':
-        this.nestLogger.verbose(formattedMessage);
-        break;
-      default:
-        this.nestLogger.log(formattedMessage);
+    const sendsEvent = !!this.eventsService && !!this.scrapeId;
+    const write = () => this.nestLogger[level](formattedMessage);
+    if (sendsEvent) {
+      EventLogger.withoutEvents(write);
+    } else {
+      write();
     }
 
     // Event emittieren wenn Service und scrapeId verfügbar
-    if (this.eventsService && this.scrapeId) {
+    if (sendsEvent) {
       this.eventsService.emit({
         type: 'log',
         scrapeId: this.scrapeId,
