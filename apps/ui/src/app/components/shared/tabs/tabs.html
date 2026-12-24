@@ -1,8 +1,20 @@
-<div class="flex gap-4 border-b border-dojo-border">
+<div
+  class="flex gap-4 border-b border-dojo-border overflow-x-auto overflow-y-hidden"
+  role="tablist"
+>
   @for (tab of tabs(); track tab.id()) {
-  <button type="button" [class]="getTabClasses(tab.id())" (click)="selectTab(tab.id())">
+  <button
+    type="button"
+    role="tab"
+    [attr.aria-selected]="isActive(tab.id())"
+    [class]="getTabClasses(tab.id())"
+    (click)="selectTab(tab.id())"
+  >
     @if (tab.icon()) {
-    <iconify-icon [icon]="toIconify(tab.icon()!)" class="w-4 h-4"></iconify-icon>
+    <iconify-icon
+      [icon]="toIconify(tab.icon()!)"
+      class="w-4 h-4"
+    ></iconify-icon>
     }
     <span>{{ tab.label() }}</span>
     @if (tab.badge() !== undefined && tab.badge() !== null) {
@@ -16,9 +28,7 @@
 
 <!-- Tab content -->
 <div class="tab-content">
-  @for (tab of tabs(); track tab.id()) {
-  @if (isActive(tab.id())) {
+  @for (tab of tabs(); track tab.id()) { @if (isActive(tab.id())) {
   <ng-container [ngTemplateOutlet]="tab.content"></ng-container>
-  }
-  }
+  } }
 </div>

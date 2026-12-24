@@ -1,20 +1,19 @@
 <div class="form-field">
-  @if (label()) {
-  <label [class]="labelClasses()" [attr.for]="for()">
-    {{ label() }}
-    @if (required()) {
-    <span class="text-dojo-danger ml-0.5">*</span>
+  <!-- Wrapping label: links text and control without having to pass ids around -->
+  <label class="block">
+    @if (label()) {
+    <span [class]="labelClasses()">
+      {{ label() }} @if (required()) {
+      <span class="text-dojo-danger ml-0.5">*</span>
+      }
+    </span>
     }
+    <ng-content />
   </label>
-  }
-
-  <ng-content />
-
-  @if (hint() && !error()) {
-  <p class="mt-1 text-xs text-dojo-text-muted">{{ hint() }}</p>
-  }
 
   @if (error()) {
-  <p class="mt-1 text-xs text-dojo-danger">{{ error() }}</p>
+  <p class="mt-1 text-xs text-dojo-danger" role="alert">{{ error() }}</p>
+  } @else if (hint()) {
+  <p class="mt-1 text-xs text-dojo-text-muted">{{ hint() }}</p>
   }
 </div>

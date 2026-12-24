@@ -1,9 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { RouterModule } from '@angular/router';
+import { ConfirmDialogComponent } from './components/confirm-dialog/confirm-dialog.component';
 import { ApiOfflineOverlayComponent } from './components/api-offline-overlay/api-offline-overlay.component';
 
 @Component({
-  imports: [RouterModule, ApiOfflineOverlayComponent],
+  imports: [RouterModule, ApiOfflineOverlayComponent, ConfirmDialogComponent],
   selector: 'app-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',

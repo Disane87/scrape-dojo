@@ -1,26 +1,26 @@
-import {
-  Component,
-  EventEmitter,
-  Output,
-  signal,
-  computed,
-  inject,
-  OnInit,
-  CUSTOM_ELEMENTS_SCHEMA,
-  DestroyRef,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
-import { SecretsService } from '../../services/secrets.service';
+import { ActivatedRoute, Router } from '@angular/router';
+import { SecretListItem } from '@scrape-dojo/shared';
+import { TranslocoModule } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
 import { ScrapeService } from '../../services/scrape.service';
+import { SecretsService } from '../../services/secrets.service';
 import { StoreService } from '../../store/store.service';
-import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
-import { SecretListItem, RunHistoryItem } from '@scrape-dojo/shared';
-import 'iconify-icon';
+import {
+  AlertComponent,
+  BadgeComponent,
+  ButtonComponent,
+  EmptyStateComponent,
+  FormFieldComponent,
+  InputComponent,
+  InputType,
+  ModalComponent,
+  SelectComponent,
+  ToggleComponent,
+} from '../shared';
 
-export interface WorkflowVariable {
+interface WorkflowVariable {
   name: string;
   label: string;
   type:
@@ -39,360 +39,155 @@ export interface WorkflowVariable {
   options?: { value: string; label: string }[];
 }
 
-export interface RunDialogResult {
-  confirmed: boolean;
-  variables?: Record<string, any>;
-}
+const EMPTY_VALUES: Partial<Record<WorkflowVariable['type'], unknown>> = {
+  boolean: false,
+  number: 0,
+};
 
 @Component({
   selector: 'app-run-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslocoModule],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  imports: [
+    AlertComponent,
+    BadgeComponent,
+    ButtonComponent,
+    EmptyStateComponent,
+    FormFieldComponent,
+    FormsModule,
+    InputComponent,
+    ModalComponent,
+    SelectComponent,
+    ToggleComponent,
+    TranslocoModule,
+  ],
   templateUrl: './run-dialog.html',
-  styleUrls: ['./run-dialog.scss'],
 })
 export class RunDialogComponent implements OnInit {
   private secretsService = inject(SecretsService);
   private scrapeService = inject(ScrapeService);
   private store = inject(StoreService);
-  private transloco = inject(TranslocoService);
   private router = inject(Router);
-  private route = inject(ActivatedRoute);
-  private destroyRef = inject(DestroyRef);
 
-  @Output() closed = new EventEmitter<RunDialogResult>();
-
-  isOpen = signal(true); // Always true for auxiliary route
-  workflowId = signal('');
-  workflowName = signal('');
+  readonly workflowId = signal<string>(
+    inject(ActivatedRoute).snapshot.params['workflowId'],
+  );
   variables = signal<WorkflowVariable[]>([]);
-
-  // Form state
   variableValues = signal<Record<string, any>>({});
-  secrets = signal<SecretListItem[]>([]);
-  secretLookup = signal<Record<string, string>>({});
-  missingSecrets = signal<string[]>([]);
-  loading = signal(false);
-  submitting = signal(false);
-  error = signal<string | null>(null);
+  private secrets = signal<SecretListItem[] | null>(null);
+  loaded = signal(false);
 
-  // Computed
-  hasRequiredVariables = computed(() =>
-    this.variables().some((v) => v.required && !v.secretRef),
+  /** Fehlende oder leere Pflicht-Secrets */
+  missingSecrets = computed(() =>
+    this.variables()
+      .filter((v) => v.required && this.isSecretMissing(v))
+      .map((v) => v.secretRef!),
   );
 
-  requiredVariablesCount = computed(
-    () => this.variables().filter((v) => v.required && !v.secretRef).length,
+  canSubmit = computed(
+    () =>
+      this.loaded() &&
+      this.missingSecrets().length === 0 &&
+      this.variables()
+        .filter((v) => v.required && !v.secretRef)
+        .every((v) => !this.isBlank(this.variableValues()[v.name])),
   );
 
-  canSubmit = computed(() => {
-    const values = this.variableValues();
-    const missingSecretsCount = this.missingSecrets().length;
-
-    // Prüfe ob fehlende required Secrets vorhanden sind
-    if (missingSecretsCount > 0) {
-      return false;
-    }
-
-    // Prüfe normale (nicht-secret) required Variablen
-    return this.variables()
-      .filter((v) => v.required && !v.secretRef)
-      .every((v) => {
-        const val = values[v.name];
-        return val !== undefined && val !== null && val !== '';
-      });
-  });
-
-  /**
-   * Prüft ob ein Secret fehlt oder leer ist
-   */
-  isSecretMissing(variable: WorkflowVariable): boolean {
-    if (!variable.secretRef) return false;
-    const missingSecrets = this.missingSecrets();
-    return missingSecrets.includes(variable.secretRef);
-  }
-
-  constructor() {}
-
-  ngOnInit() {
-    // Load workflowId from route params and variables from Router state
-    this.route.params
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((params) => {
-        const id = params['workflowId'];
-        if (id) {
-          this.workflowId.set(id);
-
-          // Load variables from Router state (passed from Dashboard)
-          // Note: getCurrentNavigation() is null after navigation completes, use window.history.state
-          const state = window.history.state as any;
-
-          if (state?.variables) {
-            this.variables.set(state.variables);
-            this.workflowName.set(state.workflowName || id);
-
-            // Now load and merge with DB variables
-            this.loadAndMergeVariables();
-            this.loadSecrets();
-          }
-        }
-      });
-  }
-
-  /**
-   * Lädt DB-Variablen und merged sie mit den Workflow-Definitionen
-   */
-  private loadAndMergeVariables() {
-    const id = this.workflowId();
-    const vars = this.variables();
-
-    if (!id || vars.length === 0) return;
-
-    // Hole DB-Variablen für diesen Workflow
-    const dbVariables = this.store.variables.getByWorkflow(id);
-
-    // Initialisiere Werte mit defaults aus Definitionen
-    const values: Record<string, any> = {};
-    for (const v of vars) {
-      // Prüfe ob es eine DB-Variable mit diesem Namen gibt
-      const dbVar = dbVariables.find((dv) => dv.name === v.name);
-
-      if (dbVar) {
-        // Verwende Wert aus DB (konvertiere je nach Typ)
-        if (v.type === 'boolean') {
-          values[v.name] = dbVar.value === 'true' || dbVar.value === 'True';
-        } else if (v.type === 'number') {
-          values[v.name] = Number(dbVar.value);
-        } else {
-          values[v.name] = dbVar.value;
-        }
-      } else if (v.defaultValue !== undefined) {
-        // Verwende defaultValue aus Workflow-Definition
-        values[v.name] = v.defaultValue;
-      } else if (v.default !== undefined) {
-        // Fallback: Verwende default aus Definition (alte Syntax)
-        values[v.name] = v.default;
-      } else if (v.type === 'boolean') {
-        values[v.name] = false;
-      } else if (v.type === 'number') {
-        values[v.name] = 0;
-      } else {
-        values[v.name] = '';
-      }
-    }
-    this.variableValues.set(values);
-  }
-
-  async loadSecrets() {
-    this.loading.set(true);
-    const vars = this.variables();
-
-    try {
-      const secrets = await this.secretsService.getSecrets();
-      this.secrets.set(secrets);
-
-      // Build lookup for secretRef and check for missing/empty required secrets
-      const lookup: Record<string, string> = {};
-      const missingSecrets: string[] = [];
-
-      for (const v of vars) {
-        if (v.secretRef) {
-          const secret = secrets.find((s) => s.name === v.secretRef);
-
-          if (!secret) {
-            // Secret nicht gefunden - markiere als fehlend
-            console.warn(`Secret not found: ${v.secretRef}`);
-            lookup[v.name] = `⚠️ Missing: ${v.secretRef}`;
-            if (v.required) {
-              missingSecrets.push(v.secretRef);
-            }
-          } else if (secret.isEmpty) {
-            // Secret existiert aber ist leer
-            console.warn(`Secret is empty: ${secret.name}`);
-            lookup[v.name] = `⚠️ Empty: ${secret.name}`;
-            if (v.required) {
-              missingSecrets.push(v.secretRef);
-            }
-          } else {
-            // Secret OK
-            lookup[v.name] = `🔐 ${secret.name}`;
-          }
-        }
-      }
-
-      this.secretLookup.set(lookup);
-      this.missingSecrets.set(missingSecrets);
-
-      // Log missing required secrets
-      if (missingSecrets.length > 0) {
-        console.warn('Missing required secrets:', missingSecrets);
-      }
-    } catch (err: any) {
-      console.error('Failed to load secrets:', err);
-    } finally {
-      this.loading.set(false);
-    }
-  }
-
-  updateValue(name: string, value: any) {
-    // Konvertiere number-Typen zu echten Numbers
-    const variable = this.variables().find((v) => v.name === name);
-    let convertedValue = value;
-
-    if (variable?.type === 'number') {
-      // Wenn leer, setze auf undefined statt 0
-      convertedValue =
-        value === '' || value === null || value === undefined
-          ? undefined
-          : Number(value);
-    }
-
-    this.variableValues.update((v) => ({ ...v, [name]: convertedValue }));
-  }
-
-  getPlaceholder(variable: WorkflowVariable): string {
-    if (variable.secretRef) {
-      const secret = this.secrets().find((s) => s.name === variable.secretRef);
-      if (!secret) {
-        return `⚠️ Secret "${variable.secretRef}" not found - create it first!`;
-      }
-      return `${this.transloco.translate('workflow.run_dialog.uses_secret')}: ${variable.secretRef}`;
-    }
-    switch (variable.type) {
-      case 'email':
-        return 'example@email.com';
-      case 'url':
-        return 'https://example.com';
-      case 'password':
-        return '••••••••';
-      case 'number':
-        return '0';
-      default:
-        return '';
-    }
-  }
-
-  getInputType(type: string): string {
-    switch (type) {
-      case 'password':
-        return 'password';
-      case 'email':
-        return 'email';
-      case 'url':
-        return 'url';
-      case 'number':
-        return 'number';
-      default:
-        return 'text';
-    }
-  }
-
-  cancel() {
-    // Close modal via router
-    this.router.navigate([{ outlets: { modal: null } }]);
-    this.closed.emit({ confirmed: false });
-  }
-
-  navigateToSecrets() {
-    // Close dialog first
-    this.cancel();
-    // Navigate to modal outlet
-    this.router.navigate([{ outlets: { modal: ['secrets'] } }]);
-  }
-
-  /**
-   * Navigiert zum Secrets-Manager Modal und fokussiert auf ein bestimmtes Secret
-   */
-  navigateToSecret(secretName: string | undefined) {
-    if (!secretName) return;
-
-    // Close dialog first
-    this.cancel();
-
-    // Navigate to modal outlet with secret name
-    this.router.navigate([
-      { outlets: { modal: ['secrets', 'create', secretName] } },
+  async ngOnInit(): Promise<void> {
+    const [definition] = await Promise.all([
+      firstValueFrom(this.scrapeService.getScrapeDefinition(this.workflowId())),
+      this.secretsService.getSecrets().then(
+        (secrets) => this.secrets.set(secrets),
+        // Ohne Liste lässt sich nichts als fehlend melden, der Server prüft selbst
+        (err) => console.error('Failed to load secrets:', err),
+      ),
     ]);
+    const variables = (definition.metadata?.variables ??
+      []) as WorkflowVariable[];
+    this.variables.set(variables);
+    this.variableValues.set(
+      Object.fromEntries(variables.map((v) => [v.name, this.initialValue(v)])),
+    );
+    this.loaded.set(true);
   }
 
-  async submit() {
-    if (!this.canSubmit()) {
-      this.error.set(
-        this.transloco.translate('validation.fill_required_fields'),
-      );
-      return;
+  /** Gespeicherter Wert vor dem Standardwert aus der Definition */
+  private initialValue(variable: WorkflowVariable): unknown {
+    const stored = this.store.variables
+      .getByWorkflow(this.workflowId())
+      .find((v) => v.name === variable.name)?.value;
+
+    if (stored !== undefined) {
+      if (variable.type === 'boolean') return stored.toLowerCase() === 'true';
+      return variable.type === 'number' ? Number(stored) : stored;
     }
+    return (
+      variable.defaultValue ??
+      variable.default ??
+      EMPTY_VALUES[variable.type] ??
+      ''
+    );
+  }
 
-    this.submitting.set(true);
-    this.error.set(null);
+  isSecretMissing(variable: WorkflowVariable): boolean {
+    const secrets = this.secrets();
+    if (!variable.secretRef || !secrets) return false;
+    const secret = secrets.find((s) => s.name === variable.secretRef);
+    return !secret || !!secret.isEmpty;
+  }
 
-    try {
-      // Filter out secret-linked variables (they will be resolved server-side)
-      // Filter out undefined/null/empty values (use defaults on server)
-      const values: Record<string, any> = {};
-      for (const v of this.variables()) {
-        if (!v.secretRef) {
-          const val = this.variableValues()[v.name];
-          // Nur setzen wenn Wert vorhanden (nicht undefined/null/leer)
-          // Für Booleans und Numbers auch 0/false erlauben
-          if (v.type === 'boolean' || v.type === 'number') {
-            if (val !== undefined && val !== null) {
-              values[v.name] = val;
-            }
-          } else {
-            // Für Strings: Nur setzen wenn nicht leer
-            if (val !== undefined && val !== null && val !== '') {
-              values[v.name] = val;
-            }
-          }
-        }
-      }
+  inputType(type: WorkflowVariable['type']): InputType {
+    return type === 'password' ||
+      type === 'email' ||
+      type === 'url' ||
+      type === 'number'
+      ? type
+      : 'text';
+  }
 
-      // Generate a unique run ID
-      const runId = `run-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      const scrapeId = this.workflowId();
+  updateValue(variable: WorkflowVariable, value: unknown): void {
+    const converted =
+      variable.type === 'number'
+        ? this.isBlank(value)
+          ? undefined
+          : Number(value)
+        : value;
+    this.variableValues.update((v) => ({ ...v, [variable.name]: converted }));
+  }
 
-      // Add run to the store immediately so the UI shows it
-      const runItem: RunHistoryItem = {
-        id: runId,
-        scrapeId,
-        status: 'running',
-        startTime: Date.now(),
-        steps: [],
-      };
-      this.store.runs.add(runItem);
+  submit(): void {
+    if (!this.canSubmit()) return;
 
-      // Close modal via router
-      this.router.navigate([{ outlets: { modal: null } }]);
+    // Secrets löst der Server auf, für leere Felder gelten seine Standardwerte
+    const values = Object.fromEntries(
+      this.variables()
+        .filter((v) => !v.secretRef)
+        .map((v) => [v.name, this.variableValues()[v.name]])
+        .filter(([, value]) => !this.isBlank(value)),
+    );
+    const runId = this.store.runs.start(this.workflowId(), values);
+    this.router.navigate([{ outlets: { modal: null } }], {
+      queryParams: { runId },
+    });
+  }
 
-      // Execute the API call
-      this.scrapeService.runScrape(scrapeId, runId, values).subscribe({
-        next: (response) => {
-          this.store.runs.update(runId, {
-            status: response.success
-              ? ('success' as const)
-              : ('failed' as const),
-            endTime: Date.now(),
-          });
+  cancel(): void {
+    this.router.navigate([{ outlets: { modal: null } }], {
+      queryParamsHandling: 'preserve',
+    });
+  }
+
+  openSecrets(name?: string): void {
+    this.router.navigate(
+      [
+        {
+          outlets: { modal: name ? ['secrets', 'create', name] : ['secrets'] },
         },
-        error: (err) => {
-          this.store.runs.update(runId, {
-            status: 'failed' as const,
-            endTime: Date.now(),
-            error: err.message,
-          });
-        },
-      });
+      ],
+      { state: { runWorkflow: this.workflowId() } },
+    );
+  }
 
-      this.closed.emit({
-        confirmed: true,
-        variables: values,
-      });
-    } catch (err: any) {
-      this.error.set(err.message || 'Unbekannter Fehler');
-    } finally {
-      this.submitting.set(false);
-    }
+  private isBlank(value: unknown): boolean {
+    return value === undefined || value === null || value === '';
   }
 }

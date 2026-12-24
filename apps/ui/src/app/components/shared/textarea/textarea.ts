@@ -1,4 +1,11 @@
-import { Component, computed, input, output, forwardRef } from '@angular/core';
+import {
+  Component,
+  computed,
+  input,
+  output,
+  forwardRef,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   ControlValueAccessor,
@@ -50,7 +57,7 @@ export class TextareaComponent implements ControlValueAccessor {
   valueChange = output<string>();
 
   // Internal value
-  protected _value = '';
+  protected _value = signal('');
 
   // ControlValueAccessor callbacks
   private onChange: (value: string) => void = () => {};
@@ -80,7 +87,7 @@ export class TextareaComponent implements ControlValueAccessor {
   });
 
   onInputChange(value: string) {
-    this._value = value;
+    this._value.set(value);
     this.onChange(value);
     this.valueChange.emit(value);
   }
@@ -91,7 +98,7 @@ export class TextareaComponent implements ControlValueAccessor {
 
   // ControlValueAccessor implementation
   writeValue(value: string): void {
-    this._value = value || '';
+    this._value.set(value ?? '');
   }
 
   registerOnChange(fn: (value: string) => void): void {

@@ -8,6 +8,7 @@ export type FormFieldVariant = 'default' | 'uppercase';
   standalone: true,
   imports: [CommonModule],
   templateUrl: './form-field.html',
+  host: { class: 'block' },
 })
 export class FormFieldComponent {
   /** Field label */

@@ -51,6 +51,34 @@ export class RunsStore extends EntityStore<RunHistoryItem> {
     });
   }
 
+  /** Workflow starten. Der Run steht sofort im Store, Details kommen per SSE. */
+  start(scrapeId: string, variables?: Record<string, any>): string {
+    const id = `run-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+    this.add({
+      id,
+      scrapeId,
+      status: 'running',
+      trigger: 'manual',
+      startTime: Date.now(),
+      steps: [],
+    });
+
+    const finish = (status: 'success' | 'failed', error?: string) =>
+      this.updateWith(id, (run) => ({
+        ...run,
+        status,
+        endTime: run.endTime ?? Date.now(),
+        // Die per SSE gemeldete Ursache ist genauer als der HTTP-Fehler
+        error: run.error ?? error,
+      }));
+    this.scrapeService.runScrape(scrapeId, id, variables).subscribe({
+      next: ({ success, error }) =>
+        finish(success ? 'success' : 'failed', error),
+      error: (err) => finish('failed', err.error?.message ?? err.message),
+    });
+    return id;
+  }
+
   /**
    * Debug-Daten für einen Run cachen
    */

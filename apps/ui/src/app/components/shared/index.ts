@@ -74,9 +74,6 @@ export {
   type CopyButtonVariant,
 } from './copy-button/copy-button';
 
-// Card
-export { CardComponent, type CardVariant, type CardPadding } from './card/card';
-
 // Progress Bar
 export {
   ProgressBarComponent,
@@ -84,12 +81,8 @@ export {
   type ProgressBarStatus,
 } from './progress-bar/progress-bar';
 
-// Status Dot
-export {
-  StatusDotComponent,
-  type StatusDotStatus,
-  type StatusDotSize,
-} from './status-dot/status-dot';
+// Status Icon
+export { StatusIconComponent, type RunStatus } from './status-icon/status-icon';
 
 // Toggle
 export {

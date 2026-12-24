@@ -71,37 +71,39 @@ export class ButtonComponent {
 
   buttonClasses = computed(() => {
     const base =
-      'inline-flex items-center justify-center font-medium rounded-md transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-dojo-orange/50 focus:ring-offset-1 focus:ring-offset-dojo-bg disabled:opacity-50 disabled:cursor-not-allowed';
+      'inline-flex items-center justify-center font-medium rounded-md transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-dojo-accent focus-visible:ring-offset-1 focus-visible:ring-offset-dojo-bg disabled:opacity-50 disabled:cursor-not-allowed';
 
     const variants: Record<ButtonVariant, string> = {
       primary:
-        'bg-gradient-to-r from-dojo-orange to-amber-600 text-white border border-transparent hover:opacity-90 focus:ring-dojo-orange',
+        'bg-dojo-accent-muted hover:bg-dojo-accent-muted/90 text-white border border-dojo-accent-muted',
       success:
-        'bg-dojo-success-strong hover:bg-dojo-success-strong/90 text-white border border-dojo-success-strong focus:ring-dojo-success-strong',
+        'bg-dojo-success-strong hover:bg-dojo-success-strong/90 text-white border border-dojo-success-strong',
       secondary:
-        'bg-dojo-surface-2 hover:bg-dojo-border text-dojo-text border border-dojo-border focus:ring-dojo-accent',
+        'bg-dojo-surface-2 hover:bg-dojo-border text-dojo-text border border-dojo-border',
       danger:
-        'bg-dojo-red-strong hover:bg-dojo-danger-strong text-white border border-dojo-red-strong focus:ring-dojo-danger',
+        'bg-dojo-red-strong hover:bg-dojo-danger-strong text-white border border-dojo-red-strong',
       warning:
-        'bg-amber-500 hover:bg-amber-600 text-white border border-amber-500 focus:ring-amber-500',
+        'bg-dojo-warning-strong hover:bg-dojo-warning-strong/90 text-white border border-dojo-warning-strong',
       ghost:
         'bg-transparent hover:bg-dojo-surface-2 text-dojo-text-muted hover:text-dojo-text border border-transparent',
       outline:
-        'bg-dojo-surface-2 hover:bg-dojo-border text-dojo-text border border-dojo-border hover:border-dojo-text-muted focus:ring-dojo-accent',
+        'bg-dojo-surface-2 hover:bg-dojo-border text-dojo-text border border-dojo-border hover:border-dojo-text-muted',
     };
 
     // Active state overrides
     const activeVariants: Record<ButtonVariant, string> = {
       primary:
-        'bg-dojo-orange/20 text-dojo-orange border border-dojo-orange/50',
+        'bg-dojo-accent/20 text-dojo-accent border border-dojo-accent/50',
       success:
-        'bg-emerald-500/20 text-emerald-400 border border-emerald-500/50',
+        'bg-dojo-success/20 text-dojo-success border border-dojo-success/50',
       secondary:
         'bg-dojo-surface-2 text-dojo-text border border-dojo-text-muted',
-      danger: 'bg-rose-500/20 text-rose-400 border border-rose-500/50',
-      warning: 'bg-amber-500/20 text-amber-400 border border-amber-500/50',
+      danger: 'bg-dojo-danger/20 text-dojo-danger border border-dojo-danger/50',
+      warning:
+        'bg-dojo-warning/20 text-dojo-warning border border-dojo-warning/50',
       ghost: 'bg-dojo-surface-2 text-dojo-text border border-transparent',
-      outline: 'bg-dojo-surface-2 text-dojo-text border border-dojo-text-muted',
+      outline:
+        'bg-dojo-accent/15 text-dojo-accent border border-dojo-accent/50',
     };
 
     const isIconOnly = this.iconOnly();

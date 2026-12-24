@@ -20,6 +20,7 @@ export type ToggleColor = 'emerald' | 'blue' | 'orange' | 'rose';
       type="button"
       role="switch"
       [attr.aria-checked]="isChecked()"
+      [attr.aria-label]="label()"
       [disabled]="disabled()"
       (click)="toggle()"
       [class]="buttonClasses()"
@@ -31,6 +32,9 @@ export type ToggleColor = 'emerald' | 'blue' | 'orange' | 'rose';
 export class ToggleComponent {
   /** Whether the toggle is checked (input binding) */
   checked = input<boolean>(false);
+
+  /** Accessible name */
+  label = input<string>();
 
   /** Whether the toggle is disabled */
   disabled = input<boolean>(false);
@@ -65,10 +69,10 @@ export class ToggleComponent {
     };
 
     const colors: Record<ToggleColor, string> = {
-      emerald: 'aria-checked:bg-emerald-500',
-      blue: 'aria-checked:bg-blue-500',
-      orange: 'aria-checked:bg-dojo-orange',
-      rose: 'aria-checked:bg-rose-500',
+      emerald: 'aria-checked:bg-dojo-success',
+      blue: 'aria-checked:bg-dojo-accent',
+      orange: 'aria-checked:bg-dojo-accent',
+      rose: 'aria-checked:bg-dojo-danger',
     };
 
     const base = `

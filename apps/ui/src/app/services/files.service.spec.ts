@@ -1,6 +1,7 @@
 vi.mock('@angular/common/http', () => ({
   HttpClient: class {},
 }));
+vi.mock('@jsverse/transloco', () => ({ TranslocoService: class {} }));
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { of, throwError } from 'rxjs';
@@ -9,6 +10,8 @@ import { FilesService } from './files.service';
 describe('FilesService', () => {
   let service: FilesService;
   let mockHttp: { post: ReturnType<typeof vi.fn> };
+
+  let showFromBackend: ReturnType<typeof vi.fn>;
 
   // DOM mocks
   let mockCreateObjectURL: ReturnType<typeof vi.fn>;
@@ -35,6 +38,9 @@ describe('FilesService', () => {
     service = Object.create(FilesService.prototype);
     (service as any).http = mockHttp;
     (service as any).apiUrl = '/api/files';
+    showFromBackend = vi.fn();
+    (service as any).notifications = { showFromBackend };
+    (service as any).transloco = { translate: (key: string) => key };
 
     // Setup DOM mocks
     mockCreateObjectURL = vi
@@ -131,18 +137,17 @@ describe('FilesService', () => {
       const consoleSpy = vi
         .spyOn(console, 'error')
         .mockImplementation(() => {});
-      if (!window.alert) window.alert = () => {};
-      const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
       const error = new Error('Network error');
       mockHttp.post.mockReturnValue(throwError(() => error));
 
       service.downloadFile('path/to/file.txt');
 
       expect(consoleSpy).toHaveBeenCalled();
-      expect(alertSpy).toHaveBeenCalled();
+      expect(showFromBackend).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'error', message: 'path/to/file.txt' }),
+      );
 
       consoleSpy.mockRestore();
-      alertSpy.mockRestore();
     });
 
     it('should not create blob URL when body is null', () => {

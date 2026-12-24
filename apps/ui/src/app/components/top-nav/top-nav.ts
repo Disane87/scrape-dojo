@@ -1,42 +1,26 @@
-import { Component, inject, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
-import { ButtonComponent } from '../shared/button/button';
+import { Component, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
 import { UserMenuComponent } from '../../auth/components/user-menu/user-menu.component';
-import 'iconify-icon';
+import { ButtonComponent } from '../shared';
 
 @Component({
   selector: 'app-top-nav',
   standalone: true,
-  imports: [CommonModule, ButtonComponent, TranslocoModule, UserMenuComponent],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  imports: [ButtonComponent, RouterLink, TranslocoModule, UserMenuComponent],
   templateUrl: './top-nav.html',
 })
 export class TopNavComponent {
   private router = inject(Router);
 
-  openApiDocs(): void {
-    this.router.navigate([{ outlets: { modal: ['api-docs'] } }]);
-  }
+  protected readonly dialogs = [
+    { route: 'secrets', icon: 'Lock', label: 'secrets.title' },
+    { route: 'variables-modal', icon: 'Variable', label: 'variables.title' },
+  ];
 
-  openSecrets(): void {
-    this.router.navigate([{ outlets: { modal: ['secrets'] } }]);
-  }
-
-  openVariables(): void {
-    this.router.navigate([{ outlets: { modal: ['variables-modal'] } }]);
-  }
-
-  openStatus(): void {
-    this.router.navigate([{ outlets: { modal: ['status'] } }]);
-  }
-
-  openSettings(): void {
-    this.router.navigate([{ outlets: { modal: ['settings-modal'] } }]);
-  }
-
-  openChangelog(): void {
-    this.router.navigate([{ outlets: { modal: ['changelog'] } }]);
+  protected open(route: string): void {
+    this.router.navigate([{ outlets: { modal: [route] } }], {
+      queryParamsHandling: 'preserve',
+    });
   }
 }

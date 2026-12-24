@@ -65,10 +65,11 @@ export class BadgeComponent {
       default: 'bg-dojo-surface-2 text-dojo-text-muted',
       success:
         'bg-dojo-success-strong/20 text-dojo-success border border-dojo-success-strong/30',
-      warning: 'bg-dojo-warning-strong text-white',
+      warning:
+        'bg-dojo-warning/20 text-dojo-warning border border-dojo-warning/30',
       danger: 'bg-dojo-danger/20 text-dojo-danger border border-dojo-danger/30',
-      info: 'bg-blue-500/20 text-blue-400 border border-blue-500/30',
-      purple: 'bg-purple-500/20 text-purple-400 border border-purple-500/30',
+      info: 'bg-dojo-info/20 text-dojo-info border border-dojo-info/30',
+      purple: 'bg-dojo-purple/20 text-dojo-purple border border-dojo-purple/30',
       accent: 'bg-dojo-surface-2 text-dojo-accent',
     };
 
@@ -77,8 +78,8 @@ export class BadgeComponent {
       success: 'border border-dojo-success-strong/50 text-dojo-success',
       warning: 'border border-dojo-warning-strong/50 text-dojo-warning',
       danger: 'border border-dojo-danger/50 text-dojo-danger',
-      info: 'border border-blue-500/50 text-blue-400',
-      purple: 'border border-purple-500/50 text-purple-400',
+      info: 'border border-dojo-info/50 text-dojo-info',
+      purple: 'border border-dojo-purple/50 text-dojo-purple',
       accent: 'border border-dojo-accent/50 text-dojo-accent',
     };
 
@@ -96,10 +97,10 @@ export class BadgeComponent {
     const colors: Record<BadgeVariant, string> = {
       default: 'bg-dojo-text-muted',
       success: 'bg-dojo-success',
-      warning: 'bg-white',
+      warning: 'bg-dojo-warning',
       danger: 'bg-dojo-danger',
-      info: 'bg-blue-400',
-      purple: 'bg-purple-400',
+      info: 'bg-dojo-info',
+      purple: 'bg-dojo-purple',
       accent: 'bg-dojo-accent',
     };
 

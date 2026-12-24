@@ -1,4 +1,5 @@
-import { Route } from '@angular/router';
+import { inject } from '@angular/core';
+import { ActivatedRouteSnapshot, Route, Router } from '@angular/router';
 import { authGuard, guestGuard, setupGuard } from './auth';
 
 const loadLogin = () =>
@@ -19,7 +20,7 @@ const loadOidcCallback = () =>
 const loadDashboard = () =>
   import('./pages/dashboard/dashboard').then((m) => m.DashboardComponent);
 const loadVariablesManager = () =>
-  import('./variables-manager/variables-manager.component').then(
+  import('./components/variables-manager/variables-manager.component').then(
     (m) => m.VariablesManagerComponent,
   );
 const loadSecretsManager = () =>
@@ -40,15 +41,9 @@ const loadSettingsModal = () =>
   import('./components/settings-modal/settings-modal').then(
     (m) => m.SettingsModalComponent,
   );
-const loadOtpModal = () =>
-  import('./components/otp-modal/otp-modal').then((m) => m.OtpModalComponent);
 const loadScheduleModal = () =>
   import('./components/schedule-modal/schedule-modal').then(
     (m) => m.ScheduleModalComponent,
-  );
-const loadNotificationModal = () =>
-  import('./components/notification-modal/notification-modal').then(
-    (m) => m.NotificationModalComponent,
   );
 const loadStatusModal = () =>
   import('./components/status-modal/status-modal').then(
@@ -58,6 +53,14 @@ const loadChangelogModal = () =>
   import('./components/changelog-modal/changelog-modal').then(
     (m) => m.ChangelogModalComponent,
   );
+
+/** Guard statt redirectTo: nach redirectTo bliebe die Seite hinter dem Dialog leer */
+const opens = (url: (route: ActivatedRouteSnapshot) => string) => ({
+  canActivate: [
+    (route: ActivatedRouteSnapshot) => inject(Router).parseUrl(url(route)),
+  ],
+  children: [],
+});
 
 export const appRoutes: Route[] = [
   // Auth Routes (public)
@@ -95,11 +98,6 @@ export const appRoutes: Route[] = [
     canActivate: [authGuard],
   },
   {
-    path: 'variables',
-    loadComponent: loadVariablesManager,
-    canActivate: [authGuard],
-  },
-  {
     path: 'jobs/:jobId',
     redirectTo: 'jobs/:jobId/history',
     pathMatch: 'full',
@@ -110,13 +108,17 @@ export const appRoutes: Route[] = [
     canActivate: [authGuard],
   },
 
-  // Settings Routes
+  // Old addresses of pages that are dialogs now
+  { path: 'variables', ...opens(() => '/(modal:variables-modal)') },
+  { path: 'settings/secrets', ...opens(() => '/(modal:secrets)') },
   {
-    path: 'settings',
-    loadChildren: () =>
-      import('./settings/settings.routes').then((m) => m.settingsRoutes),
-    canActivate: [authGuard],
+    path: 'settings/:tab',
+    ...opens(
+      ({ params }) =>
+        `/(modal:settings-modal)?settings=${encodeURIComponent(params['tab'])}`,
+    ),
   },
+  { path: 'settings', ...opens(() => '/(modal:settings-modal)') },
 
   // Modal Routes (Auxiliary/Named Outlet)
   {
@@ -127,12 +129,6 @@ export const appRoutes: Route[] = [
   },
   {
     path: 'secrets',
-    outlet: 'modal',
-    loadComponent: loadSecretsManager,
-    canActivate: [authGuard],
-  },
-  {
-    path: 'secrets/create',
     outlet: 'modal',
     loadComponent: loadSecretsManager,
     canActivate: [authGuard],
@@ -162,21 +158,9 @@ export const appRoutes: Route[] = [
     canActivate: [authGuard],
   },
   {
-    path: 'otp',
-    outlet: 'modal',
-    loadComponent: loadOtpModal,
-    canActivate: [authGuard],
-  },
-  {
     path: 'schedule/:scrapeId',
     outlet: 'modal',
     loadComponent: loadScheduleModal,
-    canActivate: [authGuard],
-  },
-  {
-    path: 'notifications',
-    outlet: 'modal',
-    loadComponent: loadNotificationModal,
     canActivate: [authGuard],
   },
   {

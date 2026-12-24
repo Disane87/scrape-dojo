@@ -230,6 +230,21 @@ export class AuthService {
     );
   }
 
+  /** Weiter zur MFA-Eingabe oder, wenn schon angemeldet, zum Ziel */
+  continueTo(result: AuthFlowResult, returnUrl = '/'): void {
+    if (result.type === 'authenticated') {
+      this.router.navigateByUrl(returnUrl);
+      return;
+    }
+    this.router.navigate(['/mfa'], {
+      queryParams: {
+        mfa_challenge_token: result.challenge.mfaChallengeToken,
+        mfa_setup_required: result.challenge.mfaSetupRequired ? '1' : '0',
+        returnUrl,
+      },
+    });
+  }
+
   /**
    * Logout current user
    */

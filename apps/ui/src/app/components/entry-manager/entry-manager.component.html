@@ -1,0 +1,177 @@
+@let secrets = kind() === 'secrets';
+<ng-container *transloco="let t; prefix: kind()">
+  @if (listError()) {
+    <app-alert class="block mb-3">{{ listError() }}</app-alert>
+  }
+  @if (entries().length === 0) {
+    <app-empty-state
+      [icon]="secrets ? 'Lock' : 'Variable'"
+      [title]="t('empty')"
+      [description]="t('empty_description')"
+      [bordered]="true"
+    >
+      <app-button action icon="Plus" (clicked)="create()">{{
+        t('create_button')
+      }}</app-button>
+    </app-empty-state>
+  } @else {
+    <div class="flex justify-end mb-3">
+      <app-button size="sm" icon="Plus" (clicked)="create()">{{
+        t('create_button')
+      }}</app-button>
+    </div>
+    <div class="border border-dojo-border rounded-md overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="bg-dojo-surface text-xs text-dojo-text-muted">
+          <tr>
+            <th class="px-4 py-3 font-medium">{{ t('table.name') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('table.value') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('table.description') }}</th>
+            @if (secrets) {
+              <th class="px-4 py-3 font-medium">
+                {{ t('table.linked_workflows') }}
+              </th>
+            }
+            <th class="px-4 py-3 font-medium">{{ t('table.updated') }}</th>
+            <th class="px-4 py-3">
+              <span class="sr-only">{{ t('table.actions') }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-dojo-border">
+          @for (entry of entries(); track entry.id) {
+            <tr class="hover:bg-dojo-surface transition-colors">
+              <td class="px-4 py-3">
+                <span class="font-mono">{{ entry.name }}</span>
+                @if (entry.secretRef) {
+                  <app-badge class="ml-2" variant="accent" icon="KeyRound">{{
+                    entry.secretRef
+                  }}</app-badge>
+                }
+              </td>
+              <td class="px-4 py-3">
+                @if (entry.value) {
+                  <code class="text-xs text-dojo-text-muted break-all">{{
+                    entry.value
+                  }}</code>
+                } @else {
+                  <app-badge
+                    variant="danger"
+                    icon="TriangleAlert"
+                    [title]="t('empty_warning')"
+                    >{{ t('empty_value') }}</app-badge
+                  >
+                }
+              </td>
+              <td class="px-4 py-3 text-dojo-text-muted">
+                {{ entry.description || '–' }}
+              </td>
+              @if (secrets) {
+                <td class="px-4 py-3">
+                  <div class="flex flex-wrap gap-1">
+                    @for (workflow of entry.workflows; track workflow) {
+                      <app-badge variant="accent">{{ workflow }}</app-badge>
+                    } @empty {
+                      <span class="text-dojo-text-muted">–</span>
+                    }
+                  </div>
+                </td>
+              }
+              <td class="px-4 py-3 text-dojo-text-muted whitespace-nowrap">
+                {{ entry.updatedAt | localeDate: 'short' : true }}
+              </td>
+              <td class="px-4 py-3 text-right whitespace-nowrap">
+                <app-icon-button
+                  icon="Pencil"
+                  size="sm"
+                  [title]="'common.edit' | transloco"
+                  (click)="edit(entry)"
+                />
+                <app-icon-button
+                  icon="Trash2"
+                  size="sm"
+                  variant="danger"
+                  [title]="'common.delete' | transloco"
+                  (click)="delete(entry)"
+                />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  @if (form(); as form) {
+    <app-modal
+      [isOpen]="true"
+      [title]="t(editing() ? 'edit_title' : 'create_title')"
+      [icon]="secrets ? 'Lock' : 'Variable'"
+      (closed)="this.form.set(null)"
+    >
+      <form class="space-y-4" (ngSubmit)="submit()">
+        @if (formError()) {
+          <app-alert class="block">{{ formError() }}</app-alert>
+        }
+        <app-form-field [label]="t('form.name')" [required]="true">
+          <app-input
+            name="name"
+            autocomplete="off"
+            [mono]="true"
+            [disabled]="!!editing() && !secrets"
+            [placeholder]="t('form.name_placeholder')"
+            [ngModel]="form.name"
+            (ngModelChange)="patch({ name: $event })"
+          />
+        </app-form-field>
+        <app-form-field
+          [label]="t('form.value')"
+          [required]="valueRequired()"
+          [hint]="valueRequired() ? undefined : t('form.value_keep')"
+        >
+          @if (secrets) {
+            <app-input
+              name="value"
+              type="password"
+              autocomplete="new-password"
+              [mono]="true"
+              [placeholder]="t('form.value_placeholder')"
+              [ngModel]="form.value"
+              (ngModelChange)="patch({ value: $event })"
+            />
+          } @else {
+            <app-textarea
+              name="value"
+              [mono]="true"
+              [placeholder]="t('form.value_placeholder')"
+              [ngModel]="form.value"
+              (ngModelChange)="patch({ value: $event })"
+            />
+          }
+        </app-form-field>
+        <app-form-field [label]="t('form.description')">
+          <app-input
+            name="description"
+            [placeholder]="t('form.description_placeholder')"
+            [ngModel]="form.description"
+            (ngModelChange)="patch({ description: $event })"
+          />
+        </app-form-field>
+        <!-- Lets Enter submit the form; the visible button sits in the footer -->
+        <button type="submit" hidden></button>
+      </form>
+      <ng-container modal-footer>
+        <app-button variant="ghost" (clicked)="this.form.set(null)">{{
+          'common.cancel' | transloco
+        }}</app-button>
+        <app-button
+          variant="primary"
+          [loading]="saving()"
+          (clicked)="submit()"
+          >{{
+            (editing() ? 'common.save' : 'common.create') | transloco
+          }}</app-button
+        >
+      </ng-container>
+    </app-modal>
+  }
+</ng-container>

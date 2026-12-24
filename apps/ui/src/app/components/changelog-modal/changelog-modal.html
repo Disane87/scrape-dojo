@@ -9,15 +9,7 @@
     @if (changelogHtml()) {
     <div class="changelog-content" [innerHTML]="changelogHtml()"></div>
     } @else {
-    <div class="text-center py-8">
-      <iconify-icon
-        icon="lucide:file-text"
-        class="w-12 h-12 text-dojo-text-muted/30 mx-auto mb-3"
-      ></iconify-icon>
-      <p class="text-dojo-text-muted text-sm">
-        {{ 'changelog.empty' | transloco }}
-      </p>
-    </div>
+    <app-empty-state icon="FileText" [title]="'changelog.empty' | transloco" />
     }
   </div>
 </app-modal>

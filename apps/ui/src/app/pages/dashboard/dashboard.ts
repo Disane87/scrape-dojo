@@ -5,7 +5,6 @@ import {
   inject,
   signal,
   computed,
-  CUSTOM_ELEMENTS_SCHEMA,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -16,15 +15,12 @@ import { NotificationService } from '../../services/notification.service';
 import { StoreService } from '../../store/store.service';
 import {
   ScrapeEvent,
-  RunHistoryItem,
   Scrape,
   OtpRequest,
-  RunStepItem,
-  RunActionItem,
   ScrapeSchedule,
 } from '@scrape-dojo/shared';
 import { Subject, takeUntil } from 'rxjs';
-import { TranslocoModule } from '@jsverse/transloco';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { JsonEditorComponent } from '../../components/json-editor/json-editor';
 import { LogViewerComponent } from '../../components/log-viewer/log-viewer';
 import { TopNavComponent } from '../../components/top-nav/top-nav';
@@ -32,6 +28,7 @@ import { WorkflowSidebarComponent } from '../../components/workflow-sidebar/work
 import {
   WorkflowHeaderComponent,
   TabType,
+  WORKFLOW_TABS,
 } from '../../components/workflow-header/workflow-header';
 import {
   WorkflowHistoryComponent,
@@ -40,14 +37,11 @@ import {
 import { WorkflowVisualizerComponent } from '../../components/workflow-visualizer/workflow-visualizer';
 import { RunDebugViewComponent } from '../../components/run-debug-view/run-debug-view';
 import { OtpModalComponent } from '../../components/otp-modal/otp-modal';
-import {
-  WorkflowVariable,
-  RunDialogResult,
-} from '../../components/run-dialog/run-dialog';
 import { WorkflowVariablesComponent } from '../../components/workflow-variables/workflow-variables.component';
 import { NotificationModalComponent } from '../../components/notification-modal/notification-modal';
-import { environment } from '../../../environments/environment';
-import 'iconify-icon';
+import { EmptyStateComponent, SpinnerComponent } from '../../components/shared';
+import { ConfirmService } from '../../services/confirm.service';
+import { HealthService } from '../../services/health.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -67,8 +61,9 @@ import 'iconify-icon';
     OtpModalComponent,
     WorkflowVariablesComponent,
     NotificationModalComponent,
+    EmptyStateComponent,
+    SpinnerComponent,
   ],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
@@ -77,6 +72,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private eventsService = inject(ScrapeEventsService);
   private notificationService = inject(NotificationService);
   private store = inject(StoreService);
+  private healthService = inject(HealthService);
+  private confirm = inject(ConfirmService);
+  private transloco = inject(TranslocoService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroy$ = new Subject<void>();
@@ -89,18 +87,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
   selectedScrapeDefinition = signal<Scrape | null>(null);
   liveOutput = signal<ScrapeEvent[]>([]);
   serverLogs = signal<ScrapeEvent[]>([]);
-  isRunning = signal(false);
   activeTab = signal<TabType>('history');
   statusFilter = signal<StatusFilter>('all');
-  showServerLogs = signal(true);
+  /** Auf dem Handy zu, dort bliebe sonst kaum Platz für den Workflow */
+  showServerLogs = signal(window.innerWidth >= 768);
   serverLogsHeight = signal(200);
 
   // OTP Modal data (modal opened via router)
   otpRequest = signal<OtpRequest | null>(null);
   otpCode = signal('');
-
-  // Run Dialog data (modal opened via router)
-  runDialogVariables = signal<WorkflowVariable[]>([]);
 
   // Schedule Modal data (modal opened via router)
   currentSchedule = signal<ScrapeSchedule | null>(null);
@@ -108,9 +103,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // Selected Run Details
   selectedRunId = signal<string | null>(null);
 
-  // App info
-  appVersion = environment.version;
-  gitCommit = environment.gitCommit;
+  appVersion = computed(
+    () => this.healthService.systemStatus().api.health?.version ?? '',
+  );
 
   // Computed values
   // Aufgelöste Metadaten aus der scrapes-Liste (mit Author-Info)
@@ -128,13 +123,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   nextScheduledRun = computed(
     () => this.currentSchedule()?.nextScheduledRun ?? null,
   );
-
-  // Workflow-spezifische Logs (gefiltert nach aktuellem Run)
-  workflowLogs = computed(() => {
-    const runId = this.selectedRunId();
-    if (!runId) return [];
-    return this.serverLogs().filter((log) => log.runId === runId);
-  });
 
   filteredHistory = computed(() => {
     const filter = this.statusFilter();
@@ -154,6 +142,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return filtered;
   });
 
+  /** Läuft der gewählte Workflow gerade, egal wie er gestartet wurde? */
+  isRunning = computed(() =>
+    this.runHistory().some(
+      (run) =>
+        run.scrapeId === this.selectedScrape() && run.status === 'running',
+    ),
+  );
+
   // Selected Run für Debug View
   selectedRun = computed(() => {
     const runId = this.selectedRunId();
@@ -165,11 +161,18 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.loadLogPanelState();
     // Scrapes werden jetzt beim App-Start geladen via AppDataService
     this.loadStoredLogs();
-    this.loadRunHistory();
 
     this.eventsService.events$
       .pipe(takeUntil(this.destroy$))
       .subscribe((event) => this.handleEvent(event));
+
+    this.scrapeService.scheduleSaved$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((schedule) => {
+        if (schedule.scrapeId === this.selectedScrape()) {
+          this.currentSchedule.set(schedule);
+        }
+      });
 
     // Route-Parameter auswerten
     this.route.params.pipe(takeUntil(this.destroy$)).subscribe((params) => {
@@ -180,7 +183,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
         }
       }
       if (params['tab']) {
-        this.setActiveTab(params['tab'] as TabType);
+        this.setActiveTab(
+          WORKFLOW_TABS.includes(params['tab']) ? params['tab'] : 'history',
+        );
       }
     });
 
@@ -213,17 +218,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
       });
   }
 
-  private loadRunHistory(): void {
-    // Wird bereits beim App-Start geladen, hier nichts zu tun
-    // Falls explizites Neuladen gewünscht: this.store.runs.load();
-  }
-
   private loadLogPanelState(): void {
     try {
       const saved = localStorage.getItem(this.LOG_PANEL_STORAGE_KEY);
       if (saved) {
         const state = JSON.parse(saved);
-        this.showServerLogs.set(state.open ?? true);
+        this.showServerLogs.set(state.open ?? this.showServerLogs());
         this.serverLogsHeight.set(state.height ?? 200);
       }
     } catch (e) {
@@ -243,11 +243,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     } catch (e) {
       console.warn('Failed to save log panel state:', e);
     }
-  }
-
-  /** Scrapes neu laden (z.B. nach Änderungen) */
-  reloadScrapes(): void {
-    this.store.scrapes.load();
   }
 
   selectScrape(id: string): void {
@@ -301,16 +296,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
     }
   }
 
-  onScheduleModalClosed(): void {
-    this.router.navigate([{ outlets: { modal: null } }]);
-  }
+  async onDeleteRun(runId: string): Promise<void> {
+    const question = this.transloco.translate('history.confirm_delete_run');
+    if (!(await this.confirm.ask(question))) return;
 
-  onScheduleSaved(schedule: ScrapeSchedule): void {
-    this.currentSchedule.set(schedule);
-    this.router.navigate([{ outlets: { modal: null } }]);
-  }
-
-  onDeleteRun(runId: string): void {
     // Wenn der gelöschte Run gerade ausgewählt ist, Selection aufheben
     if (this.selectedRunId() === runId) {
       this.selectedRunId.set(null);
@@ -329,9 +318,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
       });
   }
 
-  onDeleteAllRuns(): void {
+  async onDeleteAllRuns(): Promise<void> {
     const currentScrapeId = this.selectedScrape();
     if (!currentScrapeId) return;
+    const question = this.transloco.translate('history.confirm_delete_all', {
+      name: currentScrapeId,
+    });
+    if (!(await this.confirm.ask(question))) return;
 
     // Alle Runs des Scrapes auf dem Server löschen
     this.scrapeService
@@ -370,88 +363,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const variables = definition?.metadata?.variables || [];
 
     if (variables.length > 0) {
-      // Zeige Run-Dialog für Variablen-Eingabe via Auxiliary Route
-      // Übergebe Variablen via Router State
-      this.router.navigate([{ outlets: { modal: ['run', id] } }], {
-        state: {
-          variables,
-          workflowName: definition.metadata?.description || id,
-        },
-      });
+      this.router.navigate([{ outlets: { modal: ['run', id] } }]);
       return;
     }
 
     // Keine Variablen - direkt starten
-    this.executeRun(id, definition);
-  }
-
-  onRunDialogClosed(result: RunDialogResult): void {
-    // Close modal via router
-    this.router.navigate([{ outlets: { modal: null } }]);
-
-    if (result.confirmed) {
-      const id = this.selectedScrape();
-      const definition = this.selectedScrapeDefinition();
-      if (id && definition) {
-        this.executeRun(id, definition, result.variables);
-      }
-    }
-  }
-
-  private executeRun(
-    id: string,
-    definition: Scrape | null,
-    variables?: Record<string, any>,
-  ): void {
-    this.isRunning.set(true);
     this.liveOutput.set([]);
-    // Auto-Navigation zum Live-Log deaktiviert - Benutzer bleibt auf aktuellem Tab
-    // this.activeTab.set('output');
-
-    // Generiere eine eindeutige Run-ID
-    const runId = `run-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-
-    // Steps aus der Definition initialisieren
-    const steps: RunStepItem[] =
-      definition?.steps.map((step) => ({
-        name: step.name,
-        status: 'pending' as const,
-        actions: this.initializeActionsRecursive(step.actions),
-      })) || [];
-
-    const runItem: RunHistoryItem = {
-      id: runId,
-      scrapeId: id,
-      status: 'running',
-      startTime: Date.now(),
-      steps,
-    };
-    this.store.runs.add(runItem);
-    this.selectedRunId.set(runItem.id);
-
-    // Übergebe die runId und Variablen an den Server
-    this.scrapeService
-      .runScrape(id, runId, variables)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (response) => {
-          this.isRunning.set(false);
-          this.store.runs.update(runId, {
-            status: response.success
-              ? ('success' as const)
-              : ('failed' as const),
-            endTime: Date.now(),
-          });
-        },
-        error: (err) => {
-          this.isRunning.set(false);
-          this.store.runs.update(runId, {
-            status: 'failed' as const,
-            endTime: Date.now(),
-            error: err.message,
-          });
-        },
-      });
+    this.onRunSelected(this.store.runs.start(id));
   }
 
   stopScrape(): void {
@@ -462,13 +380,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: () => {
-          this.isRunning.set(false);
-          const runId = this.selectedRunId();
-          if (runId) {
-            this.store.runs.update(runId, {
+          const run = this.runHistory().find(
+            (r) =>
+              r.scrapeId === this.selectedScrape() && r.status === 'running',
+          );
+          if (run) {
+            this.store.runs.update(run.id, {
               status: 'failed' as const,
               endTime: Date.now(),
-              error: 'Stopped by user',
+              error: this.transloco.translate('history.stopped'),
             });
           }
         },
@@ -529,8 +449,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
         notificationId: `config-reload-${Date.now()}`,
         scrapeId: '__system__',
         type: 'info',
-        title: 'Workflows aktualisiert',
-        message: 'Die Workflow-Konfigurationen wurden neu geladen.',
+        title: this.transloco.translate('dashboard.reloaded_title'),
+        message: this.transloco.translate('dashboard.reloaded_message'),
         autoDismiss: 3000,
       });
       return;
@@ -549,23 +469,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   onOtpSubmit(data: { requestId: string; code: string }): void {
     this.scrapeService
       .submitOtp(data.requestId, data.code)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => {
-          this.otpRequest.set(null);
-          this.otpCode.set('');
-        },
-        error: (err) => console.error('Failed to submit OTP:', err),
-      });
-  }
-
-  submitOtp(): void {
-    const request = this.otpRequest();
-    const code = this.otpCode();
-    if (!request || !code || code.length < 4) return;
-
-    this.scrapeService
-      .submitOtp(request.requestId, code)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: () => {
@@ -614,11 +517,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     }
   }
 
-  getSelectedRun(): RunHistoryItem | undefined {
-    const runId = this.selectedRunId();
-    return this.runHistory().find((r) => r.id === runId);
-  }
-
   clearServerLogs(): void {
     this.serverLogs.set([]);
     // Auch auf dem Server löschen
@@ -630,55 +528,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
       });
   }
 
-  toggleServerLogs(): void {
-    this.showServerLogs.update((show) => !show);
-    this.saveLogPanelState();
-  }
-
   onServerLogsHeightChange(height: number): void {
     this.serverLogsHeight.set(height);
     this.saveLogPanelState();
-  }
-
-  getStatusColor(status: string): string {
-    switch (status) {
-      case 'running':
-        return 'text-dojo-warning';
-      case 'success':
-        return 'text-dojo-success';
-      case 'failed':
-        return 'text-dojo-danger';
-      default:
-        return 'text-dojo-text-muted';
-    }
-  }
-
-  /**
-   * Rekursive Initialisierung der Actions inkl. verschachtelter Loop-Actions
-   */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private initializeActionsRecursive(actions: any[]): RunActionItem[] {
-    return actions.map((action) => {
-      const baseAction: RunActionItem = {
-        name: action.name,
-        actionType: action.action,
-        status: 'pending' as const,
-      };
-
-      // Bei Loop-Actions: Initialisiere Loop-Felder und extrahiere verschachtelte Actions
-      if (action.action === 'loop') {
-        const nestedActions = action.params?.actions || [];
-        return {
-          ...baseAction,
-          loopIterations: [],
-          loopTotal: 0,
-          loopCurrent: 0,
-          // Speichere die verschachtelten Actions für spätere Verwendung
-          nestedActions: this.initializeActionsRecursive(nestedActions),
-        };
-      }
-
-      return baseAction;
-    });
   }
 }

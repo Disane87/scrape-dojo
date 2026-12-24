@@ -3,6 +3,7 @@ import {
   computed,
   input,
   output,
+  signal,
   forwardRef,
   CUSTOM_ELEMENTS_SCHEMA,
 } from '@angular/core';
@@ -56,11 +57,14 @@ export class SelectComponent implements ControlValueAccessor {
   /** Full width */
   fullWidth = input<boolean>(true);
 
+  /** Accessible name when there is no visible label */
+  ariaLabel = input<string>();
+
   /** Value changed */
   valueChange = output<string | number>();
 
   // Internal value
-  protected _value: string | number = '';
+  protected _value = signal<string | number>('');
 
   // ControlValueAccessor callbacks
   private onChange: (value: string | number) => void = () => {};
@@ -87,7 +91,7 @@ export class SelectComponent implements ControlValueAccessor {
   });
 
   onSelectChange(value: string | number) {
-    this._value = value;
+    this._value.set(value);
     this.onChange(value);
     this.valueChange.emit(value);
   }
@@ -98,7 +102,7 @@ export class SelectComponent implements ControlValueAccessor {
 
   // ControlValueAccessor implementation
   writeValue(value: string | number): void {
-    this._value = value ?? '';
+    this._value.set(value ?? '');
   }
 
   registerOnChange(fn: (value: string | number) => void): void {

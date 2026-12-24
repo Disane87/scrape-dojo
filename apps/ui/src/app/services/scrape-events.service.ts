@@ -1,4 +1,4 @@
-import { Injectable, NgZone, inject } from '@angular/core';
+import { Injectable, NgZone, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Subject, firstValueFrom } from 'rxjs';
 import { ScrapeEvent } from '@scrape-dojo/shared';
@@ -22,6 +22,7 @@ export class ScrapeEventsService {
   private readonly maxRetryDelay = 30000;
   private retryTimeout: ReturnType<typeof setTimeout> | null = null;
 
+  readonly isConnected = signal(false);
   readonly events$ = this.eventsSubject.asObservable();
 
   constructor() {
@@ -59,6 +60,7 @@ export class ScrapeEventsService {
 
           this.eventSource.onopen = () => {
             this.retryCount = 0;
+            this.isConnected.set(true);
           };
 
           this.eventSource.onmessage = (event) => {
@@ -161,6 +163,7 @@ export class ScrapeEventsService {
 
   private closeEventSource(): void {
     this.connecting = false;
+    this.isConnected.set(false);
     if (this.eventSource) {
       this.eventSource.onmessage = null;
       this.eventSource.onerror = null;
@@ -168,12 +171,5 @@ export class ScrapeEventsService {
       this.eventSource.close();
       this.eventSource = null;
     }
-  }
-
-  isConnected(): boolean {
-    return (
-      this.eventSource !== null &&
-      this.eventSource.readyState === EventSource.OPEN
-    );
   }
 }
