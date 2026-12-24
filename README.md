@@ -43,7 +43,7 @@ Scrape Dojo is a self-hosted web scraping & browser automation platform. Instead
 - ⚡ **25+ built-in actions** — navigate, click, type, extract, loop, download, screenshot, and more
 - 🧩 **Handlebars + JSONata** — dynamic templates and powerful data transformations
 - ⏰ **Cron scheduling** — automate scrapes with cron, webhooks, or startup triggers
-- 🔐 **Encrypted secrets** — AES-256-CBC at-rest encryption for credentials
+- 🔐 **Encrypted secrets** — AES-256-GCM at-rest encryption for credentials
 - 📡 **Real-time monitoring** — SSE-powered live execution tracking in Angular UI
 - 🛡️ **Auth (optional)** — JWT, OIDC/SSO, MFA/TOTP, API keys
 - 🗄️ **Multi-DB** — SQLite (default), MySQL, PostgreSQL

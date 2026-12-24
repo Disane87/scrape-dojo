@@ -73,28 +73,28 @@ export default defineConfig({
                   translations: {
                       de: '🚀 Erste Schritte',
                   },
-                  autogenerate: { directory: 'getting-started' },
+                  items: [{ autogenerate: { directory: 'getting-started' } }],
               },
               {
                   label: '📖 User Guide',
                   translations: {
                       de: '📖 Benutzerhandbuch',
                   },
-                  autogenerate: { directory: 'user-guide' },
+                  items: [{ autogenerate: { directory: 'user-guide' } }],
               },
               {
                   label: '💡 Examples',
                   translations: {
                       de: '💡 Beispiele',
                   },
-                  autogenerate: { directory: 'examples' },
+                  items: [{ autogenerate: { directory: 'examples' } }],
               },
               {
                   label: '🔧 Developer Guide',
                   translations: {
                       de: '🔧 Entwicklerhandbuch',
                   },
-                  autogenerate: { directory: 'developer' },
+                  items: [{ autogenerate: { directory: 'developer' } }],
               },
               {
                   label: '📋 Changelog',

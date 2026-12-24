@@ -63,7 +63,7 @@ Anstatt hunderte Zeilen Puppeteer-Code zu schreiben, beschreibst du deinen Workf
 }
 ```
 
-Secrets werden mit AES-256-CBC verschlüsselt, die UI zeigt den Fortschritt live via SSE, und Cron-Scheduling führt Jobs automatisch aus.
+Secrets werden mit AES-256-GCM verschlüsselt, die UI zeigt den Fortschritt live via SSE, und Cron-Scheduling führt Jobs automatisch aus.
 
 ## Kernfeatures
 
@@ -81,10 +81,10 @@ Secrets werden mit AES-256-CBC verschlüsselt, die UI zeigt den Fortschritt live
     Automatische Ausführung via Cron mit Zeitzonen-Support. Plus Webhook- und Startup-Trigger.
   </Card>
   <Card title="Echtzeit-Monitoring" icon="laptop">
-    Angular 21 UI mit Live-Status via SSE, Run-Historie, Debug-Daten und Artefakt-Anzeige.
+    Angular 22 UI mit Live-Status via SSE, Run-Historie, Debug-Daten und Artefakt-Anzeige.
   </Card>
   <Card title="Sicherheit" icon="shield">
-    AES-256-CBC Secrets, JWT Auth, OIDC/SSO, MFA/TOTP, API Keys. Auth optional deaktivierbar.
+    AES-256-GCM Secrets, JWT Auth, OIDC/SSO, MFA/TOTP, API Keys. Auth optional deaktivierbar.
   </Card>
   <Card title="Multi-Datenbank" icon="document">
     SQLite (Standard), PostgreSQL oder MySQL via TypeORM. Docker-ready mit persistenten Volumes.

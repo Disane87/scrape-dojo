@@ -92,11 +92,11 @@ Event types: `scrape-start`, `scrape-end`, `step-status`, `action-status`, `loop
 
 ## 6. SecretsModule
 
-Manages encrypted secrets with AES-256-CBC:
+Manages encrypted secrets with AES-256-GCM:
 
 | Aspect | Details |
 |--------|---------|
-| **Encryption** | AES-256-CBC with `SCRAPE_DOJO_ENCRYPTION_KEY` |
+| **Encryption** | AES-256-GCM with `SCRAPE_DOJO_ENCRYPTION_KEY` |
 | **Storage** | Encrypted in the database (SecretEntity) |
 | **Access** | `{{secrets.name}}` in templates — decrypted at runtime |
 | **ENV Import** | `SCRAPE_DOJO_SECRET_*` variables are imported on startup |
