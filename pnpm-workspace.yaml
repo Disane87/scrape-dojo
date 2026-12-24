@@ -5,4 +5,9 @@ packages:
 ignoredBuiltDependencies:
   - '@swc/core'
   - nx
-  - sqlite3
+
+# Security fixes for versions that nx and monaco-editor pin exactly
+overrides:
+  dompurify: ^3.5.0
+  nx>semver: ^7.8.6
+  undici@7: ^7.30.1
