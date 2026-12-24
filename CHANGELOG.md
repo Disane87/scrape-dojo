@@ -1,3 +1,13 @@
+## [1.16.0](https://github.com/disane87/scrape-dojo/compare/v1.15.1...v1.16.0) (2026-12-24)
+
+### 🚀 Features
+
+- add a visual workflow editor, REST and MCP access and a rebuilt UI (#213) ([e70833b](https://github.com/disane87/scrape-dojo/commit/e70833b133f2a5a2c1d528556a049aeb5236db5b)), closes [#213](https://github.com/disane87/scrape-dojo/issues/213) [#160](https://github.com/disane87/scrape-dojo/issues/160) [#169](https://github.com/disane87/scrape-dojo/issues/169) [#164](https://github.com/disane87/scrape-dojo/issues/164) [#165](https://github.com/disane87/scrape-dojo/issues/165)
+
+### 📔 Docs
+
+- add Subthiel footer to README (#192) ([1c06c74](https://github.com/disane87/scrape-dojo/commit/1c06c740a14ee3bf7e2e001a9d756de272fbdce6)), closes [#192](https://github.com/disane87/scrape-dojo/issues/192)
+
 ## [1.15.1](https://github.com/disane87/scrape-dojo/compare/v1.15.0...v1.15.1) (2026-06-16)
 
 ### 🛠️ Fixes
