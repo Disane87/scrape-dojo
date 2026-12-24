@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { ButtonComponent, SpinnerComponent } from '../../../components/shared';
@@ -17,20 +17,20 @@ import { AuthService } from '../../services/auth.service';
   template: `
     <app-auth-shell
       [title]="
-        (errorMessage
+        (errorMessage()
           ? 'auth.oidc_callback.failed_title'
           : 'auth.oidc_callback.processing_title'
         ) | transloco
       "
       [subtitle]="
-        errorMessage
+        errorMessage()
           ? undefined
           : ('auth.oidc_callback.processing_subtitle' | transloco)
       "
-      [error]="errorMessage"
+      [error]="errorMessage()"
       (errorDismissed)="backToLogin()"
     >
-      @if (isProcessing) {
+      @if (isProcessing()) {
         <div class="flex justify-center"><app-spinner size="lg" /></div>
       } @else {
         <app-button
@@ -50,8 +50,8 @@ export class OidcCallbackComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private transloco = inject(TranslocoService);
 
-  isProcessing = true;
-  errorMessage = '';
+  isProcessing = signal(true);
+  errorMessage = signal('');
 
   ngOnInit(): void {
     this.processCallback();
@@ -68,8 +68,8 @@ export class OidcCallbackComponent implements OnInit {
     const error = params['auth_error'];
 
     if (error) {
-      this.errorMessage = decodeURIComponent(error);
-      this.isProcessing = false;
+      this.errorMessage.set(decodeURIComponent(error));
+      this.isProcessing.set(false);
       return;
     }
 
@@ -110,17 +110,17 @@ export class OidcCallbackComponent implements OnInit {
         },
         error: (err) => {
           console.error('Failed to load user profile:', err);
-          this.errorMessage = this.transloco.translate(
-            'auth.oidc_callback.profile_load_failed',
+          this.errorMessage.set(
+            this.transloco.translate('auth.oidc_callback.profile_load_failed'),
           );
-          this.isProcessing = false;
+          this.isProcessing.set(false);
         },
       });
     } else {
-      this.errorMessage = this.transloco.translate(
-        'auth.oidc_callback.invalid_response',
+      this.errorMessage.set(
+        this.transloco.translate('auth.oidc_callback.invalid_response'),
       );
-      this.isProcessing = false;
+      this.isProcessing.set(false);
     }
   }
 

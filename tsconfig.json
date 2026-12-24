@@ -10,18 +10,17 @@
     "target": "ES2021",
     "sourceMap": true,
     "outDir": "./dist",
-    "baseUrl": ".",
     "incremental": true,
     "skipLibCheck": true,
+    "strict": false,
+    "types": ["node"],
     "strictNullChecks": false,
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "forceConsistentCasingInFileNames": false,
     "noFallthroughCasesInSwitch": false,
     "paths": {
-      "@scrape-dojo/shared": [
-        "libs/shared/src/index.ts"
-      ]
+      "@scrape-dojo/shared": ["./libs/shared/src/index.ts"]
     }
   }
 }

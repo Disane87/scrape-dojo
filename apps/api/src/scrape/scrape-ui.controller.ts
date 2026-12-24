@@ -23,7 +23,7 @@ import { AuthorResolverService } from './author-resolver.service';
 import { SecretRedactionService } from '../_logger/secret-redaction.service';
 import { Public } from '../auth/decorators/public.decorator';
 import { Observable, map } from 'rxjs';
-import * as jsonata from 'jsonata';
+import jsonata from 'jsonata';
 
 /**
  * Simple djb2 string hash for artifact deduplication.

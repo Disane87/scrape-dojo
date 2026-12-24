@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -33,24 +33,26 @@ import { generateDeviceFingerprint } from '../../utils/device-fingerprint';
   template: `
     <app-auth-shell
       [title]="
-        (setupRequired ? 'auth.mfa.title_setup' : 'auth.mfa.title_verify')
+        (setupRequired() ? 'auth.mfa.title_setup' : 'auth.mfa.title_verify')
           | transloco
       "
       [subtitle]="
-        (setupRequired ? 'auth.mfa.subtitle_setup' : 'auth.mfa.subtitle_verify')
-          | transloco
+        (setupRequired()
+          ? 'auth.mfa.subtitle_setup'
+          : 'auth.mfa.subtitle_verify'
+        ) | transloco
       "
-      [error]="errorMessage"
-      (errorDismissed)="errorMessage = ''"
+      [error]="errorMessage()"
+      (errorDismissed)="errorMessage.set('')"
     >
-      @if (setupRequired) {
-        @if (qrCodeDataUrl) {
+      @if (setupRequired()) {
+        @if (qrCodeDataUrl()) {
           <img
-            [src]="qrCodeDataUrl"
+            [src]="qrCodeDataUrl()"
             alt="MFA QR"
             class="w-48 h-48 mx-auto mb-4 bg-white p-2 rounded-md"
           />
-        } @else if (isLoading) {
+        } @else if (isLoading()) {
           <p
             class="flex items-center justify-center gap-2 py-6 text-sm text-dojo-text-muted"
           >
@@ -58,17 +60,17 @@ import { generateDeviceFingerprint } from '../../utils/device-fingerprint';
             {{ 'auth.mfa.loading_qr' | transloco }}
           </p>
         }
-        @if (secret) {
+        @if (secret()) {
           <div class="mb-4 text-center">
             <app-section-label>{{
               'auth.mfa.secret_label' | transloco
             }}</app-section-label>
-            <code class="text-sm break-all">{{ secret }}</code>
+            <code class="text-sm break-all">{{ secret() }}</code>
           </div>
         }
       }
 
-      @if (!setupRequired || qrCodeDataUrl || secret) {
+      @if (!setupRequired() || qrCodeDataUrl() || secret()) {
         <form (ngSubmit)="onSubmit()" class="space-y-4">
           <app-form-field [label]="'auth.mfa.code_label' | transloco">
             <app-input
@@ -79,9 +81,9 @@ import { generateDeviceFingerprint } from '../../utils/device-fingerprint';
               inputmode="numeric"
               [mono]="true"
               [centered]="true"
-              [disabled]="isLoading"
+              [disabled]="isLoading()"
               [(ngModel)]="code"
-              (valueChange)="errorMessage = ''"
+              (valueChange)="errorMessage.set('')"
             />
           </app-form-field>
           <app-button
@@ -91,7 +93,7 @@ import { generateDeviceFingerprint } from '../../utils/device-fingerprint';
             size="lg"
             icon="Check"
             [fullWidth]="true"
-            [loading]="isLoading"
+            [loading]="isLoading()"
             [disabled]="!isCodeValid()"
             >{{ 'auth.mfa.submit' | transloco }}</app-button
           >
@@ -114,30 +116,30 @@ export class MfaComponent implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private transloco = inject(TranslocoService);
-  private cdr = inject(ChangeDetectorRef);
 
   mfaChallengeToken = '';
-  setupRequired = false;
+  setupRequired = signal(false);
   returnUrl = '/';
 
-  isLoading = false;
-  errorMessage = '';
+  isLoading = signal(false);
+  errorMessage = signal('');
 
-  qrCodeDataUrl = '';
-  secret = '';
+  qrCodeDataUrl = signal('');
+  secret = signal('');
 
-  code = '';
+  code = signal('');
 
   constructor() {
     const params = this.route.snapshot.queryParams ?? {};
 
     this.mfaChallengeToken =
       params['mfa_challenge_token'] || params['mfaChallengeToken'] || '';
-    this.setupRequired =
+    this.setupRequired.set(
       params['mfa_setup_required'] === 'true' ||
-      params['mfa_setup_required'] === '1' ||
-      params['mfaSetupRequired'] === 'true' ||
-      params['mfaSetupRequired'] === '1';
+        params['mfa_setup_required'] === '1' ||
+        params['mfaSetupRequired'] === 'true' ||
+        params['mfaSetupRequired'] === '1',
+    );
 
     this.returnUrl =
       params['returnUrl'] ||
@@ -145,8 +147,8 @@ export class MfaComponent implements OnInit {
       '/';
 
     if (!this.mfaChallengeToken) {
-      this.errorMessage = this.transloco.translate(
-        'auth.oidc_callback.invalid_response',
+      this.errorMessage.set(
+        this.transloco.translate('auth.oidc_callback.invalid_response'),
       );
     }
   }
@@ -156,21 +158,19 @@ export class MfaComponent implements OnInit {
       return;
     }
 
-    if (this.setupRequired) {
+    if (this.setupRequired()) {
       this.loadSetup();
     }
   }
 
   isCodeValid(): boolean {
-    const normalized = (this.code || '').replace(/\s+/g, '');
+    const normalized = (this.code() || '').replace(/\s+/g, '');
     return normalized.length === 6 && /^\d{6}$/.test(normalized);
   }
 
   private loadSetup(): void {
-    this.isLoading = true;
-    this.errorMessage = '';
-    // Ensure the loading indicator renders even if the HTTP callback runs outside Angular change detection.
-    this.cdr.detectChanges();
+    this.isLoading.set(true);
+    this.errorMessage.set('');
 
     this.http
       .post<MfaSetupResponse>('/api/auth/mfa/setup', {
@@ -180,37 +180,33 @@ export class MfaComponent implements OnInit {
         timeout({ first: 15000 }),
         catchError((err) => {
           if (err?.name === 'TimeoutError') {
-            this.errorMessage = this.transloco.translate(
-              'auth.mfa.setup_failed',
+            this.errorMessage.set(
+              this.transloco.translate('auth.mfa.setup_failed'),
             );
             return EMPTY;
           }
 
-          this.errorMessage =
+          this.errorMessage.set(
             err?.error?.message ||
-            err?.message ||
-            this.transloco.translate('auth.mfa.setup_failed');
+              err?.message ||
+              this.transloco.translate('auth.mfa.setup_failed'),
+          );
           return EMPTY;
         }),
         finalize(() => {
-          this.isLoading = false;
-          // Ensure UI updates even when running outside Zone.
-          Promise.resolve().then(() => this.cdr.detectChanges());
+          this.isLoading.set(false);
         }),
       )
       .subscribe({
         next: (resp) => {
-          this.qrCodeDataUrl = resp?.qrCodeDataUrl ?? '';
-          this.secret = resp?.secret ?? '';
+          this.qrCodeDataUrl.set(resp?.qrCodeDataUrl ?? '');
+          this.secret.set(resp?.secret ?? '');
 
-          if (!this.qrCodeDataUrl && !this.secret) {
-            this.errorMessage = this.transloco.translate(
-              'auth.mfa.setup_failed',
+          if (!this.qrCodeDataUrl() && !this.secret()) {
+            this.errorMessage.set(
+              this.transloco.translate('auth.mfa.setup_failed'),
             );
           }
-
-          // Immediately reflect QR/secret in the view.
-          this.cdr.detectChanges();
         },
       });
   }
@@ -218,10 +214,10 @@ export class MfaComponent implements OnInit {
   onSubmit(): void {
     if (!this.isCodeValid() || !this.mfaChallengeToken) return;
 
-    const normalized = (this.code || '').replace(/\s+/g, '');
+    const normalized = (this.code() || '').replace(/\s+/g, '');
 
-    this.isLoading = true;
-    this.errorMessage = '';
+    this.isLoading.set(true);
+    this.errorMessage.set('');
 
     this.http
       .post<TokenResponse>('/api/auth/mfa/complete', {
@@ -234,11 +230,11 @@ export class MfaComponent implements OnInit {
           this.authService.storeTokens(tokens);
           this.authService.loadUserProfile().subscribe({
             next: () => {
-              this.isLoading = false;
+              this.isLoading.set(false);
               this.router.navigateByUrl(this.returnUrl);
             },
             error: () => {
-              this.isLoading = false;
+              this.isLoading.set(false);
               this.router.navigateByUrl(this.returnUrl);
             },
           });
@@ -251,15 +247,15 @@ export class MfaComponent implements OnInit {
             typeof message === 'string' &&
             message.toLowerCase().includes('mfa setup required')
           ) {
-            this.setupRequired = true;
-            this.code = '';
+            this.setupRequired.set(true);
+            this.code.set('');
             this.loadSetup();
             return;
           }
 
-          this.errorMessage = this.getDetailedErrorMessage(err);
-          this.isLoading = false;
-          this.code = ''; // Clear the code on error
+          this.errorMessage.set(this.getDetailedErrorMessage(err));
+          this.isLoading.set(false);
+          this.code.set(''); // Clear the code on error
         },
       });
   }
