@@ -30,6 +30,7 @@ export class LoopAction extends BaseAction<LoopActionParams> {
     protected puppeteerService: PuppeteerService,
     data?: ScrapeActionData,
     storedData?: ScrapeActionData,
+    variables?: Record<string, string>,
   ) {
     super(
       page,
@@ -39,10 +40,23 @@ export class LoopAction extends BaseAction<LoopActionParams> {
       puppeteerService,
       data,
       storedData,
+      variables,
     );
   }
 
   async run(): Promise<any> {
+    const parentLoopPath = [...(this.data?.loopPath ?? [])];
+    try {
+      return await this.iterate(parentLoopPath);
+    } finally {
+      // Auch bei Break oder Fehler: nachfolgende Loops dürfen nicht unter dieser hängen
+      if (this.data) this.data.loopPath = parentLoopPath;
+    }
+  }
+
+  private async iterate(
+    parentLoopPath: Array<{ name: string; index: number }>,
+  ): Promise<any> {
     // Hole die Elemente aus dem actionMap mithilfe des angegebenen Schlüssels
     let elements: unknown[] = this.previousData.get(this.params.elementKey);
     if (!elements || elements.length === 0) {
@@ -58,7 +72,7 @@ export class LoopAction extends BaseAction<LoopActionParams> {
     }
 
     if (this.params.reverse == true) {
-      elements = elements.reverse();
+      elements = [...elements].reverse();
       this.logger.log(`🔙 Looping in reversed order`);
     }
 
@@ -66,9 +80,6 @@ export class LoopAction extends BaseAction<LoopActionParams> {
     const scrapeEventsService = this.data?.scrapeEventsService;
     const scrapeId = this.data?.scrapeId;
     const runId = this.data?.runId;
-
-    // Speichere den aktuellen loopPath (vor dieser Loop)
-    const parentLoopPath = this.data?.loopPath ? [...this.data.loopPath] : [];
 
     // Array zum Speichern der Loop-Iterationsdaten
     const iterations: Array<{
@@ -79,7 +90,6 @@ export class LoopAction extends BaseAction<LoopActionParams> {
         name: string;
         actionType?: string;
         status: string;
-        result?: any;
         error?: string;
       }>;
     }> = [];
@@ -95,7 +105,6 @@ export class LoopAction extends BaseAction<LoopActionParams> {
           name: string;
           actionType?: string;
           status: string;
-          result?: any;
           error?: string;
         }>,
       };
@@ -107,8 +116,9 @@ export class LoopAction extends BaseAction<LoopActionParams> {
       ];
       this.data.loopPath = currentLoopPath;
 
-      // Emit Loop-Iteration Event
-      if (scrapeEventsService && scrapeId) {
+      // Meldet jeden Child-Start und genau ein Ende, auch bei Break oder Fehler
+      const emitIteration = (status: 'running' | 'completed' | 'error') => {
+        if (!scrapeEventsService || !scrapeId) return;
         const loopValue =
           typeof element === 'string' || typeof element === 'number'
             ? String(element)
@@ -120,10 +130,11 @@ export class LoopAction extends BaseAction<LoopActionParams> {
           elements.length,
           loopValue,
           runId,
-          parentLoopPath, // Sende den Parent-Loop-Pfad
+          parentLoopPath,
+          status,
+          iterationData.childActions.map((child) => ({ ...child })),
         );
-      }
-
+      };
       // Setze Einrückungstiefe basierend auf Loop-Pfad
       this.logger.setIndentLevel(currentLoopPath.length - 1);
       this.logger.log(
@@ -137,7 +148,15 @@ export class LoopAction extends BaseAction<LoopActionParams> {
 
       this.logger.indent();
 
-      for (const actionConfig of this.params.actions) {
+      for (const [actionIndex, actionConfig] of this.params.actions.entries()) {
+        const child: (typeof iterationData.childActions)[number] = {
+          name: actionConfig.name || `${actionConfig.action}-${actionIndex}`,
+          actionType: actionConfig.action,
+          status: 'running',
+        };
+        iterationData.childActions.push(child);
+        emitIteration('running');
+
         this.data.currentData[this.name] = { value: element, index: i };
 
         try {
@@ -148,12 +167,7 @@ export class LoopAction extends BaseAction<LoopActionParams> {
             this.storedData,
           );
 
-          // Sammle Child-Action Daten (lightweight - keine result-Kopie)
-          iterationData.childActions.push({
-            name: actionConfig.name,
-            actionType: actionConfig.action,
-            status: 'completed',
-          });
+          child.status = 'completed';
 
           // Prüfe ob skipCurrentIteration gesetzt wurde (von skipIf Action)
           if (this.data.skipCurrentIteration) {
@@ -177,13 +191,9 @@ export class LoopAction extends BaseAction<LoopActionParams> {
                 ? error
                 : JSON.stringify(error);
 
-          iterationData.childActions.push({
-            name: actionConfig.name,
-            actionType: actionConfig.action,
-            status: 'failed',
-            error: errorMessage,
-            result: null,
-          });
+          const isBreak = error instanceof BreakLoopError;
+          child.status = isBreak ? 'completed' : 'failed';
+          if (!isBreak) child.error = errorMessage;
 
           if (error instanceof BreakLoopError) {
             if (error.breakLevels > 1) {
@@ -193,12 +203,14 @@ export class LoopAction extends BaseAction<LoopActionParams> {
               );
               iterationData.status = 'broken';
               iterations.push(iterationData);
+              emitIteration('completed');
               throw new BreakLoopError(error.breakLevels - 1);
             } else {
               // Letzte Ebene - beende nur diese Loop
               this.logger.warn(`🛑 Breaking loop "${this.name}"`);
               iterationData.status = 'broken';
               iterations.push(iterationData);
+              emitIteration('completed');
               return { iterations, total: elements.length, current: i + 1 };
             }
           }
@@ -209,6 +221,7 @@ export class LoopAction extends BaseAction<LoopActionParams> {
           );
           iterationData.status = 'failed';
           iterations.push(iterationData);
+          emitIteration('error');
 
           // Gebe Loop-Daten zurück bevor Error geworfen wird, damit sie gespeichert werden
           // Der Error wird dann vom Caller behandelt
@@ -219,29 +232,10 @@ export class LoopAction extends BaseAction<LoopActionParams> {
       iterationData.status = 'completed';
       iterations.push(iterationData);
 
-      // Emit Loop-Iteration Completed Event
-      if (scrapeEventsService && scrapeId) {
-        const loopValue =
-          typeof element === 'string' || typeof element === 'number'
-            ? String(element)
-            : `Element ${i + 1}`;
-        scrapeEventsService.updateLoopIteration(
-          scrapeId,
-          this.name,
-          i,
-          elements.length,
-          loopValue,
-          runId,
-          parentLoopPath,
-          'completed',
-        );
-      }
+      emitIteration('completed');
 
       this.logger.outdent();
     }
-
-    // Setze den loopPath zurück auf den Zustand vor dieser Loop
-    this.data.loopPath = parentLoopPath;
 
     this.logger.log(
       `✅ Loop "${this.name}" completed all ${elements.length} iterations`,

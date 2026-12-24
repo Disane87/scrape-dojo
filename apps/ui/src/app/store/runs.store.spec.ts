@@ -8,6 +8,7 @@ vi.mock('../services/scrape.service', () => ({
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { signal, computed } from '@angular/core';
+import { of } from 'rxjs';
 import { RunsStore } from './runs.store';
 import { ScrapeEvent } from '@scrape-dojo/shared';
 
@@ -33,6 +34,7 @@ describe('RunsStore', () => {
       loadFn: vi.fn(),
       eventTypes: [],
     };
+    (store as any).queuedEvents = new Map();
     (store as any).logger = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
     (store as any).scrapesStore = {
       getById: () => () => undefined,
@@ -99,6 +101,89 @@ describe('RunsStore', () => {
 
       expect(loadRunData).not.toHaveBeenCalled();
       expect((store as any)._entities()[0].status).toBe('running');
+    });
+  });
+
+  describe('live details of a running run (#147)', () => {
+    const pending = (name: string, extra = {}) => ({
+      name,
+      actionType: 'click',
+      status: 'pending',
+      ...extra,
+    });
+    const event = (e: Partial<ScrapeEvent>) =>
+      store.handleEvent({ runId: 'new', timestamp: 1, ...e } as ScrapeEvent);
+    const steps = () =>
+      (store as any)._entities().find((r: any) => r.id === 'new').steps;
+
+    async function start(...early: Partial<ScrapeEvent>[]) {
+      (store as any).scrapeService = {
+        getRun: () =>
+          of({
+            trigger: 'scheduled',
+            steps: [
+              {
+                name: 'Login',
+                status: 'pending',
+                actions: [
+                  pending('open'),
+                  pending('items', {
+                    actionType: 'loop',
+                    nestedActions: [pending('a'), pending('b')],
+                  }),
+                ],
+              },
+            ],
+          }),
+      };
+      event({ type: 'scrape-start', scrapeId: 'scrape-1' });
+      early.forEach(event);
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+
+    it('replays events that arrive while the structure is loading', async () => {
+      await start(
+        {
+          type: 'step-status',
+          stepName: 'Login',
+          stepIndex: 0,
+          status: 'running',
+        },
+        {
+          type: 'action-status',
+          stepName: 'Login',
+          stepIndex: 0,
+          actionName: 'open',
+          status: 'completed',
+        },
+      );
+
+      expect(steps()[0].status).toBe('running');
+      expect(steps()[0].actions[0].status).toBe('success');
+    });
+
+    it('shows the status of every action inside a loop', async () => {
+      await start();
+      const iteration = (status: string, children: string[]) =>
+        event({
+          type: 'loop-iteration',
+          loopName: 'items',
+          loopIndex: 0,
+          loopTotal: 1,
+          status,
+          childActions: children.map((s) => ({ name: '', status: s })),
+        });
+      const children = () =>
+        steps()[0].actions[1].loopIterations[0].childActions.map(
+          (c: any) => c.status,
+        );
+
+      iteration('running', ['running']);
+      expect(children()).toEqual(['running', 'pending']);
+
+      iteration('error', ['completed', 'failed']);
+      expect(children()).toEqual(['success', 'failed']);
+      expect(steps()[0].actions[1].loopIterations[0].status).toBe('failed');
     });
   });
 });

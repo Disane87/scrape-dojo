@@ -5,7 +5,13 @@
 // ==========================================
 
 /** Category for grouping actions in the UI */
-export type ActionCategory = 'navigation' | 'interaction' | 'extraction' | 'flow' | 'utility' | 'data';
+export type ActionCategory =
+  | 'navigation'
+  | 'interaction'
+  | 'extraction'
+  | 'flow'
+  | 'utility'
+  | 'data';
 
 /** Metadata for an action - defined in each action class */
 export interface ActionMetadata {
@@ -98,7 +104,12 @@ export type ActionName =
   | 'getAll'
   | 'break'
   | 'waitForOtp'
-  | 'notify';
+  | 'notify'
+  | 'artifacts'
+  | 'fileExists'
+  | 'skipIf'
+  | 'webhook'
+  | 'telegram';
 
 // API Response Types
 export interface ScrapeListItem {
@@ -166,6 +177,8 @@ export interface ScrapeEvent {
   loopValue?: string;
   /** Pfad zu verschachtelten Loops: [{name: 'pageLoop', index: 0}, {name: 'pdfLoop', index: 3}] */
   loopPath?: Array<{ name: string; index: number }>;
+  /** Status der Child-Actions einer Loop-Iteration, in Ausführungsreihenfolge */
+  childActions?: Array<{ name: string; status: string; error?: string }>;
   /** Variablen-Informationen beim Scrape-Start */
   variables?: {
     /** Variablen aus dem Run-Dialog */
@@ -228,10 +241,10 @@ export interface LoopIteration {
 
 // OTP Request
 export interface OtpAlternative {
-  id: string;        // z.B. "whatsapp", "passkey"
-  label: string;     // z.B. "Code an WhatsApp senden"
-  selector: string;  // CSS-Selektor des Buttons auf der Seite
-  icon?: string;     // Iconify icon name, z.B. "logos:whatsapp-icon"
+  id: string; // z.B. "whatsapp", "passkey"
+  label: string; // z.B. "Code an WhatsApp senden"
+  selector: string; // CSS-Selektor des Buttons auf der Seite
+  icon?: string; // Iconify icon name, z.B. "logos:whatsapp-icon"
 }
 
 export interface OtpRequest {
@@ -272,7 +285,14 @@ export interface NotificationRequest {
 // ==========================================
 
 /** Variable types supported in workflows */
-export type WorkflowVariableType = 'string' | 'password' | 'number' | 'boolean' | 'email' | 'url' | 'select';
+export type WorkflowVariableType =
+  | 'string'
+  | 'password'
+  | 'number'
+  | 'boolean'
+  | 'email'
+  | 'url'
+  | 'select';
 
 /** A variable that a workflow can request */
 export interface WorkflowVariable {
@@ -420,7 +440,11 @@ export interface StartupTrigger extends BaseTrigger {
   delay?: number;
 }
 
-export type WorkflowTrigger = ManualTrigger | CronTrigger | WebhookTrigger | StartupTrigger;
+export type WorkflowTrigger =
+  | ManualTrigger
+  | CronTrigger
+  | WebhookTrigger
+  | StartupTrigger;
 
 // ==========================================
 // Extended Scrape Definition
@@ -429,7 +453,7 @@ export type WorkflowTrigger = ManualTrigger | CronTrigger | WebhookTrigger | Sta
 export interface ScrapeMetadata {
   description?: string;
   version?: string;
-  /** 
+  /**
    * Author in one of these formats:
    * - "gh:@username" - GitHub user
    * - "email@example.com" - Email (Gravatar)

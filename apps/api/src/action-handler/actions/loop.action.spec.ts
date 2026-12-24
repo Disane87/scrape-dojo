@@ -318,6 +318,8 @@ describe('LoopAction', () => {
         'Element 1',
         'run-1',
         expect.any(Array),
+        'running',
+        [{ name: 'act', actionType: 'click', status: 'running' }],
       );
     });
 
@@ -351,6 +353,8 @@ describe('LoopAction', () => {
         '42',
         'run-1',
         expect.any(Array),
+        'running',
+        [{ name: 'act', actionType: 'click', status: 'running' }],
       );
     });
 

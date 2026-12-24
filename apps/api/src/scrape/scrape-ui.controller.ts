@@ -353,32 +353,7 @@ export class ScrapeUIController {
 
     return runs
       .map((run) => {
-        if (!run) return null;
-
-        const runDto = this.databaseService.toRunHistoryDTO(run);
-
-        // Enriche mit Workflow-Struktur
-        try {
-          if (run.scrapeId) {
-            const scrapeDefinition = this.scrapeService
-              .getScrapeDefinitions()
-              .find((s) => s.id === run.scrapeId);
-            if (scrapeDefinition && scrapeDefinition.steps) {
-              runDto.steps = this.enrichStepsWithNestedActions(
-                runDto.steps || [],
-                scrapeDefinition.steps,
-              );
-            }
-          }
-        } catch (error) {
-          // Falls Scrape-Definition nicht mehr existiert, gebe trotzdem Daten zurück
-          console.warn(
-            `Could not enrich run ${run.id}:`,
-            error?.message || error,
-          );
-        }
-
-        return runDto;
+        return run ? this.toEnrichedRun(run) : null;
       })
       .filter((run) => run !== null);
   }
@@ -398,30 +373,7 @@ export class ScrapeUIController {
       return;
     }
 
-    const runDto = this.databaseService.toRunHistoryDTO(run);
-
-    // Enriche mit Workflow-Struktur für nestedActions
-    try {
-      if (run.scrapeId) {
-        const scrapeDefinition = this.scrapeService
-          .getScrapeDefinitions()
-          .find((s) => s.id === run.scrapeId);
-        if (scrapeDefinition && scrapeDefinition.steps) {
-          runDto.steps = this.enrichStepsWithNestedActions(
-            runDto.steps || [],
-            scrapeDefinition.steps,
-          );
-        }
-      }
-    } catch (error) {
-      // Falls Scrape-Definition nicht mehr existiert, gebe trotzdem Daten zurück
-      console.warn(
-        `Could not enrich run ${runId} with workflow structure:`,
-        error?.message || error,
-      );
-    }
-
-    res.status(HttpStatus.OK).json(runDto);
+    res.status(HttpStatus.OK).json(this.toEnrichedRun(run));
   }
 
   /**
@@ -600,6 +552,55 @@ export class ScrapeUIController {
   }
 
   /**
+   * Run-DTO inkl. Workflow-Struktur aus der Scrape-Definition
+   */
+  private toEnrichedRun(run: any) {
+    const runDto = this.databaseService.toRunHistoryDTO(run);
+
+    try {
+      const configSteps = this.scrapeService
+        .getScrapeDefinitions()
+        .find((s) => s.id === run.scrapeId)?.steps;
+      if (configSteps) {
+        runDto.steps = this.enrichStepsWithNestedActions(
+          runDto.steps || [],
+          configSteps,
+        );
+        if (runDto.status === 'running') {
+          runDto.steps = this.appendPending(runDto.steps, configSteps);
+        }
+      }
+    } catch (error) {
+      // Falls Scrape-Definition nicht mehr existiert, gebe trotzdem Daten zurück
+      console.warn(`Could not enrich run ${run.id}:`, error?.message || error);
+    }
+
+    return runDto;
+  }
+
+  /**
+   * Ergänzt bei laufenden Runs, was noch aussteht: die DB kennt nur gestartete Steps
+   */
+  private appendPending(runSteps: any[], configSteps: any[]): any[] {
+    return configSteps.map((configStep, index) => {
+      const template = this.buildNestedActionsTemplate(
+        configStep.actions || [],
+      );
+      const runStep = runSteps[index];
+      if (!runStep) {
+        return { name: configStep.name, status: 'pending', actions: template };
+      }
+      return {
+        ...runStep,
+        actions: [
+          ...runStep.actions,
+          ...template.slice(runStep.actions.length),
+        ],
+      };
+    });
+  }
+
+  /**
    * Reichert Steps mit nestedActions aus der Workflow-Definition an
    */
   private enrichStepsWithNestedActions(
@@ -672,8 +673,8 @@ export class ScrapeUIController {
    * Baut das nestedActions Template für Loop-Actions
    */
   private buildNestedActionsTemplate(configActions: any[]): any[] {
-    return configActions.map((configAction: any) => ({
-      name: configAction.name || configAction.action,
+    return configActions.map((configAction: any, index: number) => ({
+      name: configAction.name || `${configAction.action}-${index}`,
       actionType: configAction.action,
       status: 'pending',
       // Rekursiv für verschachtelte Loops

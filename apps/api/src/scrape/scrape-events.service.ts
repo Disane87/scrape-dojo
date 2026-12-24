@@ -54,6 +54,8 @@ export interface ScrapeEvent {
   loopValue?: string;
   /** Pfad zu verschachtelten Loops: [{name: 'pageLoop', index: 0}, {name: 'pdfLoop', index: 3}] */
   loopPath?: Array<{ name: string; index: number }>;
+  /** Ergebnis der Child-Actions einer abgeschlossenen Loop-Iteration */
+  childActions?: Array<{ name: string; status: string; error?: string }>;
   timestamp: number;
   // Log-spezifische Felder
   logLevel?: LogLevel;
@@ -497,6 +499,7 @@ export class ScrapeEventsService implements OnModuleInit, OnModuleDestroy {
     runId?: string,
     loopPath?: Array<{ name: string; index: number }>,
     status: 'running' | 'completed' | 'error' = 'running',
+    childActions?: ScrapeEvent['childActions'],
   ) {
     this.emit({
       type: 'loop-iteration',
@@ -508,6 +511,7 @@ export class ScrapeEventsService implements OnModuleInit, OnModuleDestroy {
       loopValue,
       loopPath, // Sende den Parent-Loop-Pfad für verschachtelte Loops
       status,
+      childActions,
       message: `🔄 Loop "${loopName}": ${loopIndex + 1}/${loopTotal}${loopPath?.length ? ` (nested in ${loopPath.map((p) => p.name).join(' > ')})` : ''} [${status}]`,
     });
   }
@@ -522,14 +526,29 @@ export class ScrapeEventsService implements OnModuleInit, OnModuleDestroy {
     runId?: string,
     page?: Page,
     alternatives?: OtpAlternative[],
+    timeout?: number,
   ): Promise<string> {
     const requestId = `otp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
     this.logger.log(`🔐 OTP angefordert: ${requestId}`);
 
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
+      const timer =
+        timeout &&
+        setTimeout(() => {
+          this.pendingOtpRequests.delete(requestId);
+          reject(new Error(`No OTP code entered within ${timeout}ms`));
+        }, timeout);
+
       // Speichere den Resolver + Page-Referenz
-      this.pendingOtpRequests.set(requestId, { resolve, page, alternatives });
+      this.pendingOtpRequests.set(requestId, {
+        resolve: (code) => {
+          clearTimeout(timer);
+          resolve(code);
+        },
+        page,
+        alternatives,
+      });
 
       // Emit das Event
       this.emit({
