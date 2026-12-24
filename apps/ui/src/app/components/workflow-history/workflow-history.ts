@@ -48,6 +48,8 @@ export type StatusFilter = 'all' | 'running' | 'success' | 'failed';
 export class WorkflowHistoryComponent {
   history = input.required<RunHistoryItem[]>();
   selectedRunId = input<string | null>(null);
+  /** Bei Läufen aller Workflows: Name statt Sammellöschen */
+  showWorkflow = input(false);
   statusFilter = model<StatusFilter>('all');
 
   runSelected = output<string>();

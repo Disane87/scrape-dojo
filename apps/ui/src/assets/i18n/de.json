@@ -3,25 +3,21 @@
     "title": "Scrape Dojo"
   },
   "dashboard": {
-    "no_workflows": "Keine Workflows verfügbar",
-    "select_workflow": "Wähle einen Workflow",
-    "select_workflow_description": "Wähle einen Workflow aus der Seitenleiste, um seine Ausführungen und Konfiguration anzuzeigen oder einen neuen Lauf zu starten.",
-    "server_logs": "Server Logs",
-    "reloaded_title": "Workflows aktualisiert",
-    "reloaded_message": "Die Workflow-Konfigurationen wurden neu geladen."
+    "no_workflows": "Noch keine Workflows",
+    "server_logs": "Server"
   },
   "workflow": {
     "tabs": {
-      "runs": "Workflow-Ausführungen",
-      "file": "Workflow-Datei",
-      "visual": "Visualisierung",
-      "logs": "Live-Logs",
-      "variables": "Variablen"
+      "runs": "Läufe",
+      "logs": "Ablauf",
+      "variables": "Variablen",
+      "editor": "Editor",
+      "code": "Code"
     },
     "variables": {
-      "override_info": "Workflow-spezifische Variablen überschreiben globale Variablen",
-      "definitions_title": "Variablen-Definitionen aus Workflow-Konfiguration",
-      "definitions_info": "Diese Variablen sind in der Workflow-Datei definiert und dienen als Vorlage",
+      "override_info": "Werte nur für diesen Workflow. Sie haben Vorrang vor den globalen Variablen.",
+      "definitions_title": "Eingaben des Workflows",
+      "definitions_info": "Im Editor unter „Start“ festgelegt. Ein gesetzter Wert ersetzt den Standard.",
       "default": "Standard",
       "set_value": "Wert festlegen",
       "value_set": "Gesetzt"
@@ -40,16 +36,12 @@
       "manage_secrets": "Secrets verwalten"
     },
     "buttons": {
-      "run": "Workflow ausführen",
+      "run": "Starten",
       "stop": "Stoppen"
-    },
-    "author": {
-      "by": "von"
     },
     "hints": {
       "disabled": "Deaktiviert",
-      "no_trigger": "Kein Trigger konfiguriert",
-      "next_run": "Nächster Lauf: {{time}}",
+      "no_trigger": "Kein Startpunkt",
       "configure_schedule": "Zeitplan einrichten"
     }
   },
@@ -95,14 +87,12 @@
     "delete_failed": "Fehler beim Löschen",
     "load_failed": "Fehler beim Laden",
     "status": "Status",
-    "api_docs": "API Docs",
+    "api_docs": "API-Dokumentation",
     "github": "GitHub",
     "changelog": "Changelog",
     "docs": "Dokumentation",
     "user_menu": "Benutzermenü",
     "preview": {
-      "null": "null",
-      "undefined": "undefined",
       "array": "Array[{{count}}]",
       "object": "Objekt{ {{keys}} }"
     },
@@ -147,11 +137,10 @@
     "empty_description": "Secrets speichern Zugangsdaten verschlüsselt. Workflows greifen über den Namen darauf zu."
   },
   "schedule": {
-    "title": "Zeitplan",
     "manual_start_info": "Erlaubt das manuelle Starten über die UI"
   },
   "status": {
-    "title": "System Status",
+    "title": "Systemstatus",
     "connected": "Verbunden",
     "reconnecting": "Verbinde erneut...",
     "pending": "Ausstehend",
@@ -162,24 +151,16 @@
   "language": {
     "select": "Sprache"
   },
-  "visualizer": {
-    "expand_all": "Alle aufklappen",
-    "collapse_all": "Alle zuklappen",
-    "no_workflow": "Kein Workflow geladen",
-    "select_workflow": "Wähle einen Workflow zur Visualisierung",
-    "expand": "Aufklappen",
-    "collapse": "Zuklappen"
-  },
   "history": {
-    "filter_by_status": "Workflows nach Status filtern",
+    "filter_by_status": "Läufe nach Status filtern",
     "scheduled": "Geplant",
     "api": "API",
     "manual": "Manuell",
     "steps_count": "{{count}} Schritte",
     "actions_count": "{{count}} Aktionen",
-    "run_failed": "Ausführung fehlgeschlagen",
-    "no_runs": "Noch keine Workflow-Ausführungen",
-    "delete_run": "Ausführung löschen",
+    "run_failed": "Lauf fehlgeschlagen",
+    "no_runs": "Noch keine Läufe",
+    "delete_run": "Lauf löschen",
     "all_runs": "Alle Läufe",
     "steps_one": "1 Schritt",
     "actions_one": "{{count}} Aktion",
@@ -187,7 +168,8 @@
     "no_runs_hint": "Starte den Workflow, um hier den Ablauf zu sehen.",
     "confirm_delete_run": "Diesen Lauf wirklich löschen?",
     "confirm_delete_all": "Wirklich alle Läufe von „{{name}}“ löschen?",
-    "stopped": "Vom Benutzer gestoppt"
+    "stopped": "Vom Benutzer gestoppt",
+    "startup": "Beim Start"
   },
   "status_modal": {
     "api": "API",
@@ -216,7 +198,8 @@
     "toggle_word_wrap": "Zeilenumbruch (Alt+Z)",
     "search": "Suchen (Ctrl+F)",
     "go_to_line": "Zu Zeile gehen (Ctrl+G)",
-    "copy": "Kopieren"
+    "copy": "Kopieren",
+    "invalid": "Das ist noch kein gültiges JSON. Die Änderung wird erst übernommen, wenn es stimmt."
   },
   "log_viewer": {
     "clear_logs": "Logs leeren",
@@ -422,19 +405,19 @@
       "password_error": "Passwort konnte nicht geändert werden",
       "password_change_local_only": "Passwort ändern ist nur für lokale Konten verfügbar. Ihr Konto verwendet {{provider}} zur Authentifizierung.",
       "api_keys": {
-        "title": "API-Keys",
-        "subtitle": "Erstelle benutzerbezogene Keys für Skripte und Automationen",
+        "title": "API-Schlüssel",
+        "subtitle": "Zugang für Skripte, Programme und KI-Assistenten",
         "name_label": "Name",
-        "name_placeholder": "z.B. CI / Skripte",
-        "create": "Key erstellen",
-        "one_time_notice": "Der vollständige Key wird nur einmal nach dem Erstellen angezeigt. Bewahre ihn sicher auf.",
-        "copy_prompt": "Kopiere deinen neuen API-Key (wird nur einmal angezeigt):",
-        "no_keys": "Noch keine API-Keys",
+        "name_placeholder": "z. B. Claude Code",
+        "create": "Anlegen",
+        "one_time_notice": "Der vollständige Schlüssel erscheint nur einmal direkt nach dem Anlegen.",
+        "copy_prompt": "Dein neuer Schlüssel. Er wird nur jetzt angezeigt:",
+        "no_keys": "Noch keine Schlüssel",
         "created": "Erstellt",
         "last_used": "Zuletzt verwendet",
         "never": "Nie",
         "revoke": "Widerrufen",
-        "confirm_revoke": "Möchtest du diesen API-Key wirklich widerrufen?"
+        "confirm_revoke": "Diesen Schlüssel widerrufen? Programme, die ihn nutzen, verlieren den Zugang."
       }
     },
     "devices": {
@@ -464,5 +447,703 @@
     "title": "Ergebnisse",
     "empty": "Dieser Lauf hat keine Ergebnisse",
     "select_run": "Wähle einen Lauf, um seine Ergebnisse zu sehen"
+  },
+  "nav": {
+    "title": "Hauptnavigation",
+    "workflows": "Workflows",
+    "runs": "Läufe",
+    "connect": "Verbinden",
+    "logs": "Protokoll"
+  },
+  "pages": {
+    "workflows": "Alle Automatisierungen und ihr letzter Stand.",
+    "runs": "Was gelaufen ist, über alle Workflows hinweg.",
+    "secrets": "Passwörter und Schlüssel, verschlüsselt gespeichert. Workflows greifen über ihren Namen darauf zu.",
+    "variables": "Werte, die alle Workflows verwenden können.",
+    "connect": "KI-Assistenten und eigene Programme können Workflows anlegen, prüfen und starten.",
+    "logs": "Meldungen des Servers, neueste unten."
+  },
+  "workflows": {
+    "create": "Neuer Workflow",
+    "name": "Name",
+    "name_placeholder": "z. B. Preise prüfen",
+    "id_hint": "Wird gespeichert als „{{id}}“. Das lässt sich später nicht ändern.",
+    "taken": "Diesen Workflow gibt es schon.",
+    "empty_hint": "Lege den ersten an und baue ihn im Editor Schritt für Schritt auf.",
+    "back": "Zurück zu den Workflows",
+    "never_run": "Noch nie gelaufen",
+    "schedule_off": "Zeitplan aus",
+    "filter": {
+      "all": "Alle",
+      "running": "Läuft",
+      "failed": "Fehlgeschlagen",
+      "scheduled": "Geplant"
+    }
+  },
+  "connect": {
+    "key_title": "API-Schlüssel anlegen",
+    "key_hint": "Der Schlüssel hat deine Rechte. Lege für jedes Programm einen eigenen an, dann kannst du ihn einzeln widerrufen.",
+    "open": "Die Anmeldung ist ausgeschaltet. Wer diese Adresse erreicht, kann ohne Schlüssel alles ändern.",
+    "client_title": "Programm einrichten",
+    "client_hint": "Ersetze „sdj_…“ durch deinen Schlüssel.",
+    "other_clients": "Andere KI-Programme",
+    "hint_claude": "Im Terminal ausführen, danach zum Beispiel: „Lege einen Workflow an, der täglich die Preise von … liest.“",
+    "hint_json": "Für Programme, die MCP-Server über HTTP unterstützen. Der Name der Datei steht in der Anleitung des Programms.",
+    "hint_rest": "Startet einen Workflow und antwortet sofort mit der Kennung des Laufs. Alle weiteren Aufrufe stehen in der API-Dokumentation.",
+    "abilities_title": "Was ein KI-Assistent damit kann",
+    "abilities": {
+      "create": "Workflows lesen, anlegen, ändern und löschen",
+      "inspect": "Eine Webseite ansehen, um passende Selektoren zu finden",
+      "check": "Workflows prüfen, bevor sie gespeichert werden",
+      "run": "Workflows starten und Ergebnisse lesen",
+      "secrets": "Namen von Secrets sehen, aber nie ihre Werte"
+    }
+  },
+  "editor": {
+    "start": "Start",
+    "no_trigger": "Kein Startpunkt",
+    "unnamed": "Ohne Namen",
+    "name": "Name",
+    "step": "Schritt {{number}}",
+    "step_title": "Schritt",
+    "step_hint": "Schritte gliedern den Ablauf und laufen nacheinander.",
+    "add_step": "Schritt hinzufügen",
+    "first_step": "Ersten Schritt hinzufügen",
+    "delete_step": "Schritt mit allen Aktionen löschen",
+    "move_up": "Nach oben",
+    "move_down": "Nach unten",
+    "add_action": "Aktion hinzufügen",
+    "insert_action": "Hier eine Aktion einfügen",
+    "search_action": "Aktion suchen",
+    "no_action": "Keine passende Aktion",
+    "duplicate": "Duplizieren",
+    "empty": "Keine Aktionen",
+    "loop": "Für jeden Eintrag",
+    "loop_progress": "Eintrag {{current}} von {{total}}",
+    "zoom_in": "Vergrößern",
+    "zoom_out": "Verkleinern",
+    "zoom_reset": "Auf 100 % setzen",
+    "fit": "Einpassen",
+    "undo": "Rückgängig (Strg+Z)",
+    "redo": "Wiederholen (Strg+Y)",
+    "panel": "Einstellungen",
+    "params": "Einstellungen",
+    "last_result": "Letztes Ergebnis",
+    "name_hint": "Spätere Aktionen lesen das Ergebnis mit previousData.{{name}}.",
+    "more_options": "Weitere Optionen ({{count}})",
+    "unknown_params": "Diese Einträge kennt die Aktion nicht:",
+    "result": "Ergebnis",
+    "no_result": "Noch kein Ergebnis",
+    "no_result_hint": "Starte den Workflow, dann steht hier, was die Aktion geliefert hat.",
+    "invalid_json": "Kein gültiges JSON",
+    "use_expression": "Ausdruck statt festem Wert",
+    "use_fixed": "Fester Wert statt Ausdruck",
+    "insert_data": "Daten einsetzen",
+    "data": {
+      "loop": "Aktueller Eintrag",
+      "variable": "Variable",
+      "result": "Ergebnis"
+    },
+    "categories": {
+      "navigation": "Navigation",
+      "interaction": "Bedienen",
+      "extraction": "Auslesen",
+      "flow": "Ablauf",
+      "data": "Daten",
+      "utility": "Werkzeuge"
+    },
+    "errors": "{{count}} Fehler",
+    "errors_one": "1 Fehler",
+    "warnings": "{{count}} Hinweise",
+    "warnings_one": "1 Hinweis",
+    "saved": "Gespeichert",
+    "discard": "Änderungen verwerfen",
+    "outdated": "Der Workflow wurde inzwischen an anderer Stelle geändert.",
+    "load_latest": "Neuen Stand laden, meine Änderungen verwerfen",
+    "overwrite": "Mit meinem Stand überschreiben",
+    "confirm_leave": "Es gibt ungespeicherte Änderungen. Seite trotzdem verlassen?",
+    "confirm_delete": "„{{id}}“ mit Datei und Zeitplan löschen? Das lässt sich nicht rückgängig machen.",
+    "delete_workflow": "Workflow löschen",
+    "settings": {
+      "title": "Workflow",
+      "start": "Start",
+      "variables": "Eingaben",
+      "general": "Allgemein",
+      "description": "Beschreibung",
+      "category": "Kategorie",
+      "icon": "Symbol",
+      "icon_hint": "Name eines Lucide-Symbols (z. B. ShoppingCart) oder Adresse eines Bilds",
+      "version": "Version",
+      "enabled": "Aktiv",
+      "enabled_hint": "Ausgeschaltet startet der Workflow nicht, auch nicht nach Zeitplan.",
+      "file": "Datei"
+    },
+    "triggers": {
+      "manual": "Von Hand",
+      "manual_hint": "Mit dem Startknopf",
+      "cron": "Zeitplan",
+      "cron_hint": "Regelmäßig zu festen Zeiten",
+      "cron_note": "Gilt ab dem Speichern.",
+      "startup": "Beim Start",
+      "startup_hint": "Sobald Scrape Dojo gestartet ist",
+      "webhook": "Webhook",
+      "api": "API",
+      "api_note": "Über die API und von KI-Assistenten lässt sich jeder aktive Workflow starten."
+    },
+    "variables_hint": "Werte, nach denen der Workflow beim Start fragt.",
+    "variable": {
+      "add": "Eingabe hinzufügen",
+      "label": "Beschriftung",
+      "type": "Art",
+      "options": "Auswahl",
+      "options_hint": "Eine je Zeile, auf Wunsch mit Beschriftung: wert = Beschriftung",
+      "secret": "Aus Secret lesen",
+      "secret_hint": "Der Wert kommt dann aus dem Secret und wird beim Start nicht abgefragt.",
+      "default": "Standardwert",
+      "required": "Pflichtfeld"
+    },
+    "variable_types": {
+      "string": "Text",
+      "password": "Passwort",
+      "number": "Zahl",
+      "boolean": "Ja/Nein",
+      "email": "E-Mail",
+      "url": "Adresse (URL)",
+      "select": "Auswahl"
+    },
+    "issues": {
+      "noSteps": "Der Workflow hat noch keine Schritte.",
+      "missingName": "Hier fehlt ein Name.",
+      "noTrigger": "Der Workflow lässt sich nicht starten: Wähle unter „Start“ mindestens eine Startart.",
+      "cron": "„{{value}}“ ist kein gültiger Zeitplan.",
+      "duplicateName": "Den Namen „{{name}}“ gibt es mehrfach, das spätere Ergebnis ersetzt das frühere.",
+      "unknownAction": "„{{name}}“: Die Aktion „{{action}}“ gibt es nicht.",
+      "unknownParam": "„{{name}}“: „{{param}}“ kennt diese Aktion nicht.",
+      "missingParam": "„{{name}}“: „{{param}}“ fehlt.",
+      "wrongType": "„{{name}}“: „{{param}}“ passt nicht, erwartet wird {{expected}}.",
+      "expression": "„{{name}}“: Der Ausdruck in „{{param}}“ ist ungültig: {{reason}}",
+      "template": "„{{name}}“: Die Vorlage ist ungültig: {{reason}}",
+      "unknownReference": "„{{name}}“ verwendet das Ergebnis von „{{reference}}“, aber keine frühere Aktion heißt so.",
+      "unknownLoop": "„{{name}}“ liest „{{reference}}“, steht aber in keiner Schleife mit diesem Namen.",
+      "unknownVariable": "„{{name}}“ verwendet die Variable „{{reference}}“, die es nicht gibt."
+    },
+    "missing": "Bitte ausfüllen"
+  },
+  "catalogue": {
+    "break": {
+      "title": "Schleife beenden",
+      "description": "Verlässt die aktuelle Schleife",
+      "params": {
+        "condition": {
+          "label": "Beenden wenn",
+          "description": "JSONata-Ausdruck mit previousData, currentData und storedData. Ist er wahr, endet die Schleife."
+        }
+      }
+    },
+    "click": {
+      "title": "Klicken",
+      "description": "Klickt auf ein Element",
+      "result": "true oder false, wenn ein optionales Element fehlt",
+      "params": {
+        "selector": {
+          "label": "CSS-Selektor",
+          "description": "Element, das angeklickt wird."
+        },
+        "element": {
+          "label": "Element",
+          "description": "Stattdessen dieses Element anklicken: Name einer früheren Aktion „Element merken“ oder „$loopItem“ für das aktuelle Schleifenelement."
+        },
+        "optional": {
+          "label": "Optional",
+          "description": "Ohne Fehler weitermachen, wenn das Element fehlt."
+        },
+        "timeout": {
+          "label": "Zeitlimit (ms)",
+          "description": "So lange wird auf das Element gewartet."
+        }
+      }
+    },
+    "delay": {
+      "title": "Warten",
+      "description": "Wartet eine feste Zeit",
+      "params": {
+        "time": {
+          "label": "Dauer (ms)",
+          "description": "So lange wird gewartet."
+        },
+        "condition": {
+          "label": "Nur wenn",
+          "description": "Vorlage. Die Aktion läuft nur, wenn „true“ herauskommt."
+        }
+      }
+    },
+    "artifacts": {
+      "title": "Ergebnis anzeigen",
+      "description": "Zeigt Daten als Ergebnis des Laufs",
+      "result": "Das gezeigte Ergebnis",
+      "params": {
+        "data": {
+          "label": "Daten",
+          "description": "Was als Ergebnis des Laufs erscheint."
+        },
+        "type": {
+          "label": "Darstellung",
+          "description": "Wie die Daten gezeigt werden."
+        },
+        "title": {
+          "label": "Titel",
+          "description": "Überschrift über dem Ergebnis."
+        },
+        "description": {
+          "label": "Beschreibung",
+          "description": "Text unter der Überschrift."
+        },
+        "template": {
+          "label": "Kartenvorlage",
+          "description": "Handlebars-Vorlage mit HTML für die Darstellung „card“."
+        },
+        "flush": {
+          "label": "Kompakte Liste",
+          "description": "Karten ohne Abstand zeigen."
+        }
+      }
+    },
+    "download": {
+      "title": "Herunterladen",
+      "description": "Lädt eine Datei von einer Adresse",
+      "result": "Pfad der gespeicherten Datei oder null",
+      "params": {
+        "url": {
+          "label": "Adresse der Datei",
+          "description": "Vollständig oder relativ zur Seite."
+        },
+        "path": {
+          "label": "Ordner",
+          "description": "Zielordner. Die Kennung des Workflows wird angehängt."
+        },
+        "filename": {
+          "label": "Dateiname",
+          "description": "Name der gespeicherten Datei."
+        },
+        "expectMagic": {
+          "label": "Muss beginnen mit",
+          "description": "Kennung am Dateianfang. Fehlt sie, wird nichts gespeichert."
+        }
+      }
+    },
+    "extract": {
+      "title": "Auslesen",
+      "description": "Liest Text oder Attribut eines Elements",
+      "result": "Text oder null, wenn das Element fehlt",
+      "params": {
+        "selector": {
+          "label": "CSS-Selektor",
+          "description": "Element, das gelesen wird."
+        },
+        "property": {
+          "label": "Eigenschaft",
+          "description": "Was gelesen wird: textContent, innerHTML, outerHTML, href, src, value oder ein beliebiges Attribut wie data-id."
+        },
+        "element": {
+          "label": "In Element suchen",
+          "description": "Statt auf der ganzen Seite nur in diesem Element suchen: Name einer früheren Aktion „Element merken“, „$loopItem“ für das aktuelle Schleifenelement oder ein Pfad wie „currentData.schleife.value“."
+        }
+      }
+    },
+    "extractAll": {
+      "title": "Alle auslesen",
+      "description": "Liest Text oder Attribute mehrerer Elemente",
+      "result": "Liste mit Texten oder null, wenn nichts gefunden wurde",
+      "params": {
+        "selector": {
+          "label": "CSS-Selektor",
+          "description": "Alle passenden Elemente werden gelesen."
+        },
+        "property": {
+          "label": "Eigenschaft",
+          "description": "Was gelesen wird: textContent, innerHTML, outerHTML, href, src, value oder ein beliebiges Attribut wie data-id."
+        },
+        "element": {
+          "label": "In Element suchen",
+          "description": "Statt auf der ganzen Seite nur in diesem Element suchen: Name einer früheren Aktion „Element merken“, „$loopItem“ für das aktuelle Schleifenelement oder ein Pfad wie „currentData.schleife.value“."
+        }
+      }
+    },
+    "fileExists": {
+      "title": "Datei vorhanden?",
+      "description": "Prüft, ob es eine Datei gibt",
+      "result": "true oder false",
+      "params": {
+        "path": {
+          "label": "Pfad",
+          "description": "Datei oder Ordner, der geprüft wird."
+        },
+        "pattern": {
+          "label": "Dateimuster",
+          "description": "Muster für Dateien im Ordner."
+        }
+      }
+    },
+    "get": {
+      "title": "Element merken",
+      "description": "Merkt sich ein Element für spätere Aktionen",
+      "result": "Element, das spätere Aktionen in „Element“ verwenden können",
+      "params": {
+        "selector": {
+          "label": "CSS-Selektor",
+          "description": "Element, das gemerkt wird."
+        },
+        "element": {
+          "label": "In Element suchen",
+          "description": "Statt auf der ganzen Seite nur in diesem Element suchen: Name einer früheren Aktion „Element merken“, „$loopItem“ für das aktuelle Schleifenelement oder ein Pfad wie „currentData.schleife.value“."
+        }
+      }
+    },
+    "getAll": {
+      "title": "Elemente merken",
+      "description": "Merkt sich mehrere Elemente, meist für eine Schleife",
+      "result": "Liste von Elementen, gemacht für eine Schleife",
+      "params": {
+        "selector": {
+          "label": "CSS-Selektor",
+          "description": "Alle passenden Elemente werden gemerkt, zum Beispiel für eine Schleife."
+        },
+        "element": {
+          "label": "In Element suchen",
+          "description": "Statt auf der ganzen Seite nur in diesem Element suchen: Name einer früheren Aktion „Element merken“, „$loopItem“ für das aktuelle Schleifenelement oder ein Pfad wie „currentData.schleife.value“."
+        }
+      }
+    },
+    "keyboardPress": {
+      "title": "Taste drücken",
+      "description": "Drückt eine Taste, zum Beispiel Enter oder Escape",
+      "params": {
+        "key": {
+          "label": "Taste",
+          "description": "Zum Beispiel Enter, Escape, Tab, Backspace, ArrowDown, PageDown oder Space."
+        }
+      }
+    },
+    "logger": {
+      "title": "Protokollieren",
+      "description": "Schreibt eine Meldung ins Protokoll",
+      "params": {
+        "message": {
+          "label": "Meldung",
+          "description": "Text für das Protokoll."
+        },
+        "level": {
+          "label": "Stufe",
+          "description": "Wichtigkeit der Meldung."
+        }
+      }
+    },
+    "loop": {
+      "title": "Schleife",
+      "description": "Wiederholt Aktionen für jeden Eintrag einer Liste",
+      "result": "Übersicht aller Durchläufe",
+      "params": {
+        "elementKey": {
+          "label": "Wiederholen für",
+          "description": "Frühere Aktion, deren Ergebnis eine Liste ist."
+        },
+        "reverse": {
+          "label": "Umgekehrt",
+          "description": "Mit dem letzten Eintrag beginnen."
+        }
+      }
+    },
+    "navigate": {
+      "title": "Seite öffnen",
+      "description": "Öffnet eine Adresse im Browser",
+      "params": {
+        "url": {
+          "label": "Adresse",
+          "description": "Seite, die geöffnet wird."
+        },
+        "waitUntil": {
+          "label": "Geladen wenn",
+          "description": "Ab wann die Seite als geladen gilt."
+        },
+        "timeout": {
+          "label": "Zeitlimit (ms)",
+          "description": "So lange wird auf die Seite gewartet."
+        }
+      }
+    },
+    "notify": {
+      "title": "Benachrichtigen",
+      "description": "Zeigt eine Meldung in der App oder im Browser",
+      "result": "true",
+      "params": {
+        "title": {
+          "label": "Titel",
+          "description": "Überschrift der Meldung."
+        },
+        "message": {
+          "label": "Nachricht",
+          "description": "Text der Meldung."
+        },
+        "type": {
+          "label": "Art",
+          "description": "Farbe und Symbol der Meldung."
+        },
+        "browserNotification": {
+          "label": "Browser-Benachrichtigung",
+          "description": "Zusätzlich eine Benachrichtigung des Browsers zeigen."
+        },
+        "autoDismiss": {
+          "label": "Ausblenden nach (ms)",
+          "description": "Bei 0 bleibt die Meldung, bis jemand sie schließt."
+        }
+      }
+    },
+    "screenshot": {
+      "title": "Bildschirmfoto",
+      "description": "Macht ein Bild der Seite",
+      "result": "Pfad des Bilds"
+    },
+    "skipIf": {
+      "title": "Überspringen wenn",
+      "description": "Überspringt die restlichen Aktionen unter einer Bedingung",
+      "result": "true, wenn übersprungen wurde",
+      "params": {
+        "condition": {
+          "label": "Ergebnis prüfen von",
+          "description": "Frühere Aktion, deren Ergebnis geprüft wird."
+        },
+        "skipIfTrue": {
+          "label": "Überspringen, wenn wahr",
+          "description": "Wenn das Ergebnis true oder nicht leer ist."
+        },
+        "skipIfFalse": {
+          "label": "Überspringen, wenn falsch",
+          "description": "Wenn das Ergebnis false oder leer ist."
+        },
+        "breakLoop": {
+          "label": "Schleife beenden",
+          "description": "Die ganze Schleife beenden, statt nur diesen Eintrag zu überspringen."
+        },
+        "breakLevels": {
+          "label": "Schleifen-Ebenen",
+          "description": "Wie viele verschachtelte Schleifen enden."
+        },
+        "message": {
+          "label": "Meldung",
+          "description": "Wird beim Überspringen ins Protokoll geschrieben."
+        }
+      }
+    },
+    "storeData": {
+      "title": "Daten speichern",
+      "description": "Speichert Werte dauerhaft in der Datenbank",
+      "params": {
+        "key": {
+          "label": "Name",
+          "description": "Der Wert ist danach als {{storedData.<Name>}} verfügbar."
+        },
+        "value": {
+          "label": "Wert",
+          "description": "Was gespeichert wird."
+        },
+        "persist": {
+          "label": "Für spätere Läufe behalten",
+          "description": "Den Wert für alle späteren Läufe aufheben."
+        },
+        "attachToRun": {
+          "label": "Im Lauf zeigen",
+          "description": "Den Wert an diesen Lauf hängen und in den Details zeigen."
+        }
+      }
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "Schickt eine Nachricht über einen Telegram-Bot",
+      "result": "Antwort von Telegram oder null",
+      "params": {
+        "botToken": {
+          "label": "Bot-Token",
+          "description": "Token von @BotFather. Am besten als Secret ablegen."
+        },
+        "chatId": {
+          "label": "Chat-ID",
+          "description": "Ziel, zum Beispiel 123456789 oder @meinkanal."
+        },
+        "message": {
+          "label": "Nachricht",
+          "description": "Text, der gesendet wird."
+        },
+        "parseMode": {
+          "label": "Formatierung",
+          "description": "Wie Telegram den Text formatiert."
+        },
+        "disableNotification": {
+          "label": "Lautlos",
+          "description": "Ohne Ton zustellen."
+        },
+        "messageThreadId": {
+          "label": "Themen-ID",
+          "description": "Nur für Gruppen mit Themen."
+        },
+        "timeout": {
+          "label": "Zeitlimit (ms)",
+          "description": "Danach wird die Anfrage abgebrochen."
+        },
+        "retries": {
+          "label": "Wiederholungen",
+          "description": "So oft wird es nach einem vorübergehenden Fehler erneut versucht."
+        },
+        "failOnError": {
+          "label": "Bei Fehler abbrechen",
+          "description": "Den ganzen Workflow abbrechen, wenn es endgültig scheitert."
+        }
+      }
+    },
+    "transform": {
+      "title": "Umformen",
+      "description": "Berechnet oder formt Daten mit JSONata",
+      "result": "Ergebnis des Ausdrucks",
+      "params": {
+        "expression": {
+          "label": "JSONata-Ausdruck",
+          "description": "Berechnet das Ergebnis. Ohne Eingabe unten stehen previousData, currentData, storedData und variables bereit."
+        },
+        "previousDataKey": {
+          "label": "Eingabe",
+          "description": "Das Ergebnis dieser früheren Aktion wird zur Eingabe ($)."
+        },
+        "previousDataKeys": {
+          "label": "Mehrere Eingaben",
+          "description": "Fasst die Ergebnisse mehrerer Aktionen zu einem Objekt zusammen."
+        },
+        "data": {
+          "label": "Zusätzliche Daten",
+          "description": "Weitere Werte nach Namen."
+        }
+      }
+    },
+    "type": {
+      "title": "Eintippen",
+      "description": "Tippt Text in ein Eingabefeld",
+      "params": {
+        "selector": {
+          "label": "CSS-Selektor",
+          "description": "Eingabefeld, in das getippt wird."
+        },
+        "text": {
+          "label": "Text",
+          "description": "Text, der getippt wird."
+        },
+        "pressEnter": {
+          "label": "Enter drücken",
+          "description": "Danach Enter drücken und auf die nächste Seite warten."
+        },
+        "timeout": {
+          "label": "Zeitlimit (ms)",
+          "description": "So lange wird nach Enter auf die nächste Seite gewartet. Lädt keine, geht es trotzdem weiter."
+        },
+        "condition": {
+          "label": "Nur wenn",
+          "description": "Vorlage. Die Aktion läuft nur, wenn „true“ herauskommt."
+        }
+      }
+    },
+    "waitForOtp": {
+      "title": "Auf Code warten",
+      "description": "Wartet, bis jemand einen Einmalcode eingibt",
+      "result": "Der eingegebene Code oder null",
+      "params": {
+        "selector": {
+          "label": "CSS-Selektor",
+          "description": "Eingabefeld für den Code."
+        },
+        "detectSelector": {
+          "label": "Nur wenn sichtbar",
+          "description": "Der Code wird nur abgefragt, wenn es dieses Element gibt. Sonst wird die Aktion übersprungen."
+        },
+        "message": {
+          "label": "Nachricht",
+          "description": "Text für die Person, die den Code eingibt."
+        },
+        "timeout": {
+          "label": "Zeitlimit (ms)",
+          "description": "So lange wird auf den Code gewartet."
+        },
+        "pressEnter": {
+          "label": "Enter drücken",
+          "description": "Nach dem Code Enter drücken."
+        },
+        "condition": {
+          "label": "Nur wenn",
+          "description": "Vorlage. Die Aktion läuft nur, wenn „true“ herauskommt."
+        },
+        "alternatives": {
+          "label": "Andere Wege",
+          "description": "Liste von Knöpfen für einen anderen Bestätigungsweg: [{ \"id\", \"label\", \"selector\", \"icon\"? }]."
+        }
+      }
+    },
+    "waitForSelector": {
+      "title": "Auf Element warten",
+      "description": "Wartet, bis ein Element auf der Seite erscheint",
+      "result": "true oder false, wenn ein optionales Element fehlt",
+      "params": {
+        "selector": {
+          "label": "CSS-Selektor",
+          "description": "Element, auf das gewartet wird."
+        },
+        "timeout": {
+          "label": "Zeitlimit (ms)",
+          "description": "So lange wird auf das Element gewartet."
+        },
+        "optional": {
+          "label": "Optional",
+          "description": "Ohne Fehler weitermachen, wenn das Element fehlt."
+        },
+        "condition": {
+          "label": "Nur wenn",
+          "description": "Vorlage. Die Aktion läuft nur, wenn „true“ herauskommt."
+        }
+      }
+    },
+    "webhook": {
+      "title": "Webhook",
+      "description": "Schickt eine HTTP-Anfrage an einen anderen Dienst",
+      "result": "Antwort des Servers oder null",
+      "params": {
+        "url": {
+          "label": "Adresse",
+          "description": "Adresse, die aufgerufen wird."
+        },
+        "method": {
+          "label": "Methode",
+          "description": "HTTP-Methode."
+        },
+        "headers": {
+          "label": "Kopfzeilen",
+          "description": "Zusätzliche Kopfzeilen der Anfrage."
+        },
+        "body": {
+          "label": "Inhalt",
+          "description": "Objekte gehen als JSON raus, Text unverändert. Bei GET und DELETE ohne Wirkung."
+        },
+        "timeout": {
+          "label": "Zeitlimit (ms)",
+          "description": "Danach wird die Anfrage abgebrochen."
+        },
+        "retries": {
+          "label": "Wiederholungen",
+          "description": "So oft wird es nach einem vorübergehenden Fehler erneut versucht."
+        },
+        "retryDelay": {
+          "label": "Pause dazwischen (ms)",
+          "description": "Verdoppelt sich nach jedem Versuch."
+        },
+        "failOnError": {
+          "label": "Bei Fehler abbrechen",
+          "description": "Den ganzen Workflow abbrechen, wenn es endgültig scheitert."
+        }
+      }
+    }
   }
 }

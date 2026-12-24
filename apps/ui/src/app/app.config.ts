@@ -6,7 +6,7 @@ import {
   isDevMode,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { appRoutes } from './app.routes';
 import { StoreService, initializeStore } from './store/store.service';
@@ -21,7 +21,7 @@ import 'iconify-icon';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(appRoutes),
+    provideRouter(appRoutes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([authInterceptor])),
     provideTransloco({
       config: {

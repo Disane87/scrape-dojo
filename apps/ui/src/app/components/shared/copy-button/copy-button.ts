@@ -6,6 +6,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { TranslocoModule } from '@jsverse/transloco';
 import 'iconify-icon';
 
 export type CopyButtonSize = 'xs' | 'sm' | 'md';
@@ -14,7 +15,7 @@ export type CopyButtonVariant = 'default' | 'ghost' | 'toolbar';
 @Component({
   selector: 'app-copy-button',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, TranslocoModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './copy-button.html',
 })
@@ -32,10 +33,10 @@ export class CopyButtonComponent {
   showLabel = input<boolean>(true);
 
   /** Custom label */
-  label = input<string>('Copy');
+  label = input<string>();
 
   /** Custom copied label */
-  copiedLabel = input<string>('Copied!');
+  copiedLabel = input<string>();
 
   /** Copied state */
   copied = signal(false);

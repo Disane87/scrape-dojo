@@ -1,38 +1,32 @@
 import { Component, computed, inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
-import { StoreService } from '../../store/store.service';
 import {
   EntryForm,
   EntryManagerComponent,
-} from '../entry-manager/entry-manager.component';
-import { ModalComponent } from '../shared';
+} from '../../components/entry-manager/entry-manager.component';
+import { PageHeaderComponent } from '../../components/page-header/page-header';
+import { StoreService } from '../../store/store.service';
 
 @Component({
-  selector: 'app-variables-manager',
-  standalone: true,
-  imports: [EntryManagerComponent, ModalComponent, TranslocoModule],
+  selector: 'app-variables-page',
+  imports: [EntryManagerComponent, PageHeaderComponent, TranslocoModule],
+  host: { class: 'block h-full overflow-auto' },
   template: `
-    <app-modal
-      icon="Variable"
-      size="xl"
-      [isOpen]="true"
-      [showFooter]="false"
+    <app-page-header
       [title]="'variables.title' | transloco"
-      (closed)="close()"
-    >
-      <app-entry-manager
-        kind="variables"
-        [entries]="entries()"
-        [save]="save"
-        [remove]="remove"
-      />
-    </app-modal>
+      [description]="'pages.variables' | transloco"
+    />
+    <app-entry-manager
+      class="block px-4 md:px-8 pb-6"
+      kind="variables"
+      [entries]="entries()"
+      [save]="save"
+      [remove]="remove"
+    />
   `,
 })
-export class VariablesManagerComponent {
+export class VariablesPage {
   private store = inject(StoreService);
-  private router = inject(Router);
 
   protected entries = computed(() => {
     const definitions = this.store.variables
@@ -54,10 +48,4 @@ export class VariablesManagerComponent {
     this.store.variables.save(form, id, { scope: 'global' });
 
   protected remove = (id: string) => this.store.variables.deleteVariable(id);
-
-  protected close(): void {
-    this.router.navigate([{ outlets: { modal: null } }], {
-      queryParamsHandling: 'preserve',
-    });
-  }
 }

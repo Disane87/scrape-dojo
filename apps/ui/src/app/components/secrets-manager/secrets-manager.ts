@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
   Component,
@@ -13,26 +14,44 @@ import {
   EntryForm,
   EntryManagerComponent,
 } from '../entry-manager/entry-manager.component';
+import { PageHeaderComponent } from '../page-header/page-header';
 import { AlertComponent, ModalComponent } from '../shared';
 
+/** Eigene Seite; der Startdialog öffnet sie für fehlende Secrets als Dialog */
 @Component({
   selector: 'app-secrets-manager',
   standalone: true,
+  host: { class: 'block h-full overflow-auto' },
   imports: [
     AlertComponent,
     EntryManagerComponent,
     ModalComponent,
+    NgTemplateOutlet,
+    PageHeaderComponent,
     TranslocoModule,
   ],
   template: `
-    <app-modal
-      icon="Lock"
-      size="xl"
-      [isOpen]="true"
-      [showFooter]="false"
-      [title]="'secrets.title' | transloco"
-      (closed)="close()"
-    >
+    @if (isDialog) {
+      <app-modal
+        icon="Lock"
+        size="xl"
+        [isOpen]="true"
+        [showFooter]="false"
+        [title]="'secrets.title' | transloco"
+        (closed)="close()"
+      >
+        <ng-container *ngTemplateOutlet="content" />
+      </app-modal>
+    } @else {
+      <app-page-header
+        [title]="'secrets.title' | transloco"
+        [description]="'pages.secrets' | transloco"
+      />
+      <div class="px-4 md:px-8 pb-6">
+        <ng-container *ngTemplateOutlet="content" />
+      </div>
+    }
+    <ng-template #content>
       @if (secretsService.error(); as error) {
         <app-alert class="block mb-3">{{ error }}</app-alert>
       }
@@ -42,13 +61,14 @@ import { AlertComponent, ModalComponent } from '../shared';
         [save]="save"
         [remove]="remove"
       />
-    </app-modal>
+    </ng-template>
   `,
 })
 export class SecretsManagerComponent implements AfterViewInit {
   protected secretsService = inject(SecretsService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  protected readonly isDialog = this.route.outlet === 'modal';
   private manager = viewChild.required(EntryManagerComponent);
   /** Der Startdialog schickt den Benutzer hierher und will ihn zurück */
   private readonly runWorkflow = history.state?.runWorkflow as

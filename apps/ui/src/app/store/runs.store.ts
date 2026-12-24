@@ -534,6 +534,7 @@ export class RunsStore extends EntityStore<RunHistoryItem> {
               ...child,
               status: UI_STATUS[childActions[i].status] ?? child.status,
               error: childActions[i].error,
+              result: childActions[i].result,
             }
           : child,
       );

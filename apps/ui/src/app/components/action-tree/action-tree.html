@@ -1,7 +1,7 @@
 <ul class="divide-y divide-dojo-border-muted">
   @for (action of actions(); track $index; let i = $index) { @let key = 'a' + i;
   @let expandable = isLoop(action) || hasResult(action); @let open = expandable
-  && isOpen(key, isLoop(action) && isActive(action.status));
+  && isOpen(key, isLoop(action) ? isActive(action.status) : openResults());
   <li>
     <button
       type="button"
@@ -36,7 +36,7 @@
           >{{ action.loopCurrent || 0 }}/{{ action.loopTotal || 0 }}</span
         >
         } @else if (hasResult(action)) {
-        <span class="truncate max-w-48">{{ preview(action.result) }}</span>
+        <span class="truncate max-w-48">{{ preview(resultOf(action)) }}</span>
         } @if (action.startTime && action.endTime) {
         <span class="tabular-nums shrink-0"
           >{{ action.startTime | duration: action.endTime }}</span
@@ -105,7 +105,7 @@
     <pre
       class="mx-3 mb-2 p-2 max-h-48 overflow-auto rounded-md bg-dojo-bg border border-dojo-border text-xs text-dojo-text whitespace-pre-wrap break-words"
     >
-{{ asText(action.result) }}</pre
+{{ asText(resultOf(action)) }}</pre
     >
     }
   </li>

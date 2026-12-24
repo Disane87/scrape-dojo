@@ -217,7 +217,12 @@ export interface ScrapeEvent {
   /** Pfad zu verschachtelten Loops: [{name: 'pageLoop', index: 0}, {name: 'pdfLoop', index: 3}] */
   loopPath?: Array<{ name: string; index: number }>;
   /** Status der Child-Actions einer Loop-Iteration, in Ausführungsreihenfolge */
-  childActions?: Array<{ name: string; status: string; error?: string }>;
+  childActions?: Array<{
+    name: string;
+    status: string;
+    error?: string;
+    result?: unknown;
+  }>;
   /** Variablen-Informationen beim Scrape-Start */
   variables?: {
     /** Variablen aus dem Run-Dialog */
@@ -230,7 +235,7 @@ export interface ScrapeEvent {
 }
 
 // Run History
-export type RunTriggerType = 'manual' | 'scheduled' | 'api';
+export type RunTriggerType = 'manual' | 'scheduled' | 'startup' | 'api';
 
 export interface RunHistoryItem {
   id: string;

@@ -35,6 +35,8 @@ export class ActionTreeComponent {
   private transloco = inject(TranslocoService);
 
   actions = input.required<RunActionItem[]>();
+  /** Ergebnisse ohne Klick zeigen */
+  openResults = input(false);
 
   /** Zeilen, die vom Standardzustand abweichen */
   private toggled = signal<ReadonlySet<string>>(new Set());
@@ -57,8 +59,21 @@ export class ActionTreeComponent {
     return status === 'running' || status === 'failed';
   }
 
+  /** The API wraps what an action returned: `{ result: … }` */
+  resultOf(action: RunActionItem): unknown {
+    const value = action.result as { result?: unknown } | undefined;
+    return typeof value === 'object' && value && 'result' in value
+      ? value.result
+      : value;
+  }
+
   hasResult(action: RunActionItem): boolean {
-    return action.result !== undefined && action.result !== null;
+    const value = this.resultOf(action);
+    return (
+      value !== undefined &&
+      value !== null &&
+      !(typeof value === 'object' && !Object.keys(value).length)
+    );
   }
 
   asText(result: unknown): string {

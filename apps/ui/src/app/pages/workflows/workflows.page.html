@@ -1,0 +1,152 @@
+<ng-container *transloco="let t">
+  <app-page-header
+    [title]="t('nav.workflows')"
+    [description]="t('pages.workflows')"
+  >
+    @if (canEdit()) {
+    <app-button variant="primary" icon="Plus" (clicked)="create()"
+      >{{ t('workflows.create') }}</app-button
+    >
+    }
+  </app-page-header>
+
+  <div class="flex flex-wrap items-center gap-3 px-4 md:px-8 pb-4">
+    <app-input
+      class="w-full sm:w-72"
+      type="search"
+      size="sm"
+      icon="Search"
+      [placeholder]="t('workflow_sidebar.filter_workflows')"
+      [ariaLabel]="t('workflow_sidebar.filter_workflows')"
+      (valueChange)="search.set($event)"
+    />
+    <div class="flex flex-wrap gap-1.5" role="group">
+      @for (item of filters; track item) {
+      <button
+        type="button"
+        class="flex items-center gap-1.5 h-8 px-3 rounded-full border text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 ring-dojo-accent"
+        [class]="
+            filter() === item
+              ? 'border-dojo-accent bg-dojo-accent/10 text-dojo-accent'
+              : 'border-dojo-border text-dojo-text-muted hover:text-dojo-text'
+          "
+        [attr.aria-pressed]="filter() === item"
+        (click)="filter.set(item)"
+      >
+        {{ t('workflows.filter.' + item) }}
+        <span class="tabular-nums opacity-70">{{ counts()[item] }}</span>
+      </button>
+      }
+    </div>
+  </div>
+
+  <div class="px-4 md:px-8 pb-8 space-y-6">
+    @for (group of groups(); track group.category) {
+    <section>
+      @if (groups().length > 1 || group.category) {
+      <h2
+        class="mb-2 text-xs font-semibold uppercase tracking-wide text-dojo-text-muted"
+      >
+        {{ group.category || t('workflow_sidebar.uncategorized') }}
+      </h2>
+      }
+      <ul
+        class="rounded-lg border border-dojo-border bg-dojo-surface divide-y divide-dojo-border-muted"
+      >
+        @for (row of group.rows; track row.workflow.id) { @let workflow =
+        row.workflow;
+        <!-- Der Link füllt die Zeile, die Knöpfe liegen darüber -->
+        <li
+          class="relative flex items-center gap-4 px-4 py-3 first:rounded-t-lg last:rounded-b-lg hover:bg-dojo-surface-2 transition-colors"
+        >
+          <app-scrape-icon
+            [icon]="workflow.metadata?.icon"
+            [alt]="workflow.id"
+            imgClass="size-8 rounded"
+            svgClass="size-6 text-dojo-text-muted"
+            iconSize="24"
+            [class.grayscale]="row.reason"
+          />
+          <div class="flex-1 min-w-0" [class.opacity-60]="row.reason">
+            <a
+              class="font-medium after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:ring-2 after:ring-dojo-accent"
+              [routerLink]="['/jobs', workflow.id, 'editor']"
+              >{{ workflow.id }}</a
+            >
+            @if (workflow.metadata?.description) {
+            <p class="text-sm text-dojo-text-muted truncate">
+              {{ workflow.metadata!.description }}
+            </p>
+            }
+          </div>
+
+          <div
+            class="hidden md:block w-44 text-sm text-dojo-text-muted text-right"
+          >
+            @if (row.reason) {
+            <app-badge icon="Ban">{{ t(row.reason) }}</app-badge>
+            } @else if (row.nextRun) {
+            <span class="inline-flex items-center gap-1.5">
+              <iconify-icon icon="lucide:clock"></iconify-icon>
+              {{ row.nextRun | localeDate }}
+            </span>
+            } @else if (row.nextRun === null) { {{ t('workflows.schedule_off')
+            }} }
+          </div>
+
+          <a
+            class="relative z-10 flex items-center gap-2 sm:w-36 text-sm text-dojo-text-muted hover:text-dojo-text rounded focus-visible:outline-none focus-visible:ring-2 ring-dojo-accent"
+            [routerLink]="['/jobs', workflow.id, 'runs']"
+            [title]="t('workflow.tabs.runs')"
+          >
+            @if (row.status) {
+            <app-status-icon [status]="row.status" [size]="16" />
+            <span class="hidden sm:inline"
+              >{{ row.lastRunAt! | relativeTime }}</span
+            >
+            } @else {
+            <span class="hidden sm:inline text-dojo-text-subtle"
+              >{{ t('workflows.never_run') }}</span
+            >
+            }
+          </a>
+
+          <span class="relative z-10 w-8 flex justify-end">
+            @if (runner.isRunning(workflow.id)) {
+            <app-icon-button
+              icon="Square"
+              variant="danger"
+              [title]="t('workflow.buttons.stop') + ': ' + workflow.id"
+              (click)="runner.stop(workflow.id)"
+            />
+            } @else if (row.startable) {
+            <app-icon-button
+              icon="Play"
+              [title]="t('workflow.buttons.run') + ': ' + workflow.id"
+              (click)="run(workflow.id)"
+            />
+            }
+          </span>
+        </li>
+        }
+      </ul>
+    </section>
+    } @empty { @if (loading()) {
+    <div class="flex justify-center py-16"><app-spinner size="lg" /></div>
+    } @else if (counts()['all']) {
+    <app-empty-state icon="Search" [title]="t('workflow_sidebar.no_match')" />
+    } @else {
+    <app-empty-state
+      icon="Workflow"
+      [title]="t('dashboard.no_workflows')"
+      [description]="t('workflows.empty_hint')"
+    >
+      @if (canEdit()) {
+      <app-button action variant="primary" icon="Plus" (clicked)="create()"
+        >{{ t('workflows.create') }}</app-button
+      >
+      }
+    </app-empty-state>
+    } }
+  </div>
+</ng-container>

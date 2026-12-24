@@ -1,0 +1,55 @@
+<ng-container *transloco="let t; prefix: 'connect'">
+  <app-page-header
+    [title]="'nav.connect' | transloco"
+    [description]="'pages.connect' | transloco"
+  >
+    <app-button
+      icon="Braces"
+      [routerLink]="[{ outlets: { modal: ['api-docs'] } }]"
+      >{{ 'common.api_docs' | transloco }}</app-button
+    >
+  </app-page-header>
+
+  <div class="px-4 md:px-8 pb-8 max-w-4xl space-y-8">
+    @if (needsKey()) {
+    <section>
+      <h2 class="font-semibold">1. {{ t('key_title') }}</h2>
+      <p class="text-sm text-dojo-text-muted mb-4">{{ t('key_hint') }}</p>
+      <app-api-keys />
+    </section>
+    } @else {
+    <app-alert variant="warning" class="block">{{ t('open') }}</app-alert>
+    }
+
+    <section>
+      <h2 class="font-semibold">
+        {{ needsKey() ? '2. ' : '' }}{{ t('client_title') }}
+      </h2>
+      <p class="text-sm text-dojo-text-muted mb-2">{{ t('client_hint') }}</p>
+      <app-tabs [activeTab]="client()" (activeTabChange)="client.set($event)">
+        <app-tab id="claude" icon="Terminal" label="Claude Code" />
+        <app-tab id="json" icon="Bot" [label]="t('other_clients')" />
+        <app-tab id="rest" icon="Webhook" label="REST" />
+      </app-tabs>
+      <div
+        class="relative mt-3 rounded-md border border-dojo-border bg-dojo-surface"
+      >
+        <pre class="p-4 pr-24 overflow-x-auto text-sm">{{ snippet() }}</pre>
+        <app-copy-button class="absolute top-2 right-2" [value]="snippet()" />
+      </div>
+      <p class="mt-2 text-sm text-dojo-text-muted">
+        {{ t('hint_' + client()) }}
+      </p>
+    </section>
+
+    <section>
+      <h2 class="font-semibold mb-2">{{ t('abilities_title') }}</h2>
+      <ul class="list-disc pl-5 text-sm text-dojo-text-muted space-y-1">
+        @for (item of ['create', 'inspect', 'check', 'run', 'secrets']; track
+        item) {
+        <li>{{ t('abilities.' + item) }}</li>
+        }
+      </ul>
+    </section>
+  </div>
+</ng-container>

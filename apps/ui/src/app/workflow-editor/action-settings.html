@@ -1,0 +1,104 @@
+<ng-container *transloco="let t; prefix: 'editor'">
+  <p class="text-sm text-dojo-text-muted mb-4">
+    {{ texts.description(action().action) }}
+  </p>
+  <app-tabs [activeTab]="tab()" (activeTabChange)="tab.set($event)">
+    <app-tab id="params" icon="SlidersHorizontal" [label]="t('params')" />
+    <app-tab id="result" icon="SquareTerminal" [label]="t('last_result')" />
+  </app-tabs>
+
+  @if (tab() === 'params') {
+  <div class="pt-4 space-y-5">
+    @let nameIssue = issueAt('name') ?? issueAt('action');
+    <app-form-field
+      [label]="t('name')"
+      [hint]="meta().result ? t('name_hint', { name: action().name || 'name' }) : undefined"
+      [error]="nameIssue ? (nameIssue | issueText) : undefined"
+    >
+      <app-input
+        autocomplete="off"
+        [mono]="true"
+        [disabled]="!editor.canEdit()"
+        [ngModel]="action().name"
+        (change)="rename($event)"
+      />
+    </app-form-field>
+
+    @for (param of main(); track param.name) { @let issue = issueAt('params',
+    param.name);
+    <app-param-field
+      [action]="action().action"
+      [param]="param"
+      [value]="action().params?.[param.name]"
+      [data]="data()"
+      [results]="editor.lastResults()"
+      [error]="issue ? (issue | issueText: true) : undefined"
+      [disabled]="!editor.canEdit()"
+      (valueChange)="set(param, $event)"
+    />
+    } @if (more().length) {
+    <button
+      type="button"
+      class="flex items-center gap-2 text-sm text-dojo-text-muted hover:text-dojo-text"
+      [attr.aria-expanded]="showMore()"
+      (click)="showMore.set(!showMore())"
+    >
+      <iconify-icon
+        icon="lucide:chevron-right"
+        class="transition-transform"
+        [class.rotate-90]="showMore()"
+      ></iconify-icon>
+      {{ t('more_options', { count: more().length }) }}
+    </button>
+    @if (showMore()) { @for (param of more(); track param.name) { @let issue =
+    issueAt('params', param.name);
+    <app-param-field
+      [action]="action().action"
+      [param]="param"
+      [value]="action().params?.[param.name]"
+      [data]="data()"
+      [results]="editor.lastResults()"
+      [error]="issue ? (issue | issueText: true) : undefined"
+      [disabled]="!editor.canEdit()"
+      (valueChange)="set(param, $event)"
+    />
+    } } } @if (unknown().length) {
+    <app-alert variant="warning" class="block" [title]="t('unknown_params')">
+      @for (param of unknown(); track param.key) {
+      <div class="flex items-center gap-2 text-xs">
+        <code class="min-w-0 break-all"
+          >{{ param.key }}: {{ param.value }}</code
+        >
+        @if (editor.canEdit()) {
+        <app-icon-button
+          class="ml-auto"
+          size="xs"
+          icon="Trash2"
+          [title]="'common.delete' | transloco"
+          (click)="setParam(param.key, undefined)"
+        />
+        }
+      </div>
+      }
+    </app-alert>
+    } @if (meta().result) {
+    <p class="text-xs text-dojo-text-muted">
+      {{ t('result') }}: {{ texts.result(action().action) }}
+    </p>
+    }
+  </div>
+  } @else if (run(); as run) {
+  <app-action-tree
+    class="block mt-4 rounded-md border border-dojo-border overflow-hidden"
+    [openResults]="true"
+    [actions]="[run]"
+  />
+  } @else {
+  <app-empty-state
+    size="sm"
+    icon="Play"
+    [title]="t('no_result')"
+    [description]="t('no_result_hint')"
+  />
+  }
+</ng-container>

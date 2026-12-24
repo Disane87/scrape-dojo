@@ -13,7 +13,7 @@
     [ngModel]="statusFilter()"
     (ngModelChange)="statusFilter.set($event)"
   />
-  @if (history().length > 0) {
+  @if (history().length > 0 && !showWorkflow()) {
   <app-button
     size="sm"
     variant="ghost"
@@ -48,7 +48,9 @@
         <app-status-icon [status]="run.status" [size]="20" />
         <span class="flex-1 min-w-0">
           <span class="block text-sm font-medium text-dojo-text"
-            >{{ run.startTime | date: 'dd.MM.yyyy HH:mm:ss' }}</span
+            >@if (showWorkflow()) { {{ run.scrapeId }}
+            <span class="font-normal text-dojo-text-muted">· </span>
+            } {{ run.startTime | date: 'dd.MM.yyyy HH:mm:ss' }}</span
           >
           @if (run.error && !selected) {
           <span class="block truncate text-xs text-dojo-danger"

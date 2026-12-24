@@ -1,7 +1,9 @@
 import {
   computed,
   Component,
+  EventEmitter,
   Input,
+  Output,
   signal,
   effect,
   OnInit,
@@ -215,15 +217,25 @@ export class JsonEditorComponent implements OnInit, OnDestroy {
   @Input()
   set data(value: unknown) {
     this._data.set(value);
-    if (this.editor) {
+    // Eigene Eingaben nicht neu formatieren, sonst springt die Schreibmarke
+    if (this.editor && value !== this.emitted) {
       const json = JSON.stringify(value, null, 2);
       if (this.editor.getValue() !== json) {
+        this.replacing = true;
         this.editor.setValue(json);
+        this.replacing = false;
       }
     }
   }
 
   @Input() fileName = 'config.jsonc';
+  @Input() editable = false;
+  /** Neuer Inhalt, sobald er gültiges JSON ist */
+  @Output() dataChange = new EventEmitter<unknown>();
+
+  protected invalid = signal(false);
+  private emitted: unknown;
+  private replacing = false;
 
   private _data = signal<unknown>(null);
   protected json = computed(() => JSON.stringify(this._data(), null, 2));
@@ -329,7 +341,7 @@ export class JsonEditorComponent implements OnInit, OnDestroy {
       value: JSON.stringify(this._data(), null, 2),
       language: 'json',
       theme: currentTheme,
-      readOnly: true,
+      readOnly: !this.editable,
       automaticLayout: true,
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
@@ -352,6 +364,21 @@ export class JsonEditorComponent implements OnInit, OnDestroy {
         verticalScrollbarSize: 10,
         horizontalScrollbarSize: 10,
       },
+    });
+
+    this.editor.onDidChangeModelContent(() => {
+      if (this.replacing) {
+        this.invalid.set(false);
+        return;
+      }
+      try {
+        this.emitted = JSON.parse(this.editor!.getValue());
+        this.invalid.set(false);
+      } catch {
+        this.invalid.set(true);
+        return;
+      }
+      this.dataChange.emit(this.emitted);
     });
 
     // Setup resize observer

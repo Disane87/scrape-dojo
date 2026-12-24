@@ -58,7 +58,11 @@ import { BadgeComponent, ButtonComponent } from '../shared';
               @if (definition.default !== undefined) {
                 <span class="text-sm text-dojo-text-muted">
                   {{ t('workflow.variables.default') }}:
-                  <code>{{ definition.default }}</code>
+                  <code>{{
+                    definition.type === 'password'
+                      ? '••••••'
+                      : definition.default
+                  }}</code>
                 </span>
               }
               @if (hasValue(definition.name)) {

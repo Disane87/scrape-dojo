@@ -1,0 +1,228 @@
+<ng-container *transloco="let t; prefix: 'editor'">
+  @let readonly = !editor.canEdit();
+  <app-tabs [activeTab]="tab()" (activeTabChange)="tab.set($event)">
+    <app-tab id="start" icon="Zap" [label]="t('settings.start')" />
+    <app-tab
+      id="variables"
+      icon="Variable"
+      [label]="t('settings.variables')"
+      [badge]="variables().length || undefined"
+    />
+    <app-tab id="general" icon="Settings" [label]="t('settings.general')" />
+  </app-tabs>
+
+  @switch (tab()) { @case ('start') {
+  <div class="pt-4 space-y-3">
+    @for (item of triggerTypes; track item.type) { @let active =
+    trigger(item.type);
+    <section class="rounded-md border border-dojo-border p-3">
+      <div class="flex items-center gap-3">
+        <iconify-icon
+          class="text-dojo-accent"
+          width="20"
+          height="20"
+          [icon]="item.icon"
+        ></iconify-icon>
+        <div class="flex-1">
+          <div class="text-sm font-medium">
+            {{ t('triggers.' + item.type) }}
+          </div>
+          <p class="text-xs text-dojo-text-muted">
+            {{ t('triggers.' + item.type + '_hint') }}
+          </p>
+        </div>
+        <app-toggle
+          color="orange"
+          [label]="t('triggers.' + item.type)"
+          [checked]="!!active"
+          [disabled]="readonly"
+          (changed)="toggleTrigger(item.type, $event)"
+        />
+      </div>
+      @if (item.type === 'cron' && active && !readonly) {
+      <app-cron-builder
+        class="block mt-3"
+        [expression]="active.expression || '0 9 * * *'"
+        (expressionChange)="setTrigger('cron', { expression: $event })"
+      />
+      <p class="mt-2 text-xs text-dojo-text-muted">
+        {{ t('triggers.cron_note') }}
+      </p>
+      }
+    </section>
+    }
+    <p class="text-xs text-dojo-text-muted">{{ t('triggers.api_note') }}</p>
+  </div>
+  } @case ('variables') {
+  <div class="pt-4 space-y-3">
+    <p class="text-sm text-dojo-text-muted">{{ t('variables_hint') }}</p>
+    <ul class="space-y-2">
+      @for (variable of variables(); track $index; let i = $index) { @let open =
+      openVariable() === i;
+      <li class="rounded-md border border-dojo-border">
+        <div class="flex items-center gap-2 pr-2">
+          <button
+            type="button"
+            class="flex-1 min-w-0 flex items-center gap-2 px-3 py-2 text-left text-sm"
+            [attr.aria-expanded]="open"
+            (click)="openVariable.set(open ? null : i)"
+          >
+            <iconify-icon
+              icon="lucide:chevron-right"
+              class="text-dojo-text-muted transition-transform"
+              [class.rotate-90]="open"
+            ></iconify-icon>
+            <span class="font-mono truncate">{{ variable.name }}</span>
+            <span class="ml-auto text-xs text-dojo-text-muted"
+              >{{ variable.secretRef ? 'Secret' : t('variable_types.' +
+              variable.type) }}</span
+            >
+          </button>
+          @if (!readonly) {
+          <app-icon-button
+            size="xs"
+            icon="Trash2"
+            variant="danger"
+            [title]="'common.delete' | transloco"
+            (click)="removeVariable(i)"
+          />
+          }
+        </div>
+        @if (open) {
+        <div class="px-3 pb-3 space-y-3">
+          <app-form-field
+            [label]="t('name')"
+            [hint]="'{' + '{variables.' + variable.name + '}' + '}'"
+          >
+            <app-input
+              [mono]="true"
+              [disabled]="readonly"
+              [ngModel]="variable.name"
+              (ngModelChange)="
+                        setVariable(i, { name: $event.trim() })
+                      "
+            />
+          </app-form-field>
+          <app-form-field [label]="t('variable.label')">
+            <app-input
+              [disabled]="readonly"
+              [ngModel]="variable.label"
+              (ngModelChange)="setVariable(i, { label: $event })"
+            />
+          </app-form-field>
+          <app-form-field [label]="t('variable.type')">
+            <app-select
+              [options]="variableTypes()"
+              [disabled]="readonly"
+              [ngModel]="variable.type"
+              (ngModelChange)="setVariable(i, { type: $event })"
+            />
+          </app-form-field>
+          @if (variable.type === 'select') {
+          <app-form-field
+            [label]="t('variable.options')"
+            [hint]="t('variable.options_hint')"
+          >
+            <app-textarea
+              [disabled]="readonly"
+              [ngModel]="optionsText(variable)"
+              (change)="setOptions(i, $event)"
+            />
+          </app-form-field>
+          }
+          <app-form-field
+            [label]="t('variable.secret')"
+            [hint]="t('variable.secret_hint')"
+          >
+            <app-select
+              [options]="secretOptions()"
+              [disabled]="readonly"
+              [ngModel]="variable.secretRef ?? ''"
+              (ngModelChange)="
+                        setVariable(i, { secretRef: $event || undefined })
+                      "
+            />
+          </app-form-field>
+          @if (!variable.secretRef) {
+          <app-form-field [label]="t('variable.default')">
+            <app-input
+              [disabled]="readonly"
+              [ngModel]="variable.default ?? ''"
+              (ngModelChange)="
+                          setVariable(i, {
+                            default: $event === '' ? undefined : $event,
+                          })
+                        "
+            />
+          </app-form-field>
+          }
+          <label class="flex items-center justify-between text-sm">
+            {{ t('variable.required') }}
+            <app-toggle
+              size="sm"
+              color="orange"
+              [label]="t('variable.required')"
+              [checked]="!!variable.required"
+              [disabled]="readonly"
+              (changed)="
+                        setVariable(i, { required: $event || undefined })
+                      "
+            />
+          </label>
+        </div>
+        }
+      </li>
+      }
+    </ul>
+    @if (!readonly) {
+    <app-button size="sm" icon="Plus" (clicked)="addVariable()"
+      >{{ t('variable.add') }}</app-button
+    >
+    }
+  </div>
+  } @case ('general') {
+  <div class="pt-4 space-y-4">
+    @for (field of fields; track field) {
+    <app-form-field
+      [label]="t('settings.' + field)"
+      [hint]="field === 'icon' ? t('settings.icon_hint') : undefined"
+    >
+      <app-input
+        [disabled]="readonly"
+        [ngModel]="metadata()[field] ?? ''"
+        (ngModelChange)="set(field, $event || undefined)"
+      />
+    </app-form-field>
+    }
+    <div class="flex items-center justify-between gap-3">
+      <div>
+        <div class="text-sm font-medium">{{ t('settings.enabled') }}</div>
+        <p class="text-xs text-dojo-text-muted">
+          {{ t('settings.enabled_hint') }}
+        </p>
+      </div>
+      <app-toggle
+        color="orange"
+        [label]="t('settings.enabled')"
+        [checked]="!metadata().disabled"
+        [disabled]="readonly"
+        (changed)="set('disabled', $event ? undefined : true)"
+      />
+    </div>
+    <p class="text-xs text-dojo-text-muted">
+      {{ t('settings.file') }}:
+      <code>config/sites/{{ editor.document()?.file }}</code>
+    </p>
+    @if (!readonly) {
+    <div class="pt-4 border-t border-dojo-border">
+      @if (removeError()) {
+      <app-alert class="block mb-3">{{ removeError() }}</app-alert>
+      }
+      <app-button size="sm" variant="ghost" icon="Trash2" (clicked)="remove()"
+        >{{ t('delete_workflow') }}</app-button
+      >
+    </div>
+    }
+  </div>
+  } }
+</ng-container>

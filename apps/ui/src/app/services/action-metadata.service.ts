@@ -10,6 +10,7 @@ const DEFAULT_METADATA: ActionMetadata = {
   description: 'Unknown action',
   color: 'gray',
   category: 'utility',
+  params: [],
 };
 
 @Injectable({ providedIn: 'root' })

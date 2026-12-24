@@ -3,25 +3,21 @@
     "title": "Scrape Dojo"
   },
   "dashboard": {
-    "no_workflows": "No workflows available",
-    "select_workflow": "Select a workflow",
-    "select_workflow_description": "Choose a workflow from the sidebar to view its runs and configuration, or trigger a new run.",
-    "server_logs": "Server Logs",
-    "reloaded_title": "Workflows updated",
-    "reloaded_message": "The workflow configurations were reloaded."
+    "no_workflows": "No workflows yet",
+    "server_logs": "Server"
   },
   "workflow": {
     "tabs": {
-      "runs": "Workflow runs",
-      "file": "Workflow file",
-      "visual": "Visual",
-      "logs": "Live logs",
-      "variables": "Variables"
+      "runs": "Runs",
+      "logs": "Progress",
+      "variables": "Variables",
+      "editor": "Editor",
+      "code": "Code"
     },
     "variables": {
-      "override_info": "Workflow-specific variables override global variables",
-      "definitions_title": "Variable definitions from workflow configuration",
-      "definitions_info": "These variables are defined in the workflow file and serve as templates",
+      "override_info": "Values for this workflow only. They take precedence over the global variables.",
+      "definitions_title": "Inputs of the workflow",
+      "definitions_info": "Defined in the editor under \"Start\". A set value replaces the default.",
       "default": "Default",
       "set_value": "Set value",
       "value_set": "Set"
@@ -40,16 +36,12 @@
       "manage_secrets": "Manage Secrets"
     },
     "buttons": {
-      "run": "Run workflow",
+      "run": "Run",
       "stop": "Stop"
-    },
-    "author": {
-      "by": "by"
     },
     "hints": {
       "disabled": "Disabled",
-      "no_trigger": "No trigger configured",
-      "next_run": "Next run: {{time}}",
+      "no_trigger": "No trigger",
       "configure_schedule": "Set up a schedule"
     }
   },
@@ -94,14 +86,12 @@
     "load_failed": "Failed to load",
     "create": "Create",
     "status": "Status",
-    "api_docs": "API Docs",
+    "api_docs": "API docs",
     "github": "GitHub",
     "changelog": "Changelog",
     "docs": "Documentation",
     "user_menu": "User menu",
     "preview": {
-      "null": "null",
-      "undefined": "undefined",
       "array": "Array[{{count}}]",
       "object": "Object{ {{keys}} }"
     },
@@ -147,7 +137,6 @@
     "empty_description": "Secrets store credentials encrypted. Workflows use them by name."
   },
   "schedule": {
-    "title": "Schedule",
     "manual_start_info": "Allows manual start via UI"
   },
   "status": {
@@ -162,23 +151,15 @@
   "language": {
     "select": "Select Language"
   },
-  "visualizer": {
-    "expand_all": "Expand All",
-    "collapse_all": "Collapse All",
-    "no_workflow": "No workflow loaded",
-    "select_workflow": "Select a workflow to visualize",
-    "expand": "Expand",
-    "collapse": "Collapse"
-  },
   "history": {
-    "filter_by_status": "Filter workflows by status",
+    "filter_by_status": "Filter runs by status",
     "scheduled": "Scheduled",
     "api": "API",
     "manual": "Manual",
     "run_failed": "Run failed",
     "steps_count": "{{count}} steps",
     "actions_count": "{{count}} actions",
-    "no_runs": "No workflow runs yet",
+    "no_runs": "No runs yet",
     "delete_run": "Delete run",
     "all_runs": "All runs",
     "steps_one": "1 step",
@@ -187,7 +168,8 @@
     "no_runs_hint": "Run the workflow to see its progress here.",
     "confirm_delete_run": "Really delete this run?",
     "confirm_delete_all": "Really delete all runs of \"{{name}}\"?",
-    "stopped": "Stopped by user"
+    "stopped": "Stopped by user",
+    "startup": "On startup"
   },
   "status_modal": {
     "api": "API",
@@ -216,7 +198,8 @@
     "toggle_word_wrap": "Word wrap (Alt+Z)",
     "search": "Search (Ctrl+F)",
     "go_to_line": "Go to line (Ctrl+G)",
-    "copy": "Copy"
+    "copy": "Copy",
+    "invalid": "This is not valid JSON yet. The change is applied once it is."
   },
   "log_viewer": {
     "clear_logs": "Clear logs",
@@ -423,9 +406,9 @@
       "password_change_local_only": "Password change is only available for local accounts. Your account uses {{provider}} for authentication.",
       "api_keys": {
         "title": "API keys",
-        "subtitle": "Create user-scoped keys for scripts and automations",
+        "subtitle": "Access for scripts, programs and AI assistants",
         "name_label": "Name",
-        "name_placeholder": "e.g. CI / Scripts",
+        "name_placeholder": "e.g. Claude Code",
         "create": "Create key",
         "one_time_notice": "The full key is shown only once after creation. Store it in a safe place.",
         "copy_prompt": "Copy your new API key (shown only once):",
@@ -464,5 +447,186 @@
     "title": "Artifacts",
     "empty": "This run has no artifacts",
     "select_run": "Select a run to see its artifacts"
+  },
+  "nav": {
+    "title": "Main navigation",
+    "workflows": "Workflows",
+    "runs": "Runs",
+    "connect": "Connect",
+    "logs": "Logs"
+  },
+  "pages": {
+    "workflows": "All automations and how their last run went.",
+    "runs": "What has run, across all workflows.",
+    "secrets": "Passwords and keys, stored encrypted. Workflows refer to them by name.",
+    "variables": "Values that every workflow can use.",
+    "connect": "AI assistants and your own programs can create, check and run workflows.",
+    "logs": "Messages from the server, newest at the bottom."
+  },
+  "workflows": {
+    "create": "New workflow",
+    "name": "Name",
+    "name_placeholder": "e.g. Check prices",
+    "id_hint": "Saved as \"{{id}}\". This cannot be changed later.",
+    "taken": "This workflow already exists.",
+    "empty_hint": "Create the first one and build it step by step in the editor.",
+    "back": "Back to the workflows",
+    "never_run": "Never run",
+    "schedule_off": "Schedule off",
+    "filter": {
+      "all": "All",
+      "running": "Running",
+      "failed": "Failed",
+      "scheduled": "Scheduled"
+    }
+  },
+  "connect": {
+    "key_title": "Create an API key",
+    "key_hint": "The key has your permissions. Create one per program so you can revoke them separately.",
+    "open": "Sign-in is turned off. Anyone who can reach this address can change everything without a key.",
+    "client_title": "Set up your program",
+    "client_hint": "Replace \"sdj_…\" with your key.",
+    "other_clients": "Other AI programs",
+    "hint_claude": "Run it in a terminal, then ask for example: \"Create a workflow that reads the prices of … every day.\"",
+    "hint_json": "For programs that support MCP servers over HTTP. Their manual names the file it belongs in.",
+    "hint_rest": "Starts a workflow and answers right away with the ID of the run. The API docs list all other calls.",
+    "abilities_title": "What an AI assistant can do with it",
+    "abilities": {
+      "create": "Read, create, change and delete workflows",
+      "inspect": "Look at a web page to find the right selectors",
+      "check": "Check workflows before they are saved",
+      "run": "Run workflows and read their results",
+      "secrets": "See the names of secrets, but never their values"
+    }
+  },
+  "editor": {
+    "start": "Start",
+    "no_trigger": "No trigger",
+    "unnamed": "Unnamed",
+    "name": "Name",
+    "step": "Step {{number}}",
+    "step_title": "Step",
+    "step_hint": "Steps structure the workflow and run one after the other.",
+    "add_step": "Add step",
+    "first_step": "Add the first step",
+    "delete_step": "Delete step with all its actions",
+    "move_up": "Move up",
+    "move_down": "Move down",
+    "add_action": "Add action",
+    "insert_action": "Insert an action here",
+    "search_action": "Search actions",
+    "no_action": "No matching action",
+    "duplicate": "Duplicate",
+    "empty": "No actions",
+    "loop": "For each entry",
+    "loop_progress": "Entry {{current}} of {{total}}",
+    "zoom_in": "Zoom in",
+    "zoom_out": "Zoom out",
+    "zoom_reset": "Reset to 100 %",
+    "fit": "Fit to view",
+    "undo": "Undo (Ctrl+Z)",
+    "redo": "Redo (Ctrl+Y)",
+    "panel": "Settings",
+    "params": "Settings",
+    "last_result": "Last result",
+    "name_hint": "Later actions read the result with previousData.{{name}}.",
+    "more_options": "More options ({{count}})",
+    "unknown_params": "The action does not know these entries:",
+    "result": "Result",
+    "no_result": "No result yet",
+    "no_result_hint": "Run the workflow to see here what the action returned.",
+    "invalid_json": "Not valid JSON",
+    "use_expression": "Use an expression",
+    "use_fixed": "Use a fixed value",
+    "insert_data": "Insert data",
+    "data": {
+      "loop": "Current entry",
+      "variable": "Variable",
+      "result": "Result"
+    },
+    "categories": {
+      "navigation": "Navigation",
+      "interaction": "Interaction",
+      "extraction": "Extraction",
+      "flow": "Flow",
+      "data": "Data",
+      "utility": "Tools"
+    },
+    "errors": "{{count}} errors",
+    "errors_one": "1 error",
+    "warnings": "{{count}} warnings",
+    "warnings_one": "1 warning",
+    "saved": "Saved",
+    "discard": "Discard changes",
+    "outdated": "The workflow has been changed elsewhere in the meantime.",
+    "load_latest": "Load the new version, discard my changes",
+    "overwrite": "Overwrite with my version",
+    "confirm_leave": "There are unsaved changes. Leave anyway?",
+    "confirm_delete": "Delete \"{{id}}\" with its file and schedule? This cannot be undone.",
+    "delete_workflow": "Delete workflow",
+    "settings": {
+      "title": "Workflow",
+      "start": "Start",
+      "variables": "Inputs",
+      "general": "General",
+      "description": "Description",
+      "category": "Category",
+      "icon": "Icon",
+      "icon_hint": "Name of a Lucide icon (e.g. ShoppingCart) or address of an image",
+      "version": "Version",
+      "enabled": "Enabled",
+      "enabled_hint": "When off, the workflow does not start, not even on schedule.",
+      "file": "File"
+    },
+    "triggers": {
+      "manual": "Manual",
+      "manual_hint": "With the run button",
+      "cron": "Schedule",
+      "cron_hint": "Regularly at fixed times",
+      "cron_note": "Applies once you save.",
+      "startup": "On startup",
+      "startup_hint": "As soon as Scrape Dojo has started",
+      "webhook": "Webhook",
+      "api": "API",
+      "api_note": "The API and AI assistants can start any enabled workflow."
+    },
+    "variables_hint": "Values the workflow asks for when it starts.",
+    "variable": {
+      "add": "Add input",
+      "label": "Label",
+      "type": "Type",
+      "options": "Options",
+      "options_hint": "One per line, optionally with a label: value = Label",
+      "secret": "Read from secret",
+      "secret_hint": "The value then comes from the secret and is not asked for at the start.",
+      "default": "Default value",
+      "required": "Required"
+    },
+    "variable_types": {
+      "string": "Text",
+      "password": "Password",
+      "number": "Number",
+      "boolean": "Yes/no",
+      "email": "Email",
+      "url": "URL",
+      "select": "Selection"
+    },
+    "issues": {
+      "noSteps": "The workflow has no steps yet.",
+      "missingName": "A name is missing here.",
+      "noTrigger": "The workflow cannot be started: choose at least one trigger under \"Start\".",
+      "cron": "\"{{value}}\" is not a valid schedule.",
+      "duplicateName": "The name \"{{name}}\" is used more than once, the later result replaces the earlier one.",
+      "unknownAction": "\"{{name}}\": there is no action \"{{action}}\".",
+      "unknownParam": "\"{{name}}\": this action has no \"{{param}}\".",
+      "missingParam": "\"{{name}}\": \"{{param}}\" is missing.",
+      "wrongType": "\"{{name}}\": \"{{param}}\" does not fit, expected {{expected}}.",
+      "expression": "\"{{name}}\": the expression in \"{{param}}\" is not valid: {{reason}}",
+      "template": "\"{{name}}\": the template is not valid: {{reason}}",
+      "unknownReference": "\"{{name}}\" uses the result of \"{{reference}}\", but no earlier action has this name.",
+      "unknownLoop": "\"{{name}}\" reads \"{{reference}}\", but is not inside a loop with this name.",
+      "unknownVariable": "\"{{name}}\" uses the variable \"{{reference}}\", which does not exist."
+    },
+    "missing": "Please fill in"
   }
 }

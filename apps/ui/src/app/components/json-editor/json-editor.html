@@ -41,6 +41,14 @@
       [copiedLabel]="'common.copied' | transloco"
     />
   </div>
+  @if (invalid()) {
+  <p
+    class="px-3 py-1.5 text-sm text-dojo-danger bg-dojo-danger/10 border-b border-dojo-border"
+    role="alert"
+  >
+    {{ 'json_editor.invalid' | transloco }}
+  </p>
+  }
   <div class="relative flex-1 min-h-0">
     @if (isLoading()) {
     <div
