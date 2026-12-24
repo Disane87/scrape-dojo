@@ -30,9 +30,12 @@ Setze `optional: true`, wenn du nicht sicher bist, ob das Element überhaupt auf
 
 ```jsonc
 {
-  "type": "waitForSelector",
-  "description": "Warte bis die Ergebnisse geladen sind",
-  "selector": ".search-results"
+  // Warte bis die Ergebnisse geladen sind
+  "name": "waitForResults",
+  "action": "waitForSelector",
+  "params": {
+    "selector": ".search-results"
+  }
 }
 ```
 
@@ -40,11 +43,14 @@ Setze `optional: true`, wenn du nicht sicher bist, ob das Element überhaupt auf
 
 ```jsonc
 {
-  "type": "waitForSelector",
-  "description": "Warte auf Cookie-Banner (falls vorhanden)",
-  "selector": "#cookie-consent-dialog",
-  "timeout": 5000,
-  "optional": true
+  // Warte auf Cookie-Banner (falls vorhanden)
+  "name": "cookieBanner",
+  "action": "waitForSelector",
+  "params": {
+    "selector": "#cookie-consent-dialog",
+    "timeout": 5000,
+    "optional": true
+  }
 }
 ```
 
@@ -52,11 +58,14 @@ Setze `optional: true`, wenn du nicht sicher bist, ob das Element überhaupt auf
 
 ```jsonc
 {
-  "type": "waitForSelector",
-  "description": "Nur warten wenn Login nötig",
-  "selector": "#otp-input",
-  "timeout": 10000,
-  "condition": "{{needsLogin}}"
+  // Nur warten wenn Login nötig
+  "name": "waitForOtpField",
+  "action": "waitForSelector",
+  "params": {
+    "selector": "#otp-input",
+    "timeout": 10000,
+    "condition": "{{needsLogin}}"
+  }
 }
 ```
 

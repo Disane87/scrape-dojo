@@ -30,9 +30,12 @@ Set `optional: true` when you're not sure if the element will actually show up â
 
 ```jsonc
 {
-  "type": "waitForSelector",
-  "description": "Wait until the results have loaded",
-  "selector": ".search-results"
+  // Wait until the results have loaded
+  "name": "waitForResults",
+  "action": "waitForSelector",
+  "params": {
+    "selector": ".search-results"
+  }
 }
 ```
 
@@ -40,11 +43,14 @@ Set `optional: true` when you're not sure if the element will actually show up â
 
 ```jsonc
 {
-  "type": "waitForSelector",
-  "description": "Wait for cookie banner (if present)",
-  "selector": "#cookie-consent-dialog",
-  "timeout": 5000,
-  "optional": true
+  // Wait for cookie banner (if present)
+  "name": "cookieBanner",
+  "action": "waitForSelector",
+  "params": {
+    "selector": "#cookie-consent-dialog",
+    "timeout": 5000,
+    "optional": true
+  }
 }
 ```
 
@@ -52,11 +58,14 @@ Set `optional: true` when you're not sure if the element will actually show up â
 
 ```jsonc
 {
-  "type": "waitForSelector",
-  "description": "Only wait if login is needed",
-  "selector": "#otp-input",
-  "timeout": 10000,
-  "condition": "{{needsLogin}}"
+  // Only wait if login is needed
+  "name": "waitForOtpField",
+  "action": "waitForSelector",
+  "params": {
+    "selector": "#otp-input",
+    "timeout": 10000,
+    "condition": "{{needsLogin}}"
+  }
 }
 ```
 

@@ -43,10 +43,13 @@ Der `detectSelector` ist super praktisch, wenn die OTP-Seite nicht immer erschei
 
 ```jsonc
 {
-  "type": "waitForOtp",
-  "description": "Warte auf 2FA-Code",
-  "selector": "input#otp-code",
-  "message": "Bitte gib den Code aus deiner Authenticator-App ein:"
+  // Warte auf 2FA-Code
+  "name": "otp",
+  "action": "waitForOtp",
+  "params": {
+    "selector": "input#otp-code",
+    "message": "Bitte gib den Code aus deiner Authenticator-App ein:"
+  }
 }
 ```
 
@@ -54,27 +57,30 @@ Der `detectSelector` ist super praktisch, wenn die OTP-Seite nicht immer erschei
 
 ```jsonc
 {
-  "type": "waitForOtp",
-  "description": "2FA mit Alternativen",
-  "selector": "input[name='otp']",
-  "detectSelector": ".two-factor-challenge",
-  "timeout": 180000,
-  "pressEnter": true,
-  "message": "OTP-Code eingeben oder Alternative wählen:",
-  "alternatives": [
-    {
-      "id": "whatsapp",
-      "label": "Code per WhatsApp",
-      "selector": "button[data-method='whatsapp']",
-      "icon": "logos:whatsapp-icon"
-    },
-    {
-      "id": "passkey",
-      "label": "Passkey verwenden",
-      "selector": "button[data-method='passkey']",
-      "icon": "mdi:fingerprint"
-    }
-  ]
+  // 2FA mit Alternativen
+  "name": "otp",
+  "action": "waitForOtp",
+  "params": {
+    "selector": "input[name='otp']",
+    "detectSelector": ".two-factor-challenge",
+    "timeout": 180000,
+    "pressEnter": true,
+    "message": "OTP-Code eingeben oder Alternative wählen:",
+    "alternatives": [
+      {
+        "id": "whatsapp",
+        "label": "Code per WhatsApp",
+        "selector": "button[data-method='whatsapp']",
+        "icon": "logos:whatsapp-icon"
+      },
+      {
+        "id": "passkey",
+        "label": "Passkey verwenden",
+        "selector": "button[data-method='passkey']",
+        "icon": "mdi:fingerprint"
+      }
+    ]
+  }
 }
 ```
 

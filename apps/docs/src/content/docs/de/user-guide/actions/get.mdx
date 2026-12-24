@@ -16,7 +16,7 @@ Stell dir das wie einen Lesezeichen-Finger vor: Du zeigst auf ein Element, und d
 | Parameter | Typ | Pflicht | Beschreibung |
 |-----------|-----|---------|--------------|
 | `selector` | `string` | Ja | CSS-Selektor des Elements, das geholt werden soll |
-| `element` | `string` | Nein | Key aus `previousData`, um den Selektor relativ zu einem anderen ElementHandle aufzulösen |
+| `element` | `string` | Nein | Element, in dem statt auf der ganzen Seite gesucht wird: ein Key aus `previousData`, `$loopItem` für das aktuelle Loop-Element oder ein Pfad wie `currentData.myLoop.value` |
 
 <Aside type="caution">
 `get` gibt **keinen Text** zurück, sondern einen ElementHandle! Wenn du den Textinhalt brauchst, nutze stattdessen `extract`.
@@ -29,22 +29,30 @@ Stell dir das wie einen Lesezeichen-Finger vor: Du zeigst auf ein Element, und d
 ```jsonc
 [
   {
-    "type": "get",
-    "description": "Erste Produktkarte holen",
-    "selector": ".product-card:first-child",
-    "outputKey": "firstProduct"
+    // Erste Produktkarte holen
+    "name": "firstProduct",
+    "action": "get",
+    "params": {
+      "selector": ".product-card:first-child"
+    }
   },
   {
-    "type": "extract",
-    "description": "Produktname aus der Karte lesen",
-    "selector": ".product-name",
-    "element": "firstProduct"
+    // Produktname aus der Karte lesen
+    "name": "name",
+    "action": "extract",
+    "params": {
+      "selector": ".product-name",
+      "element": "firstProduct"
+    }
   },
   {
-    "type": "extract",
-    "description": "Preis aus der Karte lesen",
-    "selector": ".product-price",
-    "element": "firstProduct"
+    // Preis aus der Karte lesen
+    "name": "price",
+    "action": "extract",
+    "params": {
+      "selector": ".product-price",
+      "element": "firstProduct"
+    }
   }
 ]
 ```
@@ -54,15 +62,20 @@ Stell dir das wie einen Lesezeichen-Finger vor: Du zeigst auf ein Element, und d
 ```jsonc
 [
   {
-    "type": "get",
-    "description": "Details-Button im ersten Ergebnis holen",
-    "selector": ".result:first-child .details-btn",
-    "outputKey": "detailsButton"
+    // Details-Button im ersten Ergebnis holen
+    "name": "detailsButton",
+    "action": "get",
+    "params": {
+      "selector": ".result:first-child .details-btn"
+    }
   },
   {
-    "type": "click",
-    "description": "Auf Details klicken",
-    "element": "detailsButton"
+    // Auf Details klicken
+    "name": "openDetails",
+    "action": "click",
+    "params": {
+      "element": "detailsButton"
+    }
   }
 ]
 ```
@@ -72,23 +85,30 @@ Stell dir das wie einen Lesezeichen-Finger vor: Du zeigst auf ein Element, und d
 ```jsonc
 [
   {
-    "type": "get",
-    "description": "Sidebar holen",
-    "selector": "aside.sidebar",
-    "outputKey": "sidebar"
+    // Sidebar holen
+    "name": "sidebar",
+    "action": "get",
+    "params": {
+      "selector": "aside.sidebar"
+    }
   },
   {
-    "type": "get",
-    "description": "Erstes Widget in der Sidebar holen",
-    "selector": ".widget:first-child",
-    "element": "sidebar",
-    "outputKey": "firstWidget"
+    // Erstes Widget in der Sidebar holen
+    "name": "firstWidget",
+    "action": "get",
+    "params": {
+      "selector": ".widget:first-child",
+      "element": "sidebar"
+    }
   },
   {
-    "type": "extract",
-    "description": "Widget-Titel lesen",
-    "selector": "h3",
-    "element": "firstWidget"
+    // Widget-Titel lesen
+    "name": "widgetTitle",
+    "action": "extract",
+    "params": {
+      "selector": "h3",
+      "element": "firstWidget"
+    }
   }
 ]
 ```
@@ -97,5 +117,5 @@ Stell dir das wie einen Lesezeichen-Finger vor: Du zeigst auf ein Element, und d
 
 - `get` wartet intern mit `waitForSelector` auf das Element, bevor es den Handle zurückgibt. Du brauchst also kein zusätzliches `waitForSelector` davor.
 - Wenn das Element nicht gefunden wird, gibt `get` `null` zurück und loggt einen Fehler.
-- Nutze `outputKey`, um dem ElementHandle einen sprechenden Namen zu geben — so kannst du ihn in späteren Actions über den `element`-Parameter referenzieren.
+- Der `name` der Action ist der Key, unter dem spätere Actions das Element über ihren `element`-Parameter finden — wähle ihn also sprechend.
 - ElementHandles sind perfekt, um den Scope einzuschränken: Statt auf der ganzen Seite nach `.price` zu suchen, holst du erst die Produktkarte und suchst dann darin.

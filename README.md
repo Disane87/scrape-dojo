@@ -156,7 +156,7 @@ Everything else lives in the docs:
 | ------------------------------- | ------------------------------------------------------------------------------- |
 | 🚀 Quickstart (Docker & Source) | [Getting Started](https://scrape-dojo.com/de/getting-started/quickstart/)       |
 | 📐 Config format & metadata     | [Configuration](https://scrape-dojo.com/de/user-guide/config-format/)           |
-| ⚡ All 22 actions with examples | [Actions Reference](https://scrape-dojo.com/de/user-guide/actions/)             |
+| ⚡ All 24 actions with examples | [Actions Reference](https://scrape-dojo.com/de/user-guide/actions/)             |
 | 🧩 Templates & JSONata          | [Templates](https://scrape-dojo.com/de/user-guide/templates/)                   |
 | ⏰ Scheduling & triggers        | [Scheduling](https://scrape-dojo.com/de/user-guide/scheduling/)                 |
 | 🔐 Secrets & variables          | [Secrets & Variables](https://scrape-dojo.com/de/user-guide/secrets-variables/) |

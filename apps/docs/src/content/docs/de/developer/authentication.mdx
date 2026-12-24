@@ -151,6 +151,24 @@ SCRAPE_DOJO_AUTH_OIDC_PROVIDER_NAME=Google
 Die `REDIRECT_URI` muss exakt mit der im Provider konfigurierten Callback-URL übereinstimmen — einschließlich Protokoll und Pfad.
 </Aside>
 
+### Nur SSO
+
+Sollen sich alle über deinen Identity Provider anmelden, schalte die Anmeldung mit Passwort ab:
+
+```bash
+SCRAPE_DOJO_AUTH_OIDC_ENABLED=true
+# ... Provider-Einstellungen wie oben ...
+SCRAPE_DOJO_ALLOW_LOCAL_LOGIN=false
+```
+
+Die Anmeldeseite zeigt dann nur noch den SSO-Button, und die API lehnt Anmeldungen und Registrierungen mit Passwort ab. Ist OIDC nicht eingerichtet, wird die Einstellung ignoriert und im Log erscheint eine Warnung.
+
+Soll die Anmeldung mit Passwort bleiben, aber niemand Fremdes ein Konto anlegen können:
+
+```bash
+SCRAPE_DOJO_ALLOW_REGISTRATION=false
+```
+
 ## API Keys
 
 Für automatisierten Zugriff (CI/CD, Monitoring, externe Systeme) gibt es API Keys:

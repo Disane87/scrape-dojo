@@ -16,6 +16,7 @@ The `type` action lets you enter text into input fields — just like you would 
 | `selector` | `string` | Yes | — | CSS selector of the input field. |
 | `text` | `string` | Yes | — | The text to enter. Supports Handlebars templates. |
 | `pressEnter` | `boolean` | No | `false` | If `true`, Enter is pressed after typing (triggers navigation). |
+| `timeout` | `number` | No | `30000` | How long to wait for the next page after Enter, in ms. If none loads, the workflow continues. |
 | `condition` | `string` | No | — | Handlebars condition. The action only runs if the result is `"true"`. |
 
 ## 💡 Examples
@@ -67,6 +68,8 @@ Handy for search fields that don't have their own submit button:
   }
 }
 ```
+
+If the page shows its results without loading a new page, set a short `timeout` such as `2000`. Otherwise the workflow waits the full 30 seconds before it continues.
 
 ### 🔀 Conditional Input
 

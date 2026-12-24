@@ -16,7 +16,7 @@ Think of a product list: with `getAll` you grab all the product cards, and in th
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `selector` | `string` | Yes | CSS selector — all matching elements are returned as handles |
-| `element` | `string` | No | Key from `previousData` to resolve the selector relative to another ElementHandle |
+| `element` | `string` | No | Element to search in instead of the whole page: a key from `previousData`, `$loopItem` for the current loop element, or a path such as `currentData.myLoop.value` |
 
 <Aside type="note">
 `getAll` returns an **array of ElementHandles** — not text! Use it together with `loop` to iterate over the elements, and `extract` inside the loop to read the data.
@@ -29,39 +29,50 @@ Think of a product list: with `getAll` you grab all the product cards, and in th
 ```jsonc
 [
   {
-    "type": "getAll",
-    "description": "Get all product cards",
-    "selector": ".product-card",
-    "outputKey": "products"
+    // Get all product cards
+    "name": "products",
+    "action": "getAll",
+    "params": {
+      "selector": ".product-card"
+    }
   },
   {
-    "type": "loop",
-    "description": "Iterate over each product",
-    "loopOn": "products",
-    "actions": [
-      {
-        "type": "extract",
-        "description": "Extract product name",
-        "selector": ".product-name",
-        "element": "$loopItem",
-        "outputKey": "name"
-      },
-      {
-        "type": "extract",
-        "description": "Extract price",
-        "selector": ".product-price",
-        "element": "$loopItem",
-        "outputKey": "price"
-      },
-      {
-        "type": "extract",
-        "description": "Extract link",
-        "selector": "a",
-        "element": "$loopItem",
-        "property": "href",
-        "outputKey": "link"
-      }
-    ]
+    // Iterate over each product
+    "name": "productLoop",
+    "action": "loop",
+    "params": {
+      "elementKey": "products",
+      "actions": [
+        {
+          // Extract product name
+          "name": "name",
+          "action": "extract",
+          "params": {
+            "selector": ".product-name",
+            "element": "$loopItem"
+          }
+        },
+        {
+          // Extract price
+          "name": "price",
+          "action": "extract",
+          "params": {
+            "selector": ".product-price",
+            "element": "$loopItem"
+          }
+        },
+        {
+          // Extract link
+          "name": "link",
+          "action": "extract",
+          "params": {
+            "selector": "a",
+            "element": "$loopItem",
+            "property": "href"
+          }
+        }
+      ]
+    }
   }
 ]
 ```
@@ -71,38 +82,49 @@ Think of a product list: with `getAll` you grab all the product cards, and in th
 ```jsonc
 [
   {
-    "type": "getAll",
-    "description": "Get all rows from the orders table",
-    "selector": "table.orders tbody tr",
-    "outputKey": "rows"
+    // Get all rows from the orders table
+    "name": "rows",
+    "action": "getAll",
+    "params": {
+      "selector": "table.orders tbody tr"
+    }
   },
   {
-    "type": "loop",
-    "description": "Process each order",
-    "loopOn": "rows",
-    "actions": [
-      {
-        "type": "extract",
-        "description": "Order number",
-        "selector": "td:nth-child(1)",
-        "element": "$loopItem",
-        "outputKey": "orderNumber"
-      },
-      {
-        "type": "extract",
-        "description": "Order date",
-        "selector": "td:nth-child(2)",
-        "element": "$loopItem",
-        "outputKey": "orderDate"
-      },
-      {
-        "type": "extract",
-        "description": "Amount",
-        "selector": "td:nth-child(3)",
-        "element": "$loopItem",
-        "outputKey": "amount"
-      }
-    ]
+    // Process each order
+    "name": "rowLoop",
+    "action": "loop",
+    "params": {
+      "elementKey": "rows",
+      "actions": [
+        {
+          // Order number
+          "name": "orderNumber",
+          "action": "extract",
+          "params": {
+            "selector": "td:nth-child(1)",
+            "element": "$loopItem"
+          }
+        },
+        {
+          // Order date
+          "name": "orderDate",
+          "action": "extract",
+          "params": {
+            "selector": "td:nth-child(2)",
+            "element": "$loopItem"
+          }
+        },
+        {
+          // Amount
+          "name": "amount",
+          "action": "extract",
+          "params": {
+            "selector": "td:nth-child(3)",
+            "element": "$loopItem"
+          }
+        }
+      ]
+    }
   }
 ]
 ```

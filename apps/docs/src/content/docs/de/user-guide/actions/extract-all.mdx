@@ -16,7 +16,7 @@ Genau wie bei `extract` wird standardmäßig `textContent` verwendet, aber du ka
 | Parameter | Typ | Pflicht | Beschreibung |
 |-----------|-----|---------|--------------|
 | `selector` | `string` | Ja | CSS-Selektor — alle passenden Elemente werden extrahiert |
-| `element` | `string` | Nein | Key aus `previousData`, um einen ElementHandle als Kontext zu verwenden |
+| `element` | `string` | Nein | Element, in dem statt auf der ganzen Seite gesucht wird: ein Key aus `previousData`, `$loopItem` für das aktuelle Loop-Element oder ein Pfad wie `currentData.myLoop.value` |
 | `property` | `string` | Nein | Die zu extrahierende Eigenschaft (Standard: `"textContent"`) |
 
 <Aside type="note">
@@ -29,10 +29,12 @@ Genau wie bei `extract` wird standardmäßig `textContent` verwendet, aber du ka
 
 ```jsonc
 {
-  "type": "extractAll",
-  "description": "Alle Produktnamen auf der Seite sammeln",
-  "selector": ".product-list .product-name",
-  "outputKey": "productNames"
+  // Alle Produktnamen auf der Seite sammeln
+  "name": "productNames",
+  "action": "extractAll",
+  "params": {
+    "selector": ".product-list .product-name"
+  }
 }
 ```
 
@@ -45,11 +47,13 @@ Ergebnis:
 
 ```jsonc
 {
-  "type": "extractAll",
-  "description": "Alle Produktlinks sammeln",
-  "selector": ".product-list a.product-link",
-  "property": "href",
-  "outputKey": "productLinks"
+  // Alle Produktlinks sammeln
+  "name": "productLinks",
+  "action": "extractAll",
+  "params": {
+    "selector": ".product-list a.product-link",
+    "property": "href"
+  }
 }
 ```
 
@@ -66,11 +70,13 @@ Ergebnis:
 
 ```jsonc
 {
-  "type": "extractAll",
-  "description": "Alle Produkt-IDs sammeln",
-  "selector": ".product-card",
-  "property": "data-product-id",
-  "outputKey": "productIds"
+  // Alle Produkt-IDs sammeln
+  "name": "productIds",
+  "action": "extractAll",
+  "params": {
+    "selector": ".product-card",
+    "property": "data-product-id"
+  }
 }
 ```
 
@@ -79,17 +85,21 @@ Ergebnis:
 ```jsonc
 [
   {
-    "type": "get",
-    "description": "Warenkorb-Container holen",
-    "selector": "#shopping-cart",
-    "outputKey": "cart"
+    // Warenkorb-Container holen
+    "name": "cart",
+    "action": "get",
+    "params": {
+      "selector": "#shopping-cart"
+    }
   },
   {
-    "type": "extractAll",
-    "description": "Alle Artikelnamen im Warenkorb",
-    "selector": ".cart-item .item-name",
-    "element": "cart",
-    "outputKey": "cartItems"
+    // Alle Artikelnamen im Warenkorb
+    "name": "cartItems",
+    "action": "extractAll",
+    "params": {
+      "selector": ".cart-item .item-name",
+      "element": "cart"
+    }
   }
 ]
 ```

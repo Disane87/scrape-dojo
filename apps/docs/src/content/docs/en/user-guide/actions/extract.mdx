@@ -16,7 +16,7 @@ By default, it extracts `textContent`, but you can query any DOM property or HTM
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `selector` | `string` | Yes | CSS selector of the element to extract from |
-| `element` | `string` | No | Key from `previousData` to use an ElementHandle as context (instead of the whole page) |
+| `element` | `string` | No | Element to search in instead of the whole page: a key from `previousData`, `$loopItem` for the current loop element, or a path such as `currentData.myLoop.value` |
 | `property` | `string` | No | The property to extract (default: `"textContent"`) |
 
 ### 📋 Common property values
@@ -37,9 +37,12 @@ By default, it extracts `textContent`, but you can query any DOM property or HTM
 
 ```jsonc
 {
-  "type": "extract",
-  "description": "Read the product title",
-  "selector": "h1.product-title"
+  // Read the product title
+  "name": "title",
+  "action": "extract",
+  "params": {
+    "selector": "h1.product-title"
+  }
 }
 ```
 
@@ -47,10 +50,13 @@ By default, it extracts `textContent`, but you can query any DOM property or HTM
 
 ```jsonc
 {
-  "type": "extract",
-  "description": "Get the detail page link",
-  "selector": "a.product-link",
-  "property": "href"
+  // Get the detail page link
+  "name": "link",
+  "action": "extract",
+  "params": {
+    "selector": "a.product-link",
+    "property": "href"
+  }
 }
 ```
 
@@ -58,10 +64,13 @@ By default, it extracts `textContent`, but you can query any DOM property or HTM
 
 ```jsonc
 {
-  "type": "extract",
-  "description": "Get the product image URL",
-  "selector": "img.product-image",
-  "property": "src"
+  // Get the product image URL
+  "name": "image",
+  "action": "extract",
+  "params": {
+    "selector": "img.product-image",
+    "property": "src"
+  }
 }
 ```
 
@@ -69,10 +78,13 @@ By default, it extracts `textContent`, but you can query any DOM property or HTM
 
 ```jsonc
 {
-  "type": "extract",
-  "description": "Read the product ID from a data attribute",
-  "selector": ".product-card",
-  "property": "data-product-id"
+  // Read the product ID from a data attribute
+  "name": "productId",
+  "action": "extract",
+  "params": {
+    "selector": ".product-card",
+    "property": "data-product-id"
+  }
 }
 ```
 
@@ -81,17 +93,22 @@ By default, it extracts `textContent`, but you can query any DOM property or HTM
 ```jsonc
 [
   {
-    "type": "get",
-    "description": "Get the product card",
-    "selector": ".product-card",
-    "outputKey": "card"
+    // Get the product card
+    "name": "card",
+    "action": "get",
+    "params": {
+      "selector": ".product-card"
+    }
   },
   {
-    "type": "extract",
-    "description": "Read the price from the card",
-    "selector": ".price",
-    "element": "card",
-    "property": "textContent"
+    // Read the price from the card
+    "name": "price",
+    "action": "extract",
+    "params": {
+      "selector": ".price",
+      "element": "card",
+      "property": "textContent"
+    }
   }
 ]
 ```

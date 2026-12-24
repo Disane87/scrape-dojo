@@ -344,15 +344,34 @@ A typical scenario: Scrape a website with a product list and display the results
       "params": { "url": "https://shop.example.com/products" }
     },
     {
-      "name": "productData",
-      "action": "extractAll",
+      "name": "cards",
+      "action": "getAll",
+      "params": { "selector": ".product-card" }
+    },
+    {
+      "name": "cardLoop",
+      "action": "loop",
       "params": {
-        "selector": ".product-card",
-        "fields": {
-          "name": ".product-title",
-          "price": ".product-price",
-          "rating": ".product-rating"
-        }
+        "elementKey": "cards",
+        "actions": [
+          {
+            "name": "title",
+            "action": "extract",
+            "params": { "selector": ".product-title", "element": "$loopItem" }
+          },
+          {
+            "name": "price",
+            "action": "extract",
+            "params": { "selector": ".product-price", "element": "$loopItem" }
+          },
+          {
+            "name": "productData",
+            "action": "transform",
+            "params": {
+              "expression": "$append(productData, [{ 'name': title, 'price': price }])"
+            }
+          }
+        ]
       }
     },
     {
@@ -422,20 +441,25 @@ In a `loop` action, you can use artifacts to visualize progress. Note that artif
   "name": "pages",
   "action": "loop",
   "params": {
-    "selector": ".pagination a",
+    "elementKey": "pageUrls",
     "actions": [
+      {
+        "name": "openPage",
+        "action": "navigate",
+        "params": { "url": "{{currentData.pages.value}}" }
+      },
       {
         "name": "pageData",
         "action": "extractAll",
-        "params": { "selector": ".item", "fields": { "title": "h2", "link": "a@href" } }
+        "params": { "selector": ".item h2" }
       },
       {
         "name": "showPageData",
         "action": "artifacts",
         "params": {
           "data": "{{previousData.pageData}}",
-          "type": "table",
-          "title": "Page {{loopIndex}}"
+          "type": "json",
+          "title": "Page {{add currentData.pages.index 1}}"
         }
       }
     ]

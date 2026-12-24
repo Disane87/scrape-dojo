@@ -32,6 +32,10 @@ Where `<loopName>` is the `name` of your loop action.
 In Handlebars templates you access it like this: `{{currentData.myLoop.value}}` or `{{currentData.myLoop.index}}`.
 </Aside>
 
+If you loop over elements from `getAll`, set `"element": "$loopItem"` on the actions inside. They then only search within the current element instead of the whole page.
+
+The results of the inner actions are in `previousData` under their `name`. If an action finds nothing for an element, its entry is empty in that iteration — the value of the previous element does not carry over.
+
 ## 💡 Examples
 
 **Iterating over ElementHandles (getAll → loop → extract):**
@@ -56,8 +60,7 @@ In Handlebars templates you access it like this: `{{currentData.myLoop.value}}` 
         "action": "extract",
         "params": {
           "selector": ".product-title",
-          "extractData": "innerText",
-          "elementHandle": "{{currentData.productLoop.value}}"
+          "element": "$loopItem"
         }
       },
       {
@@ -65,8 +68,7 @@ In Handlebars templates you access it like this: `{{currentData.myLoop.value}}` 
         "action": "extract",
         "params": {
           "selector": ".product-price",
-          "extractData": "innerText",
-          "elementHandle": "{{currentData.productLoop.value}}"
+          "element": "$loopItem"
         }
       }
     ]
@@ -91,7 +93,7 @@ In Handlebars templates you access it like this: `{{currentData.myLoop.value}}` 
       {
         "name": "screenshot",
         "action": "screenshot",
-        "params": { "filename": "page-{{currentData.pageLoop.index}}.png" }
+        "params": {}
       }
     ]
   }
@@ -132,6 +134,31 @@ In Handlebars templates you access it like this: `{{currentData.myLoop.value}}` 
             }
           ]
         }
+      }
+    ]
+  }
+}
+```
+
+**Collecting results in a list:**
+
+```jsonc
+{
+  "name": "productLoop",
+  "action": "loop",
+  "params": {
+    "elementKey": "allProducts",
+    "actions": [
+      {
+        "name": "title",
+        "action": "extract",
+        "params": { "selector": ".product-title", "element": "$loopItem" }
+      },
+      {
+        // Adds one row per iteration -> previousData.rows
+        "name": "rows",
+        "action": "transform",
+        "params": { "expression": "$append(rows, [{ 'title': title }])" }
       }
     ]
   }

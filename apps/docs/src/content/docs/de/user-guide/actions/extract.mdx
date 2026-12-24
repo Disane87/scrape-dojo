@@ -16,7 +16,7 @@ Standardmäßig wird der `textContent` extrahiert, aber du kannst über den `pro
 | Parameter | Typ | Pflicht | Beschreibung |
 |-----------|-----|---------|--------------|
 | `selector` | `string` | Ja | CSS-Selektor des Elements, aus dem extrahiert werden soll |
-| `element` | `string` | Nein | Key aus `previousData`, um einen ElementHandle als Kontext zu verwenden (statt der ganzen Seite) |
+| `element` | `string` | Nein | Element, in dem statt auf der ganzen Seite gesucht wird: ein Key aus `previousData`, `$loopItem` für das aktuelle Loop-Element oder ein Pfad wie `currentData.myLoop.value` |
 | `property` | `string` | Nein | Die zu extrahierende Eigenschaft (Standard: `"textContent"`) |
 
 ### 📋 Gängige property-Werte
@@ -37,9 +37,12 @@ Standardmäßig wird der `textContent` extrahiert, aber du kannst über den `pro
 
 ```jsonc
 {
-  "type": "extract",
-  "description": "Produkttitel auslesen",
-  "selector": "h1.product-title"
+  // Produkttitel auslesen
+  "name": "title",
+  "action": "extract",
+  "params": {
+    "selector": "h1.product-title"
+  }
 }
 ```
 
@@ -47,10 +50,13 @@ Standardmäßig wird der `textContent` extrahiert, aber du kannst über den `pro
 
 ```jsonc
 {
-  "type": "extract",
-  "description": "Link zur Detailseite holen",
-  "selector": "a.product-link",
-  "property": "href"
+  // Link zur Detailseite holen
+  "name": "link",
+  "action": "extract",
+  "params": {
+    "selector": "a.product-link",
+    "property": "href"
+  }
 }
 ```
 
@@ -58,10 +64,13 @@ Standardmäßig wird der `textContent` extrahiert, aber du kannst über den `pro
 
 ```jsonc
 {
-  "type": "extract",
-  "description": "Produktbild-URL holen",
-  "selector": "img.product-image",
-  "property": "src"
+  // Produktbild-URL holen
+  "name": "image",
+  "action": "extract",
+  "params": {
+    "selector": "img.product-image",
+    "property": "src"
+  }
 }
 ```
 
@@ -69,10 +78,13 @@ Standardmäßig wird der `textContent` extrahiert, aber du kannst über den `pro
 
 ```jsonc
 {
-  "type": "extract",
-  "description": "Produkt-ID aus data-Attribut lesen",
-  "selector": ".product-card",
-  "property": "data-product-id"
+  // Produkt-ID aus data-Attribut lesen
+  "name": "productId",
+  "action": "extract",
+  "params": {
+    "selector": ".product-card",
+    "property": "data-product-id"
+  }
 }
 ```
 
@@ -81,17 +93,22 @@ Standardmäßig wird der `textContent` extrahiert, aber du kannst über den `pro
 ```jsonc
 [
   {
-    "type": "get",
-    "description": "Produktkarte holen",
-    "selector": ".product-card",
-    "outputKey": "card"
+    // Produktkarte holen
+    "name": "card",
+    "action": "get",
+    "params": {
+      "selector": ".product-card"
+    }
   },
   {
-    "type": "extract",
-    "description": "Preis aus der Karte lesen",
-    "selector": ".price",
-    "element": "card",
-    "property": "textContent"
+    // Preis aus der Karte lesen
+    "name": "price",
+    "action": "extract",
+    "params": {
+      "selector": ".price",
+      "element": "card",
+      "property": "textContent"
+    }
   }
 ]
 ```

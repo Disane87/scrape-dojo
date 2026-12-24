@@ -35,15 +35,14 @@ Die `condition` wird als JSONata-Ausdruck ausgewertet — nicht als Handlebars-T
         "action": "extract",
         "params": {
           "selector": ".price",
-          "extractData": "innerText",
-          "transformData": "$number($replace($, ',', '.'))"
+          "element": "$loopItem"
         }
       },
       {
         "name": "stopIfExpensive",
         "action": "break",
         "params": {
-          "condition": "previousData.getPrice > 100"
+          "condition": "$number(previousData.getPrice) > 100"
         }
       }
     ]
@@ -67,12 +66,8 @@ Die `condition` wird als JSONata-Ausdruck ausgewertet — nicht als Handlebars-T
       },
       {
         "name": "results",
-        "action": "extract",
-        "params": {
-          "selector": ".result-item",
-          "extractData": "innerText",
-          "multiple": true
-        }
+        "action": "extractAll",
+        "params": { "selector": ".result-item" }
       },
       {
         "name": "stopIfEmpty",

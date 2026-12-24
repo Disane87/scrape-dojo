@@ -120,6 +120,10 @@ SCRAPE_DOJO_PROXY_URL=socks5://proxy.example.com:1080
 | `SCRAPE_DOJO_AUTH_OIDC_REDIRECT_URI`  | `http://localhost:3000/auth/oidc/callback` | Callback URL after login                                |
 | `SCRAPE_DOJO_AUTH_OIDC_SCOPES`        | `openid profile email`                     | Requested OAuth scopes (space-separated)                |
 | `SCRAPE_DOJO_AUTH_OIDC_PROVIDER_NAME` | `OIDC Provider`                            | Display name of the provider in the UI                  |
+| `SCRAPE_DOJO_ALLOW_LOCAL_LOGIN`       | `true`                                     | `false` hides the password login, only SSO remains      |
+| `SCRAPE_DOJO_ALLOW_REGISTRATION`      | `true`                                     | `false` disables self-registration with a password      |
+
+`SCRAPE_DOJO_ALLOW_LOCAL_LOGIN=false` only takes effect when OIDC is configured, so you cannot lock yourself out. It also disables registration. See [SSO only](/en/developer/authentication/#sso-only).
 
 ## Docker Container (PUID / PGID / UMASK)
 
