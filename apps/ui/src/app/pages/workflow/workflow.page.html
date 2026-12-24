@@ -52,7 +52,7 @@
         >
           <span class="hidden sm:inline"
             >{{ schedule()?.scheduleEnabled && schedule()?.nextScheduledRun ?
-            (schedule()!.nextScheduledRun! | localeDate) :
+            (schedule()!.nextScheduledRun! | localeDate: 'short' : true) :
             t('workflows.schedule_off') }}</span
           >
         </app-button>

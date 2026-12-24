@@ -88,7 +88,7 @@
             } @else if (row.nextRun) {
             <span class="inline-flex items-center gap-1.5">
               <iconify-icon icon="lucide:clock"></iconify-icon>
-              {{ row.nextRun | localeDate }}
+              {{ row.nextRun | localeDate: 'short' : true }}
             </span>
             } @else if (row.nextRun === null) { {{ t('workflows.schedule_off')
             }} }
