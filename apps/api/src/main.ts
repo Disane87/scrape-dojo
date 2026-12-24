@@ -8,6 +8,12 @@ import * as path from 'path';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 
+// Das Stealth-Plugin richtet jede neue Seite ein, ohne Fehler abzufangen. Schließt
+// der Popup-Blocker sie vorher, würde das sonst die ganze API beenden.
+process.on('unhandledRejection', (reason: Error) => {
+  if (reason?.name !== 'TargetCloseError') throw reason;
+});
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true,
