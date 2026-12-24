@@ -46,7 +46,7 @@ export const authInterceptor: HttpInterceptorFn = (
 
   const shouldSkip = skipAuthUrls.some((url) => req.url.includes(url));
 
-  if (shouldSkip) {
+  if (shouldSkip || authService.authDisabled()) {
     return next(req);
   }
 

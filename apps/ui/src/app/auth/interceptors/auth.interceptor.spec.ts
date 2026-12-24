@@ -6,6 +6,7 @@ const mockAuthService: any = {
   getRefreshToken: vi.fn(),
   refreshToken: vi.fn(),
   logout: vi.fn(),
+  authDisabled: vi.fn(() => false),
 };
 
 vi.mock('@angular/core', () => ({
@@ -58,6 +59,14 @@ describe('authInterceptor', () => {
       }),
     } as any;
   }
+
+  it('should let requests through without a token when login is disabled', () => {
+    const req = createRequest('/api/scrapes');
+    mockAuthService.authDisabled.mockReturnValueOnce(true);
+    mockNext.mockReturnValue(of({ type: 0 }));
+    authInterceptor(req, mockNext);
+    expect(mockNext).toHaveBeenCalledWith(req);
+  });
 
   describe('skip auth URLs', () => {
     it('should skip auth for login endpoint', () => {

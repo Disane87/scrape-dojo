@@ -44,18 +44,21 @@ export class AuthService {
   readonly oidcConfig = this._oidcConfig.asReadonly();
   readonly isInitialized = this._isInitialized.asReadonly();
 
-  /**
-   * Becomes true once we successfully validated the stored session against the API.
-   * Used as a health signal for the stored session (e.g. after server restart / secret rotation).
-   */
-  readonly isSessionValidated = this._sessionValidated.asReadonly();
-
   readonly isAuthenticated = computed(
     () => !!this._user() && !!this.getAccessToken(),
   );
   /** Mit SCRAPE_DOJO_AUTH_ENABLED=false gibt es weder Login noch Token */
   readonly authDisabled = computed(
     () => this._oidcConfig()?.authEnabled === false,
+  );
+
+  /**
+   * Becomes true once we successfully validated the stored session against the API.
+   * Used as a health signal for the stored session (e.g. after server restart / secret rotation).
+   * Without login there is no session to validate, so the app may load right away.
+   */
+  readonly isSessionValidated = computed(
+    () => this._sessionValidated() || this.authDisabled(),
   );
   readonly isAdmin = computed(() => this._user()?.role === 'admin');
   readonly displayName = computed(() => {
@@ -125,7 +128,6 @@ export class AuthService {
       })
       .then((config) => {
         this._oidcConfig.set(config);
-        if (!config.authEnabled) this._sessionValidated.set(true);
         return config;
       });
     return this.configRequest;
