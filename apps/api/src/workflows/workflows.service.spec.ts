@@ -61,6 +61,19 @@ describe('WorkflowsService', () => {
     fs.rmSync(folder, { recursive: true });
   });
 
+  it('keeps backups of a hand-written id inside the backup folder', async () => {
+    fs.writeFileSync(
+      path.join(sites, 'odd.jsonc'),
+      JSON.stringify({ scrapes: [workflow('..')] }),
+    );
+
+    await service.remove('..');
+
+    const data = path.join(folder, 'data');
+    expect(fs.readdirSync(data)).toEqual(['workflow-backups']);
+    expect(fs.readdirSync(path.join(data, 'workflow-backups'))).toEqual(['_']);
+  });
+
   it('creates, reads, changes and deletes a workflow', async () => {
     const created = await service.create(workflow('shop') as any);
     expect(created.file).toBe('shop.jsonc');

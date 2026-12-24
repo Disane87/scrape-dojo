@@ -70,6 +70,17 @@ describe('StoreDataAction', () => {
       });
     });
 
+    it.each(['__proto__.polluted', 'a.__proto__.polluted', '__proto__'])(
+      'rejects the key "%s" and leaves other objects alone',
+      async (key) => {
+        action.params = { key, value: 'x' } as any;
+        (action as any).storedData = {};
+
+        await expect(action.run()).rejects.toThrow('not allowed');
+        expect(({} as any).polluted).toBeUndefined();
+      },
+    );
+
     it('replaces a non-object value that blocks the path', async () => {
       // "amazon" was stored as a plain string earlier — without this the
       // nested write would throw or silently do nothing.

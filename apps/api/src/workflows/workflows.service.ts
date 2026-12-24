@@ -395,7 +395,8 @@ export class WorkflowsService {
   private backup({ definition, text }: WorkflowFile): void {
     const folder = path.join(
       this.backupPath,
-      definition.id.replace(/[^\w.-]/g, '_'),
+      // Auch führende Punkte: ".." läge außerhalb des Backup-Ordners
+      definition.id.replace(/^\.+|[^\w.-]/g, '_'),
     );
     this.guardWrite(() => {
       fs.mkdirSync(folder, { recursive: true });
