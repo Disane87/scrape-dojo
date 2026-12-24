@@ -42,10 +42,8 @@ export class HttpCacheInterceptor implements NestInterceptor {
         // ETag generieren basierend auf dem Response-Body
         const etag = this.generateETag(data);
 
-        // Cache-Control basierend auf dem Endpoint setzen
-        const cacheControl = this.getCacheControl(request.path);
-
-        response.setHeader('Cache-Control', cacheControl);
+        // Immer per ETag nachfragen: mit max-age zeigt die UI nach jeder Änderung alte Daten
+        response.setHeader('Cache-Control', 'private, no-cache');
         response.setHeader('ETag', etag);
 
         // Support 304 responses
@@ -63,36 +61,8 @@ export class HttpCacheInterceptor implements NestInterceptor {
    * Generiert einen ETag-Hash aus den Daten
    */
   private generateETag(data: unknown): string {
-    const content = JSON.stringify(data);
+    const content = JSON.stringify(data) ?? '';
     const hash = createHash('md5').update(content).digest('hex');
     return `"${hash}"`;
-  }
-
-  /**
-   * Bestimmt Cache-Control basierend auf dem Endpoint
-   */
-  private getCacheControl(path: string): string {
-    // Scrape-Definitionen können länger gecached werden (ändern sich selten)
-    if (path.match(/\/api\/scrapes\/[^/]+$/)) {
-      return 'private, max-age=60, stale-while-revalidate=300';
-    }
-
-    // Scrapes-Liste
-    if (path === '/api/scrapes') {
-      return 'private, max-age=30, stale-while-revalidate=120';
-    }
-
-    // Runs können sich häufiger ändern
-    if (path.includes('/api/runs')) {
-      return 'private, max-age=5, stale-while-revalidate=30';
-    }
-
-    // Logs nicht cachen (dynamisch)
-    if (path.includes('/api/logs')) {
-      return 'no-cache, no-store, must-revalidate';
-    }
-
-    // Default: Kurzes Caching
-    return 'private, max-age=10, stale-while-revalidate=60';
   }
 }
