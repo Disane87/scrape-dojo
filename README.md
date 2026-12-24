@@ -79,6 +79,7 @@ services:
       - SCRAPE_DOJO_AUTH_MFA_CHALLENGE_SECRET=your_random_mfa_challenge_secret_here
       - DB_TYPE=sqlite
       # - SCRAPE_DOJO_PROXY_URL=http://proxy:8080  # Optional: route scrapes through a proxy
+      # - SCRAPE_DOJO_DOWNLOAD_DIRS=/mnt/invoices  # Optional: more folders the UI may offer files from (besides ./downloads)
     volumes:
       - ./data:/home/pptruser/app/data
       - ./downloads:/home/pptruser/app/downloads
