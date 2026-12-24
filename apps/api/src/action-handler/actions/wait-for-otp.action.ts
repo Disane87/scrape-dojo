@@ -42,7 +42,6 @@ export class WaitForOtpAction extends BaseAction<WaitForOtpActionParams> {
     const {
       selector,
       detectSelector,
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       timeout = 120000,
       pressEnter = true,
       message = 'Bitte gib den OTP-Code ein:',
@@ -162,6 +161,7 @@ export class WaitForOtpAction extends BaseAction<WaitForOtpActionParams> {
         this.data.runId,
         this.page,
         alternatives,
+        timeout,
       );
     } else {
       // Fallback: Terminal-Eingabe
@@ -181,12 +181,7 @@ export class WaitForOtpAction extends BaseAction<WaitForOtpActionParams> {
 
     // Optional: Enter drücken
     if (pressEnter) {
-      await this.page.keyboard.press('Enter');
-      try {
-        await this.page.waitForNavigation({ timeout: 30000 });
-      } catch {
-        this.logger.debug('Navigation nach OTP-Eingabe nicht abgewartet');
-      }
+      await this.submitWithEnter(this.page.keyboard);
     }
 
     this.logger.log('✅ OTP-Code erfolgreich eingegeben');

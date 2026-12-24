@@ -1,7 +1,5 @@
 import { BaseAction } from './bases/base.action';
 import { Action } from '../_decorators/action.decorator';
-import { getValueFromPath } from './_helpers/get-value-from-path.helper';
-import { ElementHandle } from 'puppeteer';
 
 export type ExtractAllParams = {
   selector: string; // Der CSS-Selektor, um die Elemente zu holen
@@ -19,11 +17,7 @@ export type ExtractAllParams = {
 export class ExtractAllAction extends BaseAction<ExtractAllParams> {
   // Verwende den params-Typ aus BaseAction ohne ihn erneut zu definieren
   async run(): Promise<string[] | null> {
-    const pageOrElement =
-      getValueFromPath<ElementHandle<Element>>(
-        this.data,
-        this.params.element,
-      ) || this.page;
+    const pageOrElement = this.resolveElement(this.params.element) || this.page;
     let prop = this.params.property;
 
     if (!prop) {
@@ -33,13 +27,6 @@ export class ExtractAllAction extends BaseAction<ExtractAllParams> {
     this.logger.debug(
       `🔍 Extracting all ${prop} from: ${this.params.selector}`,
     );
-
-    const content = await this.page.evaluate(
-      (el: HTMLElement) => el.innerHTML,
-      pageOrElement,
-    );
-
-    this.logger.debug(`Content: ${content}`);
 
     try {
       // Hole alle Elemente für den gegebenen Selektor

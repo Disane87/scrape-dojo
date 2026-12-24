@@ -173,6 +173,7 @@ describe('WaitForOtpAction', () => {
         expect.arrayContaining([
           expect.objectContaining({ id: 'whatsapp', label: 'WhatsApp' }),
         ]),
+        expect.any(Number),
       );
     });
 
@@ -295,6 +296,7 @@ describe('WaitForOtpAction', () => {
         'r1',
         expect.anything(),
         [], // No alternatives since the selector threw
+        expect.any(Number),
       );
     });
 
@@ -323,6 +325,7 @@ describe('WaitForOtpAction', () => {
         'r1',
         expect.anything(),
         [],
+        expect.any(Number),
       );
     });
 
@@ -350,6 +353,7 @@ describe('WaitForOtpAction', () => {
         'r1',
         expect.anything(),
         [],
+        expect.any(Number),
       );
     });
 
@@ -377,6 +381,7 @@ describe('WaitForOtpAction', () => {
         'r1',
         expect.anything(),
         [],
+        expect.any(Number),
       );
     });
 

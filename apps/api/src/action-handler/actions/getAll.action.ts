@@ -1,7 +1,6 @@
 import { ElementHandle } from 'puppeteer';
 import { BaseAction } from './bases/base.action';
 import { Action } from '../_decorators/action.decorator';
-import { getValueFromPath } from './_helpers/get-value-from-path.helper';
 
 export type GetAllElementsActionParams = {
   selector: string;
@@ -17,11 +16,7 @@ export type GetAllElementsActionParams = {
 })
 export class GetAllElementsAction extends BaseAction<GetAllElementsActionParams> {
   async run(): Promise<ElementHandle<Element>[]> {
-    const pageOrElement =
-      getValueFromPath<ElementHandle<Element>>(
-        this.data,
-        this.params.element,
-      ) || this.page;
+    const pageOrElement = this.resolveElement(this.params.element) || this.page;
 
     try {
       await pageOrElement.waitForSelector(this.params.selector);

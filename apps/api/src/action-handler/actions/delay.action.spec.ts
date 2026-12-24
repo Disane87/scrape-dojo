@@ -45,6 +45,6 @@ describe('Delay Action', () => {
 
   it('should throw for invalid time', async () => {
     const action = createDelayAction({ time: NaN });
-    await expect(action.run()).rejects.toThrow('Invalid time value');
+    await expect(action.run()).rejects.toThrow('"time" must be a number');
   });
 });

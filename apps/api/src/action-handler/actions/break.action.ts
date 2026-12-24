@@ -40,7 +40,7 @@ export class BreakAction extends BaseAction<{ condition: string }> {
     try {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const jsonata = require('jsonata');
-      const expression = jsonata(condition);
+      const expression = jsonata(String(condition));
       const expressionResult = (await expression.evaluate(data)) as boolean;
 
       this.logger.log(`Should break ${expressionResult}`);

@@ -63,10 +63,7 @@ describe('ExtractAllAction', () => {
       (action as any).page.evaluate.mockResolvedValue('');
       const mockEl = { dummy: true };
       (action as any).page.$$.mockResolvedValue([mockEl]);
-      // The second evaluate call returns the attribute value
-      (action as any).page.evaluate
-        .mockResolvedValueOnce('')
-        .mockResolvedValueOnce('attr-value');
+      (action as any).page.evaluate.mockResolvedValueOnce('attr-value');
 
       const result = await action.run();
 

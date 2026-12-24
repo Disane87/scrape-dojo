@@ -120,6 +120,7 @@ export class ScrapeService implements OnModuleInit, OnModuleDestroy {
           previousData,
           storedData,
           variables,
+          trigger,
         );
 
         if (result.aborted) {

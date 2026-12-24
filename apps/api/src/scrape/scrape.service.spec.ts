@@ -217,6 +217,7 @@ describe('ScrapeService', () => {
         expect.any(Map),
         expect.anything(),
         undefined,
+        'manual',
       );
     });
 
@@ -233,6 +234,7 @@ describe('ScrapeService', () => {
         expect.any(Map),
         expect.anything(),
         { myVar: 'myVal' },
+        'manual',
       );
     });
 

@@ -4,10 +4,12 @@ import { defineConfig } from 'vitest/config';
 import { resolve } from 'path';
 
 export default defineConfig({
+  cacheDir: resolve(__dirname, '../node_modules/.vite/e2e'),
   test: {
     include: ['**/*.e2e-spec.ts'],
     globals: true,
-    root: './',
+    root: __dirname,
+    testTimeout: 40_000,
   },
   plugins: [
     swc.vite({
@@ -16,9 +18,9 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      src: resolve(__dirname, '../../apps/api/src'),
+      src: resolve(__dirname, '../apps/api/src'),
       test: resolve(__dirname, './'),
-      '@scrape-dojo/shared': resolve(__dirname, '../../libs/shared/src/index.ts'),
+      '@scrape-dojo/shared': resolve(__dirname, '../libs/shared/src/index.ts'),
     },
   },
 });

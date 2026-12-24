@@ -1,7 +1,6 @@
 import { ElementHandle } from 'puppeteer';
 import { BaseAction } from './bases/base.action';
 import { Action } from '../_decorators/action.decorator';
-import { getValueFromPath } from './_helpers/get-value-from-path.helper';
 
 export type ClickActionParams = {
   selector: string;
@@ -29,10 +28,10 @@ export class ClickAction extends BaseAction<ClickActionParams> {
     try {
       // Prüfe, ob ein elementHandle basierend auf this.params.element existiert
       if (this.params.element) {
-        elementHandle = getValueFromPath<ElementHandle<Element>>(
-          this.data,
-          this.params.element,
-        );
+        elementHandle = this.resolveElement(this.params.element);
+        if (!elementHandle && !this.params.selector) {
+          throw new Error(`Element not found: ${this.params.element}`);
+        }
       }
 
       // Falls ein elementHandle vorhanden ist, nutze es

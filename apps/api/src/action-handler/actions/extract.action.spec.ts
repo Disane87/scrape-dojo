@@ -140,18 +140,16 @@ describe('ExtractAction', () => {
       expect(result).toBe('child text');
     });
 
-    it('should use fallback when property jsonValue is falsy', async () => {
+    it('should return null when the property does not exist', async () => {
       const mockProperty = { jsonValue: vi.fn().mockResolvedValue(null) };
       const mockElement = {
         getProperty: vi.fn().mockResolvedValue(mockProperty),
       };
       mockPage.$.mockResolvedValue(mockElement);
-      mockPage.evaluate.mockResolvedValue('fallback value');
 
       const result = await action.run();
 
-      expect(mockPage.evaluate).toHaveBeenCalled();
-      expect(result).toBe('fallback value');
+      expect(result).toBeNull();
     });
 
     it('should truncate long text in log preview', async () => {

@@ -6,6 +6,8 @@ export type TypeActionParams = {
   selector: string;
   text: string;
   pressEnter: boolean;
+  /** Max. Wartezeit in ms auf die Navigation nach Enter (Standard: 30000) */
+  timeout?: number;
   /** Optional: Bedingung die erfüllt sein muss damit getippt wird (Handlebars-Template, z.B. "{{isDefined previousData.emailField}}") */
   condition?: string | boolean;
 };
@@ -80,8 +82,9 @@ export class TypeAction extends BaseAction<TypeActionParams> {
       this.logger.debug(`✓ Condition met: ${this.params.condition}`);
     }
 
+    const text = String(this.params.text ?? '');
     this.logger.log(`⌨️ Typing into: ${this.params.selector}`);
-    this.logger.debug(`📝 Text: "${this.params.text}"`);
+    this.logger.debug(`📝 Text: "${text}"`);
 
     const target = await this.findFirstUsableElement(this.params.selector);
     await target.focus();
@@ -89,11 +92,11 @@ export class TypeAction extends BaseAction<TypeActionParams> {
     await target.click({ clickCount: 3 });
     await this.page.keyboard.press('Backspace');
 
-    await target.type(this.params.text);
+    await target.type(text);
 
     // Verify value actually landed (some sites match hidden inputs first)
     const typedValue = await this.readElementValue(target);
-    if (!typedValue || typedValue.length === 0) {
+    if (text && !typedValue) {
       this.logger.debug(
         `⚠️ Value not present after typing; falling back to direct value set + input events`,
       );
@@ -112,13 +115,12 @@ export class TypeAction extends BaseAction<TypeActionParams> {
 
         element.dispatchEvent(new Event('input', { bubbles: true }));
         element.dispatchEvent(new Event('change', { bubbles: true }));
-      }, this.params.text);
+      }, text);
     }
 
     if (this.params.pressEnter) {
       this.logger.debug(`↵ Pressing Enter`);
-      await this.page.keyboard.press('Enter');
-      await this.page.waitForNavigation();
+      await this.submitWithEnter(target, this.params.timeout);
     }
   }
 }

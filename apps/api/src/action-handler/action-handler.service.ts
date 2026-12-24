@@ -110,6 +110,7 @@ export class ActionHandlerService implements OnModuleInit {
     };
 
     const instance = this.actionFactory.create(actionInstance, context, this);
+    await instance.resolveAsyncParams?.();
     return await instance.run();
   }
 
