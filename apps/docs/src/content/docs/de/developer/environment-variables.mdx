@@ -70,6 +70,13 @@ SCRAPE_DOJO_PROXY_URL=socks5://proxy.example.com:1080
   Treiber-Installation oder ein eigenes Image-Build ist nicht erforderlich.
 </Aside>
 
+<Aside type="note">
+  Bei SQLite wird beim Speichern immer die ganze Datenbankdatei geschrieben. Eine einzelne Änderung wird sofort
+  gespeichert, viele Änderungen hintereinander (z.B. während eines Laufs) werden gesammelt und etwa einmal pro Sekunde
+  geschrieben. Beim normalen Beenden wird alles gespeichert. Nach einem Absturz oder Stromausfall kann die letzte Sekunde eines Laufs fehlen.
+  Für sehr große Datenmengen eignen sich PostgreSQL oder MySQL besser.
+</Aside>
+
 ## Verschlüsselung
 
 | Variable                     | Standard  | Beschreibung                                             |

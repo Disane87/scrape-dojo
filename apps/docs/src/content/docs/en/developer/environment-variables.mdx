@@ -70,6 +70,13 @@ SCRAPE_DOJO_PROXY_URL=socks5://proxy.example.com:1080
   installation or custom image build is required.
 </Aside>
 
+<Aside type="note">
+  With SQLite, the whole database file is written on every save. A single change is saved immediately,
+  many changes in a row (e.g. during a run) are collected and written about once per second. When the
+  application stops normally, everything is saved. After a crash or power failure, the last second of a run may be missing.
+  For very large amounts of data, use PostgreSQL or MySQL.
+</Aside>
+
 ## Encryption
 
 | Variable                     | Default   | Description                                                  |
