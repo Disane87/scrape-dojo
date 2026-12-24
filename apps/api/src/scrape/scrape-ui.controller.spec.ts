@@ -231,7 +231,7 @@ describe('ScrapeUIController', () => {
       ]);
       const lastRunMap = new Map();
       lastRunMap.set('scrape-1', {
-        status: 'failed',
+        status: 'error',
         startTime: new Date(1000),
         endTime: new Date(2000),
       });

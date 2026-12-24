@@ -16,6 +16,7 @@ describe('DatabaseService', () => {
 
   const mockRunRepo = {
     create: vi.fn(),
+    failRunning: vi.fn(),
     updateStatus: vi.fn(),
     findById: vi.fn(),
     findRecent: vi.fn(),
@@ -26,12 +27,14 @@ describe('DatabaseService', () => {
 
   const mockStepRepo = {
     create: vi.fn(),
+    failRunning: vi.fn(),
     updateStatus: vi.fn(),
     findByRunId: vi.fn(),
   };
 
   const mockActionRepo = {
     create: vi.fn(),
+    failRunning: vi.fn(),
     updateStatus: vi.fn(),
     findByStepId: vi.fn(),
   };
@@ -116,6 +119,13 @@ describe('DatabaseService', () => {
   describe('onModuleInit', () => {
     it('should initialize without error', async () => {
       await expect(service.onModuleInit()).resolves.toBeUndefined();
+    });
+
+    it('should end what a restart interrupted', async () => {
+      await service.onModuleInit();
+      expect(mockRunRepo.failRunning).toHaveBeenCalled();
+      expect(mockStepRepo.failRunning).toHaveBeenCalled();
+      expect(mockActionRepo.failRunning).toHaveBeenCalled();
     });
   });
 

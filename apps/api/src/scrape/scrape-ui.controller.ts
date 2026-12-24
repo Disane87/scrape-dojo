@@ -113,9 +113,9 @@ export class ScrapeUIController {
     switch (status) {
       case 'running':
         return 'running';
-      case 'completed':
-        return 'completed';
       case 'failed':
+      case 'error':
+      case 'aborted':
         return 'failed';
       default:
         return 'completed';

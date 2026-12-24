@@ -19,23 +19,7 @@ import { ScrapeLogger } from '../../_logger/scrape-logger.service';
 import { SecretRedactionService } from '../../_logger/secret-redaction.service';
 import { RunTrigger } from '../../database/entities';
 import { BreakLoopError } from '../../action-handler/errors/break-loop.error';
-
-/**
- * Ersetzt Puppeteer-Handles durch ihre Beschreibung (z.B. "li.product").
- * Handles leben nur im Browser und ergeben in DB und UI sonst `{"handle":{}}`.
- */
-export function describeHandles(value: any): any {
-  if (typeof value?.remoteObject === 'function') {
-    return `<${value.remoteObject().description ?? 'element'}>`;
-  }
-  if (Array.isArray(value)) return value.map(describeHandles);
-  if (value && Object.getPrototypeOf(value) === Object.prototype) {
-    return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [k, describeHandles(v)]),
-    );
-  }
-  return value;
-}
+import { describeHandles } from '../../action-handler/actions/_helpers/describe-handles';
 
 @Injectable()
 export class ScrapeExecutionService {

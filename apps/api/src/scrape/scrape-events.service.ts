@@ -55,7 +55,12 @@ export interface ScrapeEvent {
   /** Pfad zu verschachtelten Loops: [{name: 'pageLoop', index: 0}, {name: 'pdfLoop', index: 3}] */
   loopPath?: Array<{ name: string; index: number }>;
   /** Ergebnis der Child-Actions einer abgeschlossenen Loop-Iteration */
-  childActions?: Array<{ name: string; status: string; error?: string }>;
+  childActions?: Array<{
+    name: string;
+    status: string;
+    error?: string;
+    result?: unknown;
+  }>;
   timestamp: number;
   // Log-spezifische Felder
   logLevel?: LogLevel;

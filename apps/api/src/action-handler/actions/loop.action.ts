@@ -7,12 +7,25 @@ import { Action } from '../_decorators/action.decorator';
 import { ScrapeActionData } from '../../scrape/types/scrape-action-data.interface';
 import { PuppeteerService } from '../../puppeteer/puppeteer.service';
 import { BreakLoopError } from '../errors/break-loop.error';
+import { describeHandles } from './_helpers/describe-handles';
 
 export type LoopActionParams = {
   elementKey: string;
   actions: Array<ScrapeAction<unknown>>;
   reverse: boolean;
 };
+
+/** Eine Aktion in einem Durchlauf, wie Verlauf und Editor sie anzeigen */
+interface ChildAction {
+  name: string;
+  actionType?: string;
+  status: string;
+  error?: string;
+  result?: { result: unknown };
+  loopIterations?: unknown[];
+  loopTotal?: number;
+  loopCurrent?: number;
+}
 
 @Action('loop', {
   displayName: 'Loop',
@@ -86,12 +99,7 @@ export class LoopAction extends BaseAction<LoopActionParams> {
       index: number;
       value: unknown;
       status: string;
-      childActions: Array<{
-        name: string;
-        actionType?: string;
-        status: string;
-        error?: string;
-      }>;
+      childActions: ChildAction[];
     }> = [];
 
     // Iteriere durch die Elemente und führe die angegebenen Aktionen aus
@@ -101,12 +109,7 @@ export class LoopAction extends BaseAction<LoopActionParams> {
         index: i,
         value: element,
         status: 'running',
-        childActions: [] as Array<{
-          name: string;
-          actionType?: string;
-          status: string;
-          error?: string;
-        }>,
+        childActions: [] as ChildAction[],
       };
 
       // Aktualisiere den loopPath für diese Iteration
@@ -132,7 +135,11 @@ export class LoopAction extends BaseAction<LoopActionParams> {
           runId,
           parentLoopPath,
           status,
-          iterationData.childActions.map((child) => ({ ...child })),
+          // Innere Schleifen melden ihre Durchläufe selbst
+          iterationData.childActions.map((child) => ({
+            ...child,
+            loopIterations: undefined,
+          })),
         );
       };
       // Setze Einrückungstiefe basierend auf Loop-Pfad
@@ -149,7 +156,7 @@ export class LoopAction extends BaseAction<LoopActionParams> {
       this.logger.indent();
 
       for (const [actionIndex, actionConfig] of this.params.actions.entries()) {
-        const child: (typeof iterationData.childActions)[number] = {
+        const child: ChildAction = {
           name: actionConfig.name || `${actionConfig.action}-${actionIndex}`,
           actionType: actionConfig.action,
           status: 'running',
@@ -168,6 +175,13 @@ export class LoopAction extends BaseAction<LoopActionParams> {
           );
 
           child.status = 'completed';
+          if (actionConfig.action === 'loop') {
+            child.loopIterations = ret?.iterations;
+            child.loopTotal = ret?.total;
+            child.loopCurrent = ret?.current;
+          } else if (ret !== undefined && ret !== null) {
+            child.result = { result: describeHandles(ret) };
+          }
 
           // Prüfe ob skipCurrentIteration gesetzt wurde (von skipIf Action)
           if (this.data.skipCurrentIteration) {

@@ -31,6 +31,14 @@ export class StepRepository {
     return savedStep;
   }
 
+  /** Ends everything that is still marked as running */
+  async failRunning(): Promise<void> {
+    await this.repository.update(
+      { status: 'running' },
+      { status: 'error', endTime: new Date() },
+    );
+  }
+
   async updateStatus(stepId: number, status: StepStatus): Promise<void> {
     await this.repository.update(stepId, {
       status,
