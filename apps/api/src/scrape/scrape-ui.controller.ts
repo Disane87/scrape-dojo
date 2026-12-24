@@ -824,27 +824,7 @@ export class ScrapeUIController {
     @Param('scrapeId') scrapeId: string,
     @Body() body: UpdateScheduleDTO,
   ) {
-    const schedule = await this.databaseService.updateScheduleConfig(
-      scrapeId,
-      body,
-    );
-
-    // Sync scheduler with new settings
-    if (
-      body.scheduleEnabled !== undefined ||
-      body.cronExpression !== undefined
-    ) {
-      if (schedule.scheduleEnabled && schedule.cronExpression) {
-        await this.schedulerService.scheduleJob(
-          scrapeId,
-          schedule.cronExpression,
-          schedule.timezone,
-        );
-      } else {
-        this.schedulerService.removeJob(scrapeId);
-      }
-    }
-
+    const schedule = await this.schedulerService.configure(scrapeId, body);
     return this.databaseService.toScheduleDTO(schedule);
   }
 

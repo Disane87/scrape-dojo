@@ -57,6 +57,7 @@ describe('ScrapeUIController', () => {
     };
 
     mockSchedulerService = {
+      configure: vi.fn(),
       scheduleJob: vi.fn().mockResolvedValue(undefined),
       removeJob: vi.fn(),
       getStatus: vi.fn().mockReturnValue({ jobs: [] }),
@@ -1187,61 +1188,20 @@ describe('ScrapeUIController', () => {
   // ============ PUT /scrapes/:scrapeId/schedule ============
 
   describe('updateSchedule', () => {
-    it('should schedule a job when enabled with cron', async () => {
-      mockDatabaseService.updateScheduleConfig.mockResolvedValue({
-        scheduleEnabled: true,
-        cronExpression: '0 * * * *',
-        timezone: 'UTC',
-      });
+    it('should save the settings through the scheduler', async () => {
+      const schedule = { scheduleEnabled: true };
+      mockSchedulerService.configure.mockResolvedValue(schedule);
       mockDatabaseService.toScheduleDTO.mockReturnValue({ updated: true });
 
-      await controller.updateSchedule('scrape-1', {
-        scheduleEnabled: true,
-        cronExpression: '0 * * * *',
-      });
+      const body = { scheduleEnabled: true, cronExpression: '0 * * * *' };
+      const result = await controller.updateSchedule('scrape-1', body);
 
-      expect(mockSchedulerService.scheduleJob).toHaveBeenCalledWith(
+      expect(mockSchedulerService.configure).toHaveBeenCalledWith(
         'scrape-1',
-        '0 * * * *',
-        'UTC',
+        body,
       );
-    });
-
-    it('should remove job when schedule is disabled', async () => {
-      mockDatabaseService.updateScheduleConfig.mockResolvedValue({
-        scheduleEnabled: false,
-        cronExpression: null,
-      });
-      mockDatabaseService.toScheduleDTO.mockReturnValue({ updated: true });
-
-      await controller.updateSchedule('scrape-1', { scheduleEnabled: false });
-
-      expect(mockSchedulerService.removeJob).toHaveBeenCalledWith('scrape-1');
-    });
-
-    it('should remove job when scheduleEnabled is true but cronExpression is null', async () => {
-      mockDatabaseService.updateScheduleConfig.mockResolvedValue({
-        scheduleEnabled: true,
-        cronExpression: null,
-      });
-      mockDatabaseService.toScheduleDTO.mockReturnValue({ updated: true });
-
-      await controller.updateSchedule('scrape-1', { scheduleEnabled: true });
-
-      expect(mockSchedulerService.removeJob).toHaveBeenCalledWith('scrape-1');
-    });
-
-    it('should not touch scheduler when schedule fields not in body', async () => {
-      mockDatabaseService.updateScheduleConfig.mockResolvedValue({
-        scheduleEnabled: true,
-        cronExpression: '0 * * * *',
-      });
-      mockDatabaseService.toScheduleDTO.mockReturnValue({ updated: true });
-
-      await controller.updateSchedule('scrape-1', { manualEnabled: false });
-
-      expect(mockSchedulerService.scheduleJob).not.toHaveBeenCalled();
-      expect(mockSchedulerService.removeJob).not.toHaveBeenCalled();
+      expect(mockDatabaseService.toScheduleDTO).toHaveBeenCalledWith(schedule);
+      expect(result).toEqual({ updated: true });
     });
   });
 

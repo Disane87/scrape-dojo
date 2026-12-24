@@ -187,7 +187,7 @@ export class ScrapeConfigService {
    * Holt alle JSON/JSONC-Dateien rekursiv aus dem sites-Verzeichnis.
    * Gibt relative Pfade zurück (z.B. "e-commerce/amazon.jsonc").
    */
-  private getSiteFiles(): string[] {
+  getSiteFiles(): string[] {
     const results: string[] = [];
     this.collectSiteFiles(this.sitesPath, '', results);
     return results.sort();

@@ -34,7 +34,9 @@ export class ScrapeValidationService {
    * Prüft ob der Trigger-Typ erlaubt ist
    */
   private checkTriggerAllowed(scrape: Scrape, trigger: RunTrigger): void {
-    const allowedTriggers = scrape.metadata?.triggers?.map((t) => t.type) || [];
+    const allowedTriggers = (scrape.metadata?.triggers ?? [])
+      .filter((t) => t.enabled !== false)
+      .map((t) => t.type);
 
     // Wenn keine Triggers definiert sind, ist der Scrape implizit inaktiv
     if (allowedTriggers.length === 0) {
@@ -44,9 +46,9 @@ export class ScrapeValidationService {
       );
     }
 
-    const mappedTrigger = this.mapTriggerType(trigger);
+    const mappedTriggers = this.mapTriggerType(trigger);
 
-    if (!allowedTriggers.includes(mappedTrigger as any)) {
+    if (!allowedTriggers.some((type) => mappedTriggers.includes(type))) {
       this.logger.warn(
         `🚫 Trigger type "${trigger}" not allowed for scrape "${scrape.id}". Allowed: ${allowedTriggers.join(', ')}`,
       );
@@ -89,16 +91,16 @@ export class ScrapeValidationService {
   }
 
   /**
-   * Mappt RunTrigger zu TriggerType
-   * 'scheduled' -> 'cron', andere werden direkt übernommen
+   * Trigger aus der Config, die einen Start dieser Art erlauben
    */
-  private mapTriggerType(trigger: RunTrigger): string {
-    const triggerTypeMapping: Record<string, string> = {
-      scheduled: 'cron',
-      manual: 'manual',
-      api: 'api',
+  private mapTriggerType(trigger: RunTrigger): string[] {
+    const triggerTypeMapping: Record<RunTrigger, string[]> = {
+      scheduled: ['cron'],
+      startup: ['startup'],
+      manual: ['manual'],
+      api: ['api', 'webhook', 'manual'],
     };
 
-    return triggerTypeMapping[trigger] || trigger;
+    return triggerTypeMapping[trigger] ?? [trigger];
   }
 }

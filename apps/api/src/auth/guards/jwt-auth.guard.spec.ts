@@ -59,6 +59,16 @@ describe('JwtAuthGuard', () => {
       expect(actualRequest.apiKeyAuth).toBe(true);
     });
 
+    it('should accept an API key as bearer token', async () => {
+      mockReflector.getAllAndOverride.mockReturnValue(false);
+      mockApiKeysService.validateApiKey.mockResolvedValue({ id: '1' });
+      const request = { headers: { authorization: 'Bearer sdj_abc' } };
+
+      const context = createMockContext({ request });
+      expect(await guard.canActivate(context)).toBe(true);
+      expect(mockApiKeysService.validateApiKey).toHaveBeenCalledWith('sdj_abc');
+    });
+
     it('should throw UnauthorizedException for invalid API key', async () => {
       mockReflector.getAllAndOverride.mockReturnValue(false);
       mockApiKeysService.validateApiKey.mockResolvedValue(null);

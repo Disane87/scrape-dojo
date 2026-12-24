@@ -47,8 +47,7 @@ pnpm lint:fix           # Auto-fix
 npx nx test api -- --testPathPattern="path/to/file"
 
 # Code generation
-pnpm generate:types     # Generate action TypeScript types
-pnpm create:schema      # Create JSON schema for scrapes
+pnpm create:schema      # Create config/scrapes.schema.json from the action catalogue
 ```
 
 ## Architecture

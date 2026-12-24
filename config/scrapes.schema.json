@@ -1,212 +1,1447 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
-    "ActionName": {
-      "enum": [
-        "artifacts",
-        "break",
-        "click",
-        "delay",
-        "download",
-        "extract",
-        "extractAll",
-        "fileExists",
-        "get",
-        "getAll",
-        "keyboardPress",
-        "logger",
-        "loop",
-        "navigate",
-        "notify",
-        "screenshot",
-        "skipIf",
-        "storeData",
-        "transform",
-        "type",
-        "waitForSelector",
-        "waitForOtp"
-      ],
-      "type": "string"
-    },
-    "Logger": {
-      "properties": {
-        "context": {
-          "type": "string"
-        },
-        "localInstance": {
-          "$ref": "#/definitions/LoggerService"
-        },
-        "localInstanceRef": {
-          "$ref": "#/definitions/LoggerService"
-        },
-        "options": {
-          "properties": {
-            "timestamp": {
-              "type": "boolean"
-            }
-          },
-          "type": "object"
-        },
-        "registerLocalInstanceRef": {}
-      },
-      "type": "object"
-    },
-    "LoggerService": {
-      "type": "object"
-    },
-    "Map<string,(code:string)=>void>": {
-      "properties": {
-        "__@toStringTag@442": {
-          "type": "string"
-        },
-        "size": {
-          "type": "number"
-        }
-      },
-      "type": "object"
-    },
-    "Observable<any>": {
-      "description": "A representation of any set of values over any amount of time. This is the most basic building block\nof RxJS.",
-      "properties": {
-        "operator": {
-          "$ref": "#/definitions/Operator<any,any>"
-        },
-        "source": {
-          "$ref": "#/definitions/Observable<any>"
-        }
-      },
-      "type": "object"
-    },
-    "Observer<ScrapeEvent>": {
-      "description": "An object interface that defines a set of callback functions a user can use to get\nnotified of any set of {@link Observable}\n{@link guide /glossary-and-semantics#notification notification} events.\n\nFor more info, please refer to {@link guide /observer this guide}.",
-      "properties": {
-        "complete": {
-          "description": "A callback function that gets called by the producer if and when it has no more\nvalues to provide (by calling `next` callback function). This means that no error\nhas happened. This callback can't be called more than one time, it can't be called\nif the `error` callback function have been called previously, nor it can't be called\nif the consumer has unsubscribed.\n\nFor more info, please refer to {@link guide /glossary-and-semantics#complete this guide}.",
-          "type": "object"
-        },
-        "error": {
-          "description": "A callback function that gets called by the producer if and when it encountered a\nproblem of any kind. The errored value will be provided through the `err` parameter.\nThis callback can't be called more than one time, it can't be called if the\n`complete` callback function have been called previously, nor it can't be called if\nthe consumer has unsubscribed.\n\nFor more info, please refer to {@link guide /glossary-and-semantics#error this guide}.",
-          "type": "object"
-        },
-        "next": {
-          "description": "A callback function that gets called by the producer during the subscription when\nthe producer \"has\" the `value`. It won't be called if `error` or `complete` callback\nfunctions have been called, nor after the consumer has unsubscribed.\n\nFor more info, please refer to {@link guide /glossary-and-semantics#next this guide}.",
-          "type": "object"
-        }
-      },
-      "type": "object"
-    },
-    "Observer<{requestId:string;code:string;}>": {
-      "description": "An object interface that defines a set of callback functions a user can use to get\nnotified of any set of {@link Observable}\n{@link guide /glossary-and-semantics#notification notification} events.\n\nFor more info, please refer to {@link guide /observer this guide}.",
-      "properties": {
-        "complete": {
-          "description": "A callback function that gets called by the producer if and when it has no more\nvalues to provide (by calling `next` callback function). This means that no error\nhas happened. This callback can't be called more than one time, it can't be called\nif the `error` callback function have been called previously, nor it can't be called\nif the consumer has unsubscribed.\n\nFor more info, please refer to {@link guide /glossary-and-semantics#complete this guide}.",
-          "type": "object"
-        },
-        "error": {
-          "description": "A callback function that gets called by the producer if and when it encountered a\nproblem of any kind. The errored value will be provided through the `err` parameter.\nThis callback can't be called more than one time, it can't be called if the\n`complete` callback function have been called previously, nor it can't be called if\nthe consumer has unsubscribed.\n\nFor more info, please refer to {@link guide /glossary-and-semantics#error this guide}.",
-          "type": "object"
-        },
-        "next": {
-          "description": "A callback function that gets called by the producer during the subscription when\nthe producer \"has\" the `value`. It won't be called if `error` or `complete` callback\nfunctions have been called, nor after the consumer has unsubscribed.\n\nFor more info, please refer to {@link guide /glossary-and-semantics#next this guide}.",
-          "type": "object"
-        }
-      },
-      "type": "object"
-    },
-    "Operator<any,ScrapeEvent>": {
-      "description": "*",
-      "type": "object"
-    },
-    "Operator<any,any>": {
-      "description": "*",
-      "type": "object"
-    },
-    "Operator<any,{requestId:string;code:string;}>": {
-      "description": "*",
-      "type": "object"
-    },
-    "Scrape": {
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Eindeutige ID des Scrapes"
-        },
-        "metadata": {
-          "$ref": "#/definitions/ScrapeMetadata",
-          "description": "Optionale Metadaten zum Scrape"
-        },
-        "steps": {
-          "items": {
-            "$ref": "#/definitions/ScrapeStep"
-          },
-          "type": "array"
-        }
-      },
-      "required": ["id", "steps"],
-      "type": "object"
-    },
-    "ScrapeMetadata": {
-      "properties": {
-        "description": {
-          "type": "string",
-          "description": "Beschreibung des Scrapes"
-        },
-        "version": {
-          "type": "string",
-          "description": "Versionsnummer (z.B. 1.0.0)"
-        },
-        "author": {
-          "type": "string",
-          "description": "Autor des Scrapes. Formate: gh:@username (GitHub), email@example.com (Gravatar), https://... (Avatar-URL), oder Name"
-        },
-        "email": {
-          "type": "string",
-          "description": "E-Mail-Adresse des Autors (wird für Gravatar verwendet wenn author kein GitHub-User ist)"
-        },
-        "icon": {
-          "type": "string",
-          "description": "Icon im Format: selfhst:name[:variant], dbi:name[:variant], oder direkte URL"
-        },
-        "tags": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Tags zur Kategorisierung"
-        },
-        "variables": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/WorkflowVariable"
-          },
-          "description": "Variablen die der Workflow benötigt (z.B. Credentials)"
-        },
-        "triggers": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/WorkflowTrigger"
-          },
-          "description": "Trigger die den Workflow starten können"
-        }
-      },
-      "type": "object"
-    },
-    "WorkflowVariable": {
+    "action": {
+      "type": "object",
+      "required": ["name", "action"],
       "properties": {
         "name": {
           "type": "string",
-          "description": "Eindeutiger Name der Variable (z.B. 'username', 'password')"
+          "description": "Unique name. Later actions read the result as {{previousData.<name>}}."
+        },
+        "action": {
+          "description": "What to do.",
+          "oneOf": [
+            {
+              "const": "break",
+              "description": "Break out of the current loop"
+            },
+            {
+              "const": "click",
+              "description": "Click on an element"
+            },
+            {
+              "const": "delay",
+              "description": "Wait for a specified amount of time"
+            },
+            {
+              "const": "artifacts",
+              "description": "Display data as an artifact in the UI (auto-detects format)"
+            },
+            {
+              "const": "download",
+              "description": "Download a file from a URL"
+            },
+            {
+              "const": "extract",
+              "description": "Extract text or attribute from a single element"
+            },
+            {
+              "const": "extractAll",
+              "description": "Extract text or attributes from multiple elements"
+            },
+            {
+              "const": "fileExists",
+              "description": "Check if a file exists at a path"
+            },
+            {
+              "const": "get",
+              "description": "Get a single element handle"
+            },
+            {
+              "const": "getAll",
+              "description": "Get multiple element handles"
+            },
+            {
+              "const": "keyboardPress",
+              "description": "Press a keyboard key (Enter, Escape, etc.)"
+            },
+            {
+              "const": "logger",
+              "description": "Log a message to the console"
+            },
+            {
+              "const": "loop",
+              "description": "Iterate over a list of elements or values"
+            },
+            {
+              "const": "navigate",
+              "description": "Navigate to a URL in the browser"
+            },
+            {
+              "const": "notify",
+              "description": "Send a notification to the user via modal and/or browser notification"
+            },
+            {
+              "const": "screenshot",
+              "description": "Take a screenshot of the page"
+            },
+            {
+              "const": "skipIf",
+              "description": "Skip remaining actions if condition is met"
+            },
+            {
+              "const": "storeData",
+              "description": "Store data persistently in database"
+            },
+            {
+              "const": "telegram",
+              "description": "Send a Telegram message via a bot"
+            },
+            {
+              "const": "transform",
+              "description": "Transform data using JSONata expressions"
+            },
+            {
+              "const": "type",
+              "description": "Type text into an input field"
+            },
+            {
+              "const": "waitForOtp",
+              "description": "Wait for user to enter an OTP code"
+            },
+            {
+              "const": "waitForSelector",
+              "description": "Wait until an element appears on the page"
+            },
+            {
+              "const": "webhook",
+              "description": "Send an HTTP request to an external service — for notifications, chat messages or any other API"
+            }
+          ]
+        },
+        "params": {
+          "type": "object"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "break"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["condition"],
+                "properties": {
+                  "condition": {
+                    "type": "string",
+                    "title": "Stop when",
+                    "description": "JSONata expression on previousData, currentData and storedData. The loop ends when it is true."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "click"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "selector": {
+                    "type": "string",
+                    "title": "CSS selector",
+                    "description": "Element to click."
+                  },
+                  "element": {
+                    "type": ["string", "number"],
+                    "title": "Element",
+                    "description": "Click this element instead: the name of an earlier \"get\" action or \"$loopItem\" for the current loop element."
+                  },
+                  "optional": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Optional",
+                    "description": "Continue without an error when the element is missing.",
+                    "default": false
+                  },
+                  "timeout": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Timeout (ms)",
+                    "description": "How long to wait for the element.",
+                    "default": 30000
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "delay"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["time"],
+                "properties": {
+                  "time": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Duration (ms)",
+                    "description": "How long to wait."
+                  },
+                  "condition": {
+                    "type": ["string", "number"],
+                    "title": "Only if",
+                    "description": "Handlebars template. The action only runs when the result is \"true\"."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "artifacts"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["data"],
+                "properties": {
+                  "data": {
+                    "title": "Data",
+                    "description": "What to show as the result of the run."
+                  },
+                  "type": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "auto",
+                          "json",
+                          "table",
+                          "text",
+                          "file",
+                          "image",
+                          "link",
+                          "card"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Show as",
+                    "description": "How to show the data.",
+                    "default": "auto"
+                  },
+                  "title": {
+                    "type": ["string", "number"],
+                    "title": "Title",
+                    "description": "Heading above the result."
+                  },
+                  "description": {
+                    "type": ["string", "number"],
+                    "title": "Description",
+                    "description": "Text below the heading."
+                  },
+                  "template": {
+                    "type": "string",
+                    "title": "Card template",
+                    "description": "Handlebars template with HTML for the type \"card\"."
+                  },
+                  "flush": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Compact list",
+                    "description": "Show cards without gaps.",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "download"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["url", "path", "filename"],
+                "properties": {
+                  "url": {
+                    "type": ["string", "number"],
+                    "title": "File URL",
+                    "description": "Address of the file, absolute or relative to the page."
+                  },
+                  "path": {
+                    "type": ["string", "number"],
+                    "title": "Folder",
+                    "description": "Target folder. The workflow ID is added to it."
+                  },
+                  "filename": {
+                    "type": ["string", "number"],
+                    "title": "File name",
+                    "description": "Name of the saved file."
+                  },
+                  "expectMagic": {
+                    "type": ["string", "number"],
+                    "title": "Must start with",
+                    "description": "Signature the file has to start with. If it does not, nothing is saved."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "extract"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["selector"],
+                "properties": {
+                  "selector": {
+                    "type": "string",
+                    "title": "CSS selector",
+                    "description": "Element to read."
+                  },
+                  "property": {
+                    "type": ["string", "number"],
+                    "title": "Property",
+                    "description": "What to read from the element: textContent, innerHTML, outerHTML, href, src, value or any attribute such as data-id.",
+                    "default": "textContent"
+                  },
+                  "element": {
+                    "type": ["string", "number"],
+                    "title": "Search in element",
+                    "description": "Element to search in instead of the whole page: the name of an earlier \"get\" action, \"$loopItem\" for the current loop element, or a path such as \"currentData.myLoop.value\"."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "extractAll"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["selector"],
+                "properties": {
+                  "selector": {
+                    "type": "string",
+                    "title": "CSS selector",
+                    "description": "All matching elements are read."
+                  },
+                  "property": {
+                    "type": ["string", "number"],
+                    "title": "Property",
+                    "description": "What to read from the element: textContent, innerHTML, outerHTML, href, src, value or any attribute such as data-id.",
+                    "default": "textContent"
+                  },
+                  "element": {
+                    "type": ["string", "number"],
+                    "title": "Search in element",
+                    "description": "Element to search in instead of the whole page: the name of an earlier \"get\" action, \"$loopItem\" for the current loop element, or a path such as \"currentData.myLoop.value\"."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "fileExists"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["path"],
+                "properties": {
+                  "path": {
+                    "type": ["string", "number"],
+                    "title": "Path",
+                    "description": "File or folder to check."
+                  },
+                  "pattern": {
+                    "type": ["string", "number"],
+                    "title": "File pattern",
+                    "description": "Pattern for files in the folder."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "get"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["selector"],
+                "properties": {
+                  "selector": {
+                    "type": "string",
+                    "title": "CSS selector",
+                    "description": "Element to remember for later actions."
+                  },
+                  "element": {
+                    "type": ["string", "number"],
+                    "title": "Search in element",
+                    "description": "Element to search in instead of the whole page: the name of an earlier \"get\" action, \"$loopItem\" for the current loop element, or a path such as \"currentData.myLoop.value\"."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "getAll"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["selector"],
+                "properties": {
+                  "selector": {
+                    "type": "string",
+                    "title": "CSS selector",
+                    "description": "All matching elements are remembered, for example for a loop."
+                  },
+                  "element": {
+                    "type": ["string", "number"],
+                    "title": "Search in element",
+                    "description": "Element to search in instead of the whole page: the name of an earlier \"get\" action, \"$loopItem\" for the current loop element, or a path such as \"currentData.myLoop.value\"."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "keyboardPress"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["key"],
+                "properties": {
+                  "key": {
+                    "type": ["string", "number"],
+                    "title": "Key",
+                    "description": "Key to press, for example Enter, Escape, Tab, Backspace, ArrowDown, PageDown or Space."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "logger"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["message"],
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "title": "Message",
+                    "description": "Text for the log."
+                  },
+                  "level": {
+                    "anyOf": [
+                      {
+                        "enum": ["log", "error", "warn", "debug", "verbose"]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Level",
+                    "description": "Importance of the message.",
+                    "default": "log"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "loop"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["elementKey", "actions"],
+                "properties": {
+                  "elementKey": {
+                    "type": "string",
+                    "title": "Repeat for each",
+                    "description": "Name of an earlier action whose result is a list."
+                  },
+                  "reverse": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Reverse order",
+                    "description": "Start with the last entry.",
+                    "default": false
+                  },
+                  "actions": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/definitions/action"
+                    },
+                    "title": "Actions",
+                    "description": "Actions that run for each entry. The entry is available as {{currentData.<loop name>.value}}, its position as {{currentData.<loop name>.index}}."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "navigate"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["url"],
+                "properties": {
+                  "url": {
+                    "type": ["string", "number"],
+                    "title": "URL",
+                    "description": "Address of the page to open."
+                  },
+                  "waitUntil": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "domcontentloaded",
+                          "load",
+                          "networkidle2",
+                          "networkidle0"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Loaded when",
+                    "description": "When the page counts as loaded.",
+                    "default": "domcontentloaded"
+                  },
+                  "timeout": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Timeout (ms)",
+                    "description": "How long to wait for the page.",
+                    "default": 30000
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "notify"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["title", "message"],
+                "properties": {
+                  "title": {
+                    "type": ["string", "number"],
+                    "title": "Title",
+                    "description": "Heading of the notification."
+                  },
+                  "message": {
+                    "type": "string",
+                    "title": "Message",
+                    "description": "Text of the notification."
+                  },
+                  "type": {
+                    "anyOf": [
+                      {
+                        "enum": ["info", "success", "warning", "error"]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Kind",
+                    "description": "Color and icon of the notification.",
+                    "default": "info"
+                  },
+                  "browserNotification": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Browser notification",
+                    "description": "Also show a notification of the browser.",
+                    "default": false
+                  },
+                  "autoDismiss": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Hide after (ms)",
+                    "description": "0 keeps the notification until someone closes it.",
+                    "default": 5000
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "screenshot"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "skipIf"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["condition"],
+                "properties": {
+                  "condition": {
+                    "type": "string",
+                    "title": "Check result of",
+                    "description": "Name of the earlier action whose result is checked."
+                  },
+                  "skipIfTrue": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Skip when true",
+                    "description": "Skip when the result is true or not empty.",
+                    "default": true
+                  },
+                  "skipIfFalse": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Skip when false",
+                    "description": "Skip when the result is false or empty.",
+                    "default": false
+                  },
+                  "breakLoop": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "End the loop",
+                    "description": "End the whole loop instead of skipping only this entry.",
+                    "default": false
+                  },
+                  "breakLevels": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Loop levels",
+                    "description": "How many nested loops to end.",
+                    "default": 1
+                  },
+                  "message": {
+                    "type": ["string", "number"],
+                    "title": "Log message",
+                    "description": "Written to the log when skipping."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "storeData"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["key", "value"],
+                "properties": {
+                  "key": {
+                    "type": ["string", "number"],
+                    "title": "Name",
+                    "description": "The value is later available as {{storedData.<name>}}."
+                  },
+                  "value": {
+                    "title": "Value",
+                    "description": "Value to store."
+                  },
+                  "persist": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Keep for later runs",
+                    "description": "Keep the value in the database for all later runs.",
+                    "default": false
+                  },
+                  "attachToRun": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Show in run",
+                    "description": "Attach the value to this run and show it in the details.",
+                    "default": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "telegram"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["botToken", "chatId", "message"],
+                "properties": {
+                  "botToken": {
+                    "type": ["string", "number"],
+                    "title": "Bot token",
+                    "description": "Token from @BotFather. Keep it as a secret."
+                  },
+                  "chatId": {
+                    "type": ["string", "number"],
+                    "title": "Chat ID",
+                    "description": "Target chat, for example 123456789 or @mychannel."
+                  },
+                  "message": {
+                    "type": "string",
+                    "title": "Message",
+                    "description": "Text to send."
+                  },
+                  "parseMode": {
+                    "anyOf": [
+                      {
+                        "enum": ["None", "MarkdownV2", "HTML", "Markdown"]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Formatting",
+                    "description": "How Telegram formats the text.",
+                    "default": "None"
+                  },
+                  "disableNotification": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Silent",
+                    "description": "Deliver without a sound.",
+                    "default": false
+                  },
+                  "messageThreadId": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Topic ID",
+                    "description": "Only for groups with topics."
+                  },
+                  "timeout": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Timeout (ms)",
+                    "description": "Stop the request after this time.",
+                    "default": 15000
+                  },
+                  "retries": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Retries",
+                    "description": "How often to try again after a temporary error.",
+                    "default": 2
+                  },
+                  "failOnError": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Stop on error",
+                    "description": "Stop the whole workflow when this finally fails.",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "transform"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["expression"],
+                "properties": {
+                  "expression": {
+                    "type": "string",
+                    "title": "JSONata expression",
+                    "description": "Calculates the result. Without an input below, previousData, currentData, storedData and variables are available."
+                  },
+                  "previousDataKey": {
+                    "type": "string",
+                    "title": "Input",
+                    "description": "Result of this earlier action becomes the input ($)."
+                  },
+                  "previousDataKeys": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "title": "Several inputs",
+                    "description": "Merges the results of several actions into one object."
+                  },
+                  "data": {
+                    "anyOf": [
+                      {
+                        "type": "object"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Extra data",
+                    "description": "Additional values by name."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "type"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["selector", "text"],
+                "properties": {
+                  "selector": {
+                    "type": "string",
+                    "title": "CSS selector",
+                    "description": "Input field to type into."
+                  },
+                  "text": {
+                    "type": ["string", "number"],
+                    "title": "Text",
+                    "description": "Text to type."
+                  },
+                  "pressEnter": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Press Enter",
+                    "description": "Press Enter afterwards and wait for the next page.",
+                    "default": false
+                  },
+                  "timeout": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Timeout (ms)",
+                    "description": "How long to wait for the next page after Enter. If none loads, the workflow continues.",
+                    "default": 30000
+                  },
+                  "condition": {
+                    "type": ["string", "number"],
+                    "title": "Only if",
+                    "description": "Handlebars template. The action only runs when the result is \"true\"."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "waitForOtp"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["selector"],
+                "properties": {
+                  "selector": {
+                    "type": "string",
+                    "title": "CSS selector",
+                    "description": "Input field for the code."
+                  },
+                  "detectSelector": {
+                    "type": "string",
+                    "title": "Only if this is visible",
+                    "description": "The code is only requested when this element exists. Otherwise the action is skipped."
+                  },
+                  "message": {
+                    "type": ["string", "number"],
+                    "title": "Message",
+                    "description": "Text shown to the person who enters the code."
+                  },
+                  "timeout": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Timeout (ms)",
+                    "description": "How long to wait for the code.",
+                    "default": 120000
+                  },
+                  "pressEnter": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Press Enter",
+                    "description": "Press Enter after the code.",
+                    "default": true
+                  },
+                  "condition": {
+                    "type": ["string", "number"],
+                    "title": "Only if",
+                    "description": "Handlebars template. The action only runs when the result is \"true\"."
+                  },
+                  "alternatives": {
+                    "title": "Other methods",
+                    "description": "List of buttons that offer another verification method: [{ \"id\", \"label\", \"selector\", \"icon\"? }]."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "waitForSelector"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["selector"],
+                "properties": {
+                  "selector": {
+                    "type": "string",
+                    "title": "CSS selector",
+                    "description": "Element to wait for."
+                  },
+                  "timeout": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Timeout (ms)",
+                    "description": "How long to wait for the element.",
+                    "default": 30000
+                  },
+                  "optional": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Optional",
+                    "description": "Continue without an error when the element is missing.",
+                    "default": false
+                  },
+                  "condition": {
+                    "type": ["string", "number"],
+                    "title": "Only if",
+                    "description": "Handlebars template. The action only runs when the result is \"true\"."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "webhook"
+              }
+            }
+          },
+          "then": {
+            "required": ["params"],
+            "properties": {
+              "params": {
+                "type": "object",
+                "required": ["url"],
+                "properties": {
+                  "url": {
+                    "type": ["string", "number"],
+                    "title": "URL",
+                    "description": "Address to call."
+                  },
+                  "method": {
+                    "anyOf": [
+                      {
+                        "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Method",
+                    "description": "HTTP method.",
+                    "default": "POST"
+                  },
+                  "headers": {
+                    "anyOf": [
+                      {
+                        "type": "object"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Headers",
+                    "description": "Additional request headers."
+                  },
+                  "body": {
+                    "title": "Body",
+                    "description": "Objects are sent as JSON, text as it is. Ignored for GET and DELETE."
+                  },
+                  "timeout": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Timeout (ms)",
+                    "description": "Stop the request after this time.",
+                    "default": 15000
+                  },
+                  "retries": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Retries",
+                    "description": "How often to try again after a temporary error.",
+                    "default": 2
+                  },
+                  "retryDelay": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Pause between retries (ms)",
+                    "description": "Doubled after each try.",
+                    "default": 1000
+                  },
+                  "failOnError": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\{\\{"
+                      }
+                    ],
+                    "title": "Stop on error",
+                    "description": "Stop the whole workflow when this finally fails.",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "step": {
+      "type": "object",
+      "required": ["name", "actions"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/action"
+          }
+        }
+      }
+    },
+    "trigger": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "enum": ["manual", "cron", "startup", "api", "webhook"]
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "expression": {
+          "type": "string",
+          "description": "Schedule for \"cron\", for example \"0 9 * * 1-5\"."
+        },
+        "timezone": {
+          "type": "string",
+          "default": "Europe/Berlin"
+        },
+        "delay": {
+          "type": "number",
+          "default": 5000,
+          "description": "Wait time in ms for \"startup\"."
+        }
+      }
+    },
+    "variable": {
+      "type": "object",
+      "required": ["name", "type"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Available as {{variables.<name>}}."
         },
         "label": {
-          "type": "string",
-          "description": "Anzeigename für die UI"
-        },
-        "description": {
-          "type": "string",
-          "description": "Beschreibung der Variable"
+          "type": "string"
         },
         "type": {
-          "type": "string",
           "enum": [
             "string",
             "password",
@@ -215,273 +1450,133 @@
             "email",
             "url",
             "select"
-          ],
-          "description": "Datentyp der Variable"
+          ]
+        },
+        "description": {
+          "type": "string"
         },
         "required": {
           "type": "boolean",
-          "description": "Ob die Variable erforderlich ist"
+          "default": false
         },
         "default": {
-          "description": "Standardwert"
+          "type": ["string", "number", "boolean"]
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "pattern": {
+          "type": "string"
         },
         "options": {
           "type": "array",
           "items": {
             "type": "object",
+            "required": ["value", "label"],
             "properties": {
               "value": {
-                "type": "string"
+                "type": ["string", "number", "boolean"]
               },
               "label": {
                 "type": "string"
               }
             }
-          },
-          "description": "Optionen für 'select' Typ"
+          }
+        },
+        "optionsExpression": {
+          "type": "string",
+          "description": "JSONata expression that returns the options."
         },
         "secretRef": {
           "type": "string",
-          "description": "Referenz zu einem gespeicherten Secret (Name oder ID)"
-        },
-        "placeholder": {
-          "type": "string",
-          "description": "Platzhaltertext"
-        },
-        "pattern": {
-          "type": "string",
-          "description": "Validierungs-Pattern (RegEx)"
+          "description": "Name of the secret that provides the value."
         }
-      },
-      "required": ["name", "label", "type"],
-      "type": "object"
+      }
     },
-    "WorkflowTrigger": {
-      "oneOf": [
-        {
-          "$ref": "#/definitions/ManualTrigger"
-        },
-        {
-          "$ref": "#/definitions/CronTrigger"
-        },
-        {
-          "$ref": "#/definitions/WebhookTrigger"
-        },
-        {
-          "$ref": "#/definitions/StartupTrigger"
-        }
-      ]
-    },
-    "ManualTrigger": {
+    "workflow": {
+      "type": "object",
+      "required": ["id", "steps"],
       "properties": {
-        "type": {
-          "const": "manual"
-        },
-        "enabled": {
-          "type": "boolean"
-        }
-      },
-      "required": ["type"],
-      "type": "object"
-    },
-    "CronTrigger": {
-      "properties": {
-        "type": {
-          "const": "cron"
-        },
-        "enabled": {
-          "type": "boolean"
-        },
-        "expression": {
+        "id": {
           "type": "string",
-          "description": "Cron-Ausdruck (z.B. '0 9 * * 1' für Montag 9 Uhr)"
+          "pattern": "^[a-zA-Z0-9][\\w.-]*$"
         },
-        "timezone": {
-          "type": "string",
-          "description": "Zeitzone (z.B. 'Europe/Berlin')"
-        },
-        "description": {
-          "type": "string",
-          "description": "Menschenlesbare Beschreibung"
-        }
-      },
-      "required": ["type", "expression"],
-      "type": "object"
-    },
-    "WebhookTrigger": {
-      "properties": {
-        "type": {
-          "const": "webhook"
-        },
-        "enabled": {
-          "type": "boolean"
-        },
-        "secret": {
-          "type": "string",
-          "description": "Geheimer Token zur Authentifizierung"
-        },
-        "methods": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "enum": ["GET", "POST"]
-          },
-          "description": "Erlaubte HTTP-Methoden"
-        }
-      },
-      "required": ["type"],
-      "type": "object"
-    },
-    "StartupTrigger": {
-      "properties": {
-        "type": {
-          "const": "startup"
-        },
-        "enabled": {
-          "type": "boolean"
-        },
-        "delay": {
-          "type": "number",
-          "description": "Verzögerung in ms vor dem Start"
-        }
-      },
-      "required": ["type"],
-      "type": "object"
-    },
-    "ScrapeAction<unknown>": {
-      "properties": {
-        "action": {
-          "$ref": "#/definitions/ActionName"
-        },
-        "data": {
+        "metadata": {
+          "type": "object",
           "properties": {
-            "currentData": {
-              "additionalProperties": {},
-              "type": "object"
-            },
-            "scrapeEventsService": {
-              "$ref": "#/definitions/ScrapeEventsService"
-            },
-            "scrapeId": {
+            "description": {
               "type": "string"
             },
-            "storedData": {
-              "additionalProperties": {},
-              "type": "object"
+            "version": {
+              "type": "string"
+            },
+            "author": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "icon": {
+              "type": "string",
+              "description": "For example \"lucide:globe\", \"selfhst:amazon\" or an image URL."
+            },
+            "category": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "disabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "triggers": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/trigger"
+              }
+            },
+            "variables": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/variable"
+              }
             }
-          },
-          "type": "object"
+          }
         },
-        "name": {
-          "type": "string"
-        },
-        "params": {}
-      },
-      "type": "object"
-    },
-    "ScrapeEventsService": {
-      "properties": {
-        "eventSubject": {
-          "$ref": "#/definitions/Subject<ScrapeEvent>"
-        },
-        "logger": {
-          "$ref": "#/definitions/Logger"
-        },
-        "otpResponseSubject": {
-          "$ref": "#/definitions/Subject<{requestId:string;code:string;}>"
-        },
-        "pendingOtpRequests": {
-          "$ref": "#/definitions/Map<string,(code:string)=>void>"
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/step"
+          }
         }
-      },
-      "type": "object"
-    },
-    "ScrapeStep": {
-      "properties": {
-        "actions": {
-          "items": {
-            "$ref": "#/definitions/ScrapeAction<unknown>"
-          },
-          "type": "array"
-        },
-        "name": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "Subject<ScrapeEvent>": {
-      "description": "A Subject is a special type of Observable that allows values to be\nmulticasted to many Observers. Subjects are like EventEmitters.\n\nEvery Subject is an Observable and an Observer. You can subscribe to a\nSubject, and you can call next to feed values as well as error and complete.",
-      "properties": {
-        "closed": {
-          "type": "boolean"
-        },
-        "currentObservers": {},
-        "hasError": {
-          "type": "boolean"
-        },
-        "isStopped": {
-          "type": "boolean"
-        },
-        "observed": {
-          "type": "boolean"
-        },
-        "observers": {
-          "items": {
-            "$ref": "#/definitions/Observer<ScrapeEvent>"
-          },
-          "type": "array"
-        },
-        "operator": {
-          "$ref": "#/definitions/Operator<any,ScrapeEvent>"
-        },
-        "source": {
-          "$ref": "#/definitions/Observable<any>"
-        },
-        "thrownError": {}
-      },
-      "type": "object"
-    },
-    "Subject<{requestId:string;code:string;}>": {
-      "description": "A Subject is a special type of Observable that allows values to be\nmulticasted to many Observers. Subjects are like EventEmitters.\n\nEvery Subject is an Observable and an Observer. You can subscribe to a\nSubject, and you can call next to feed values as well as error and complete.",
-      "properties": {
-        "closed": {
-          "type": "boolean"
-        },
-        "currentObservers": {},
-        "hasError": {
-          "type": "boolean"
-        },
-        "isStopped": {
-          "type": "boolean"
-        },
-        "observed": {
-          "type": "boolean"
-        },
-        "observers": {
-          "items": {
-            "$ref": "#/definitions/Observer<{requestId:string;code:string;}>"
-          },
-          "type": "array"
-        },
-        "operator": {
-          "$ref": "#/definitions/Operator<any,{requestId:string;code:string;}>"
-        },
-        "source": {
-          "$ref": "#/definitions/Observable<any>"
-        },
-        "thrownError": {}
-      },
-      "type": "object"
+      }
     }
   },
-  "properties": {
-    "scrapes": {
+  "anyOf": [
+    {
+      "type": "array",
       "items": {
-        "$ref": "#/definitions/Scrape"
-      },
-      "type": "array"
+        "$ref": "#/definitions/workflow"
+      }
+    },
+    {
+      "type": "object",
+      "required": ["scrapes"],
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "scrapes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/workflow"
+          }
+        }
+      }
     }
-  },
-  "type": "object"
+  ]
 }

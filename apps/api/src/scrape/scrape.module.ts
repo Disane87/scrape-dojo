@@ -22,6 +22,9 @@ import { VariableResolutionStrategy } from '../action-handler/strategies/variabl
 import { ActionExecutionStrategy } from '../action-handler/strategies/action-execution.strategy';
 import { SseTicketService } from './sse-ticket.service';
 import { ScrapeLogger } from '../_logger/scrape-logger.service';
+import { WorkflowsController } from '../workflows/workflows.controller';
+import { WorkflowsService } from '../workflows/workflows.service';
+import { McpController } from '../workflows/mcp.controller';
 
 @Module({
   imports: [
@@ -29,7 +32,13 @@ import { ScrapeLogger } from '../_logger/scrape-logger.service';
     forwardRef(() => DatabaseModule),
     forwardRef(() => VariablesModule),
   ],
-  controllers: [ScrapeController, ScrapeUIController, ActionsController],
+  controllers: [
+    ScrapeController,
+    ScrapeUIController,
+    ActionsController,
+    WorkflowsController,
+    McpController,
+  ],
   providers: [
     ScrapeService,
     ScrapeEventsService,
@@ -48,6 +57,7 @@ import { ScrapeLogger } from '../_logger/scrape-logger.service';
     ActionExecutionStrategy,
     ScrapeLogger,
     SseTicketService,
+    WorkflowsService,
   ],
   exports: [
     ScrapeService,

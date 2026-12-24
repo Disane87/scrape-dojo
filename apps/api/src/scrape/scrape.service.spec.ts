@@ -492,4 +492,22 @@ describe('ScrapeService', () => {
       ).not.toThrow();
     });
   });
+
+  describe('whenBrowserIsFree', () => {
+    it('runs one after the other, also after an error', async () => {
+      const order: string[] = [];
+      const task = (name: string, fails = false) =>
+        service.whenBrowserIsFree(async () => {
+          order.push(`${name} start`);
+          await Promise.resolve();
+          order.push(`${name} end`);
+          if (fails) throw new Error(name);
+        });
+      const first = task('a', true);
+      const second = task('b');
+      await expect(first).rejects.toThrow('a');
+      await second;
+      expect(order).toEqual(['a start', 'a end', 'b start', 'b end']);
+    });
+  });
 });

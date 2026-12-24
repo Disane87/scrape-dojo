@@ -25,6 +25,7 @@ export class ScrapeService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(ScrapeService.name);
   private scrapeDefinitions: Scrape[] = [];
   private sitesWatcher: fs.FSWatcher | null = null;
+  private browserQueue: Promise<unknown> = Promise.resolve();
   private readonly configDirectory = path.join(process.cwd(), 'config');
 
   constructor(
@@ -87,13 +88,33 @@ export class ScrapeService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Führt einen Scrape aus
+   * Führt einen Scrape aus, sobald kein anderer mehr läuft
    */
-  async scrape(
+  scrape(
     scrapeId: string | null,
     runId?: string,
     variables?: Record<string, any>,
     trigger: RunTrigger = 'manual',
+  ) {
+    return this.whenBrowserIsFree(() =>
+      this.runScrape(scrapeId, runId, variables, trigger),
+    );
+  }
+
+  /**
+   * Alle teilen sich eine Browser-Seite, gleichzeitig würden sie sich stören
+   */
+  whenBrowserIsFree<T>(task: () => Promise<T>): Promise<T> {
+    const result = this.browserQueue.then(task);
+    this.browserQueue = result.catch(() => undefined);
+    return result;
+  }
+
+  private async runScrape(
+    scrapeId: string | null,
+    runId: string | undefined,
+    variables: Record<string, any> | undefined,
+    trigger: RunTrigger,
   ) {
     this.scrapeDefinitions = this.getScrapeDefinitions();
 

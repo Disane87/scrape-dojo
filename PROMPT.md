@@ -44,7 +44,7 @@ After making changes, always verify:
 ## Development Workflow
 
 - After code changes, suggest running relevant tests if they exist (`pnpm test:api` or `pnpm test:ui`).
-- After modifying shared types in `libs/shared/`, remind to run `pnpm generate:types` or `pnpm create:schema` if action types or scrape schemas were affected.
+- After modifying shared types in `libs/shared/`, remind to run `pnpm create:schema` if action parameters (`action-params.ts`) or scrape schemas were affected.
 - When adding a new action in `apps/api/src/action-handler/actions/`, also register it in the action factory.
 
 ## Error Handling

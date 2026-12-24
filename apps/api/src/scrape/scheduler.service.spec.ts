@@ -11,10 +11,13 @@ describe('SchedulerService', () => {
     getEnabledSchedules: vi.fn().mockResolvedValue([]),
     updateNextScheduledRun: vi.fn().mockResolvedValue(undefined),
     updateLastScheduledRun: vi.fn().mockResolvedValue(undefined),
+    getSchedule: vi.fn().mockResolvedValue(null),
+    updateScheduleConfig: vi.fn(),
   };
 
   const mockScrapeService = {
     scrape: vi.fn().mockResolvedValue(undefined),
+    getScrapeDefinitions: vi.fn().mockReturnValue([]),
   };
 
   beforeEach(async () => {
@@ -45,6 +48,74 @@ describe('SchedulerService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  describe('triggers from the file', () => {
+    const withTrigger = (id: string, trigger: object) => ({
+      id,
+      steps: [],
+      metadata: { triggers: [trigger] },
+    });
+
+    it('should use the cron expression unless a schedule was set', async () => {
+      const cron = { type: 'cron', expression: '0 9 * * *', timezone: 'UTC' };
+      mockScrapeService.getScrapeDefinitions.mockReturnValueOnce([
+        withTrigger('new', cron),
+        withTrigger('known', cron),
+        withTrigger('off', { ...cron, enabled: false }),
+      ]);
+      mockDatabaseService.getSchedule.mockImplementation(async (id) =>
+        id === 'known' ? {} : null,
+      );
+
+      await service.syncSchedules();
+
+      expect(mockDatabaseService.updateScheduleConfig.mock.calls).toEqual([
+        [
+          'new',
+          {
+            scheduleEnabled: true,
+            cronExpression: '0 9 * * *',
+            timezone: 'UTC',
+          },
+        ],
+      ]);
+    });
+
+    it('should run scrapes with a startup trigger once', async () => {
+      mockScrapeService.getScrapeDefinitions.mockReturnValue([
+        withTrigger('first', { type: 'startup', delay: 100 }),
+        withTrigger('other', { type: 'manual' }),
+      ]);
+
+      await service.onModuleInit();
+      vi.advanceTimersByTime(100);
+
+      expect(mockScrapeService.scrape).toHaveBeenCalledTimes(1);
+      expect(mockScrapeService.scrape).toHaveBeenCalledWith(
+        'first',
+        expect.stringMatching(/^startup-/),
+        undefined,
+        'startup',
+      );
+      mockScrapeService.getScrapeDefinitions.mockReturnValue([]);
+    });
+  });
+
+  describe('configure', () => {
+    it.each([
+      [true, '0 9 * * *', 1],
+      [false, '0 9 * * *', 0],
+      [true, null, 0],
+    ])('enabled=%s cron=%s -> %i job', async (enabled, cron, jobs) => {
+      mockDatabaseService.updateScheduleConfig.mockResolvedValueOnce({
+        scheduleEnabled: enabled,
+        cronExpression: cron,
+        timezone: 'UTC',
+      });
+      await service.configure('scrape-1', { scheduleEnabled: enabled });
+      expect(service.getStatus()).toHaveLength(jobs);
+    });
   });
 
   describe('getNextRunTime', () => {

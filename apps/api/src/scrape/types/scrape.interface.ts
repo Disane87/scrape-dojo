@@ -28,12 +28,12 @@ export type TriggerType = 'manual' | 'cron' | 'webhook' | 'startup' | 'api';
 
 export interface WorkflowTrigger {
   type: TriggerType;
-  config?: {
-    cron?: string;
-    timezone?: string;
-    webhookPath?: string;
-    webhookSecret?: string;
-  };
+  enabled?: boolean;
+  /** Cron expression, only for `cron` */
+  expression?: string;
+  timezone?: string;
+  /** Wait time in ms, only for `startup` */
+  delay?: number;
 }
 
 export interface ScrapeMetadata {
