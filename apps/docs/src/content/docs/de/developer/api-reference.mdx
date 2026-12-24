@@ -239,7 +239,7 @@ Antwort:
 | Methode | Endpunkt | Beschreibung |
 |--------|----------|-------------|
 | `GET` | `/api/actions/metadata` | Metadaten aller verfügbaren Actions |
-| `POST` | `/api/files/download` | Datei herunterladen, Body: `{"path": "…"}` |
+| `POST` | `/api/files/download` | Datei aus `./downloads` oder einem Ordner in `SCRAPE_DOJO_DOWNLOAD_DIRS` herunterladen, Body: `{"path": "…"}`. Andere Pfade ergeben `403` |
 | `GET` | `/api/health` | Health-Check |
 
 ### Health-Check

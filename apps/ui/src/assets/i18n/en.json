@@ -106,7 +106,8 @@
     "hide_password": "Hide password",
     "confirm": "Confirm",
     "download": "Download",
-    "download_failed": "File could not be downloaded"
+    "download_failed": "File could not be downloaded",
+    "download_not_allowed": "{{path}} is outside the allowed folders. Allow more folders with SCRAPE_DOJO_DOWNLOAD_DIRS."
   },
   "secrets": {
     "title": "Secrets",

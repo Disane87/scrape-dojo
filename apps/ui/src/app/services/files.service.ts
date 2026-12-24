@@ -78,7 +78,12 @@ export class FilesService {
             scrapeId: '__system__',
             type: 'error',
             title: this.transloco.translate('common.download_failed'),
-            message: path,
+            message:
+              error.status === 403
+                ? this.transloco.translate('common.download_not_allowed', {
+                    path,
+                  })
+                : path,
           });
         },
       });

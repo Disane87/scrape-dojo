@@ -70,6 +70,10 @@ Don't include the scrapeId in your `path` -- it's added automatically! If you se
 The default Docker setup only mounts `./downloads` as a volume. If you save files to a different path (e.g. `./documents`), they'll be written inside the container and lost when it restarts. Either use `./downloads` or add a matching volume mount in your `docker-compose.yml`.
 </Aside>
 
+<Aside type="note">
+For security reasons, the UI only offers files from `./downloads` for download. If you save elsewhere, allow the folder with `SCRAPE_DOJO_DOWNLOAD_DIRS`, e.g. `SCRAPE_DOJO_DOWNLOAD_DIRS=./documents,/mnt/invoices`. Saving itself works in any folder.
+</Aside>
+
 **Example with Docker volume mapping:**
 
 If your `docker-compose.yml` maps `./downloads:/home/pptruser/app/downloads` and you have a scrape config `amazon.jsonc` with `"path": "./downloads"`, the files will be saved to:

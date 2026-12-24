@@ -239,7 +239,7 @@ Response:
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/api/actions/metadata` | Metadata of all available actions |
-| `POST` | `/api/files/download` | Download a file, body: `{"path": "…"}` |
+| `POST` | `/api/files/download` | Download a file from `./downloads` or a folder in `SCRAPE_DOJO_DOWNLOAD_DIRS`, body: `{"path": "…"}`. Other paths return `403` |
 | `GET` | `/api/health` | Health check |
 
 ### Health Check

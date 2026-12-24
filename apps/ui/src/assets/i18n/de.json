@@ -106,7 +106,8 @@
     "show_password": "Passwort anzeigen",
     "hide_password": "Passwort verbergen",
     "download": "Herunterladen",
-    "download_failed": "Datei konnte nicht heruntergeladen werden"
+    "download_failed": "Datei konnte nicht heruntergeladen werden",
+    "download_not_allowed": "{{path}} liegt außerhalb der freigegebenen Ordner. Weitere Ordner gibst du über SCRAPE_DOJO_DOWNLOAD_DIRS frei."
   },
   "secrets": {
     "title": "Secrets",

@@ -150,6 +150,15 @@ describe('FilesService', () => {
       consoleSpy.mockRestore();
     });
 
+    it('names the reason when the folder is not allowed', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockHttp.post.mockReturnValue(throwError(() => ({ status: 403 })));
+
+      service.downloadFile('/data/a.pdf');
+
+      expect(showFromBackend.mock.lastCall[0].message).not.toBe('/data/a.pdf');
+    });
+
     it('should not create blob URL when body is null', () => {
       const mockResponse = {
         headers: { get: vi.fn().mockReturnValue(null) },

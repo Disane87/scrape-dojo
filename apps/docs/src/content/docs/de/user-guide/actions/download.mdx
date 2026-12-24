@@ -70,6 +70,10 @@ Verwende die scrapeId **nicht** nochmal in deinem `path` -- sie wird automatisch
 Im Standard-Docker-Setup ist nur `./downloads` als Volume gemountet. Wenn du in einen anderen Pfad speicherst (z.B. `./documents`), landen die Dateien innerhalb des Containers und gehen beim Neustart verloren. Verwende entweder `./downloads` oder ergänze ein passendes Volume-Mapping in deiner `docker-compose.yml`.
 </Aside>
 
+<Aside type="note">
+Aus Sicherheitsgründen kannst du in der Oberfläche nur Dateien aus `./downloads` herunterladen. Speicherst du woanders, gib den Ordner über `SCRAPE_DOJO_DOWNLOAD_DIRS` frei, z.B. `SCRAPE_DOJO_DOWNLOAD_DIRS=./documents,/mnt/invoices`. Speichern selbst geht weiterhin in jeden Ordner.
+</Aside>
+
 **Beispiel mit Docker-Volume-Mapping:**
 
 Wenn deine `docker-compose.yml` das Mapping `./downloads:/home/pptruser/app/downloads` hat und du eine Scrape-Config `amazon.jsonc` mit `"path": "./downloads"` hast, werden die Dateien gespeichert unter:
