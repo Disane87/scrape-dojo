@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Klar, du kannst deine Scrapes jedes Mal manuell starten. Aber mal ehrlich -- das nervt auf Dauer. Scrape Dojo bietet dir verschiedene Trigger-Typen, mit denen deine Scrapes automatisch laufen. Ob zeitgesteuert per Cron, per Webhook von außen oder direkt beim App-Start.
+Klar, du kannst deine Scrapes jedes Mal manuell starten. Aber mal ehrlich -- das nervt auf Dauer. Scrape Dojo bietet dir verschiedene Trigger-Typen, mit denen deine Scrapes automatisch laufen. Zeitgesteuert per Cron, direkt beim App-Start oder per HTTP-Request aus einem anderen Programm.
 
 Einmal einrichten und dann läuft die Sache von alleine. So soll das sein!
 
@@ -17,7 +17,6 @@ Einmal einrichten und dann läuft die Sache von alleine. So soll das sein!
 |-----|--------------|
 | `manual` | Nur manuelle Ausführung über UI oder API |
 | `cron` | Zeitgesteuerte Ausführung nach Cron-Expression |
-| `webhook` | Auslösung durch externen HTTP-Request |
 | `startup` | Automatische Ausführung beim Anwendungsstart |
 
 Trigger werden im `metadata.triggers`-Array der Scrape-Konfiguration definiert:
@@ -32,7 +31,7 @@ Trigger werden im `metadata.triggers`-Array der Scrape-Konfiguration definiert:
         "version": "1.0.0",
         "triggers": [
           { "type": "manual" },
-          { "type": "cron" }
+          { "type": "cron", "expression": "0 9 * * *", "timezone": "Europe/Berlin" }
         ]
       },
       "steps": [
@@ -45,7 +44,14 @@ Trigger werden im `metadata.triggers`-Array der Scrape-Konfiguration definiert:
 
 ## ⏰ Cron-Konfiguration
 
-Ein Scrape mit `"type": "cron"` im Triggers-Array kann über die UI oder API mit einer Cron-Expression versehen werden.
+Am einfachsten geht es im [Workflow-Editor](/de/user-guide/workflow-editor/): Klicke auf den Knoten **Start** und schalte **Zeitplan** ein. Du kannst `expression` und `timezone` auch in die Config-Datei schreiben oder die API nutzen.
+
+- Änderst du den Cron-Trigger in der Datei oder im Editor, ersetzt er einen Zeitplan, der in der App oder per API gesetzt wurde.
+- Entfernst du ihn, wird der Zeitplan ausgeschaltet.
+
+<Aside type="caution">
+Ältere Versionen haben `expression` in der Config-Datei ignoriert. Jetzt wirkt die Angabe: Workflows, die sie schon enthalten, laufen nach dem Update nach Zeitplan los. Willst du das nicht, entferne den Trigger oder setze `"enabled": false`.
+</Aside>
 
 ### 🔧 Schedule über die API konfigurieren
 
@@ -184,40 +190,18 @@ Alle gängigen IANA-Zeitzonen werden unterstützt (z.B. `UTC`, `Europe/Berlin`, 
 Beachte bei der Zeitzone die Sommerzeit! `0 9 * * *` mit `timezone: "UTC"` ist in Deutschland 10:00 (MEZ) bzw. 11:00 (MESZ).
 </Aside>
 
-## 🪝 Webhook-Trigger
+## 🪝 Start per Webhook oder API
 
-<Aside type="caution">
-  Der Webhook-Trigger ist derzeit **geplant, aber noch nicht implementiert**. Der Trigger-Typ existiert im Konfigurationsschema, aber es gibt noch keinen API-Endpoint zum Empfangen von Webhook-Aufrufen. Dieser Abschnitt beschreibt das geplante Verhalten.
-</Aside>
-
-Der Webhook-Trigger wird das Starten von Scrapes durch externe HTTP-Requests ermöglichen:
-
-```jsonc
-{
-  "metadata": {
-    "triggers": [
-      {
-        "type": "webhook",
-        "secret": "mein-geheimer-token",
-        "methods": ["POST"]
-      }
-    ]
-  }
-}
-```
-
-Geplanter Aufruf:
+Jedes Programm, das einen HTTP-Request senden kann, kann einen Workflow starten. Dafür brauchst du keinen Trigger in der Config, nur einen API-Schlüssel von der Seite **Verbinden**:
 
 ```bash
-curl -X POST http://localhost:3000/api/webhooks/{scrapeId} \
+curl -X POST http://localhost:8080/api/workflows/{scrapeId}/runs \
+  -H "Authorization: Bearer sdj_dein-api-key" \
   -H "Content-Type: application/json" \
-  -H "X-Webhook-Secret: mein-geheimer-token" \
   -d '{ "variables": { "orderId": "12345" } }'
 ```
 
-<Aside type="note">
-Über den Request-Body kannst du Variablen übergeben, die dann im Scrape als `{{variables.orderId}}` verfügbar sind. So machst du deine Webhooks dynamisch.
-</Aside>
+Die Werte stehen im Workflow als `{{variables.orderId}}` bereit. Mehr dazu unter [KI-Assistenten & API](/de/user-guide/ai-assistants/).
 
 ## 🚀 Startup-Trigger
 
@@ -229,16 +213,14 @@ Der Startup-Trigger führt einen Scrape automatisch beim Start der Anwendung aus
     "triggers": [
       {
         "type": "startup",
-        "config": {
-          "delay": 5000
-        }
+        "delay": 5000
       }
     ]
   }
 }
 ```
 
-Der optionale `delay`-Wert gibt die Verzögerung in Millisekunden nach dem Anwendungsstart an. Das ist nützlich, damit die App erst komplett hochfahren kann, bevor der Scrape losläuft.
+Der optionale `delay`-Wert gibt die Verzögerung in Millisekunden nach dem Anwendungsstart an (Standard: `5000`). Das ist nützlich, damit die App erst komplett hochfahren kann, bevor der Scrape losläuft.
 
 ## 🔗 Trigger kombinieren
 
@@ -249,28 +231,23 @@ Du kannst mehrere Trigger für denselben Scrape definieren -- kein Problem:
   "metadata": {
     "triggers": [
       { "type": "manual" },
-      { "type": "cron" },
-      {
-        "type": "webhook",
-        "config": {
-          "webhookSecret": "mein-secret"
-        }
-      }
+      { "type": "cron", "expression": "0 6 * * 1-5" },
+      { "type": "startup", "delay": 10000 }
     ]
   }
 }
 ```
 
-Die Run-Historie zeigt dir an, welcher Trigger die Ausführung ausgelöst hat (`manual`, `scheduled`, `api`).
+Die Run-Historie zeigt dir an, welcher Trigger die Ausführung ausgelöst hat (`manual`, `scheduled`, `startup`, `api`).
 
 ## ✅ Best Practices
 
 - **Zeitzone explizit setzen**, besonders bei internationalen Teams
 - **Intervalle nicht zu kurz wählen** -- mindestens 15 Minuten empfohlen
-- **Überlappung vermeiden** -- stelle sicher, dass der Scrape vor der nächsten Ausführung beendet ist
+- **Überlappung ist kein Problem** -- Workflows laufen nacheinander, ein fälliger Workflow wartet, bis der laufende fertig ist
 - **Erst manuell testen**, dann Schedule aktivieren
 - **Logs regelmäßig prüfen**, insbesondere nach Aktivierung eines neuen Schedules
-- **Webhook-Secrets verwenden** und über HTTPS aufrufbar machen
+- **Pro Programm einen eigenen API-Schlüssel** verwenden und die API über HTTPS aufrufen
 
 ## 🔍 Troubleshooting
 
@@ -298,4 +275,4 @@ Die Run-Historie zeigt dir an, welcher Trigger die Ausführung ausgelöst hat (`
 **Verwandte Themen:**
 - [Secrets & Variablen](/de/user-guide/secrets-variables/)
 - [Run History & Monitoring](/de/user-guide/run-history/)
-- [API-Referenz](/de/api/reference/)
+- [API-Referenz](/de/developer/api-reference/)

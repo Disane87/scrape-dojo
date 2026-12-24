@@ -1,7 +1,6 @@
 import { ElementHandle } from 'puppeteer';
 import { BaseAction } from './bases/base.action';
 import { Action } from '../_decorators/action.decorator';
-import { getValueFromPath } from './_helpers/get-value-from-path.helper';
 
 // Typdefinition für die Parameter der GetElementAction
 export type GetElementActionParams = {
@@ -19,11 +18,7 @@ export type GetElementActionParams = {
 export class GetElementAction extends BaseAction<GetElementActionParams> {
   async run(): Promise<ElementHandle<Element> | null> {
     // Hole das ElementHandle aus den Daten oder verwende die Seite
-    const pageOrElement =
-      getValueFromPath<ElementHandle<Element>>(
-        this.data,
-        this.params.element,
-      ) || this.page;
+    const pageOrElement = this.resolveElement(this.params.element) || this.page;
 
     try {
       // Warte auf den gegebenen Selektor

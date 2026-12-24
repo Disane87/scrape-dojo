@@ -32,7 +32,7 @@ Instead of writing hundreds of lines of Puppeteer code, you describe your workfl
     "id": "invoice-download",
     "metadata": {
       "description": "Download invoices automatically",
-      "triggers": [{ "type": "cron" }]
+      "triggers": [{ "type": "cron", "expression": "0 6 * * *" }]
     },
     "steps": [{
       "name": "Login and Download",
@@ -52,7 +52,7 @@ Instead of writing hundreds of lines of Puppeteer code, you describe your workfl
               { "name": "dl", "action": "download",
                 "params": {
                   "url": "{{currentData.downloadLoop.value}}",
-                  "path": "./invoices",
+                  "path": "./downloads",
                   "filename": "invoice-{{currentData.downloadLoop.index}}.pdf"
                 }}
             ]
@@ -63,7 +63,7 @@ Instead of writing hundreds of lines of Puppeteer code, you describe your workfl
 }
 ```
 
-Secrets are AES-256-CBC encrypted, the UI shows progress live via SSE, and cron scheduling runs jobs automatically.
+Secrets are AES-256-GCM encrypted, the UI shows progress live via SSE, and cron scheduling runs jobs automatically.
 
 ## Core Features
 
@@ -71,20 +71,20 @@ Secrets are AES-256-CBC encrypted, the UI shows progress live via SSE, and cron 
   <Card title="JSONC Configuration" icon="seti:json">
     Workflows as JSON with comments. Schema validation, hot reload, no code required.
   </Card>
-  <Card title="25+ Actions" icon="puzzle">
+  <Card title="24 Actions" icon="puzzle">
     Navigate, Click, Type, Extract, Loop, Transform, Download, Screenshot, Notify and more.
   </Card>
   <Card title="Templates and Transforms" icon="setting">
     Handlebars for string interpolation, JSONata for data transformations, 13 custom helpers.
   </Card>
   <Card title="Cron Scheduling" icon="rocket">
-    Automatic execution via cron with timezone support. Plus webhook and startup triggers.
+    Automatic execution via cron with timezone support, at startup, or by HTTP request.
   </Card>
   <Card title="Real-time Monitoring" icon="laptop">
-    Angular 21 UI with live status via SSE, run history, debug data and artifact display.
+    Angular 22 UI with live status via SSE, run history, debug data and artifact display.
   </Card>
   <Card title="Security" icon="shield">
-    AES-256-CBC secrets, JWT auth, OIDC/SSO, MFA/TOTP, API keys. Auth optionally disableable.
+    AES-256-GCM secrets, JWT auth, OIDC/SSO, MFA/TOTP, API keys. Auth optionally disableable.
   </Card>
   <Card title="Multi-Database" icon="document">
     SQLite (default), PostgreSQL or MySQL via TypeORM. Docker-ready with persistent volumes.

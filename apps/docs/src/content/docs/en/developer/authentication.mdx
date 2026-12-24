@@ -151,6 +151,24 @@ SCRAPE_DOJO_AUTH_OIDC_PROVIDER_NAME=Google
 The `REDIRECT_URI` must exactly match the callback URL configured in the provider — including protocol and path.
 </Aside>
 
+### SSO only
+
+If everyone should sign in through your identity provider, turn off the password login:
+
+```bash
+SCRAPE_DOJO_AUTH_OIDC_ENABLED=true
+# ... provider settings as above ...
+SCRAPE_DOJO_ALLOW_LOCAL_LOGIN=false
+```
+
+The login page then only shows the SSO button, and the API rejects password logins and registrations. If OIDC is not configured, the setting is ignored and a warning appears in the log.
+
+To keep the password login but stop strangers from creating accounts:
+
+```bash
+SCRAPE_DOJO_ALLOW_REGISTRATION=false
+```
+
 ## API Keys
 
 For automated access (CI/CD, monitoring, external systems), there are API keys:
@@ -159,13 +177,13 @@ For automated access (CI/CD, monitoring, external systems), there are API keys:
 |--------|---------|
 | **Format** | Prefix `sdj_` followed by a random string |
 | **Storage** | SHA256 hash in the database (plaintext is only shown once) |
-| **Header** | `X-API-Key: sdj_your-api-key` |
-| **Creation** | Via the UI (settings) or `POST /api/auth/api-keys` |
+| **Header** | `Authorization: Bearer sdj_your-api-key` or `X-API-Key: sdj_your-api-key` |
+| **Creation** | On the **Connect** page or `POST /api/users/me/api-keys` |
 
 ### Usage
 
 ```bash
-curl http://localhost:3000/api/scrape \
+curl http://localhost:3000/api/workflows \
   -H "X-API-Key: sdj_abc123def456"
 ```
 

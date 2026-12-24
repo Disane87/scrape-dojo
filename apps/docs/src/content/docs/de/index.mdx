@@ -3,7 +3,7 @@ title: Willkommen bei Scrape Dojo
 description: Deklaratives Web-Scraping-Framework -- flexibel, leistungsstark, self-hosted
 template: splash
 hero:
-  tagline: Beschreibe Web-Scraping-Workflows in JSON statt Code. 25+ Actions, Templates, Scheduling und Echtzeit-Monitoring -- alles self-hosted.
+  tagline: Beschreibe Web-Scraping-Workflows in JSON statt Code. 24 Actions, Templates, Scheduling und Echtzeit-Monitoring -- alles self-hosted.
   actions:
     - text: Schnellstart
       link: /de/getting-started/quickstart/
@@ -32,7 +32,7 @@ Anstatt hunderte Zeilen Puppeteer-Code zu schreiben, beschreibst du deinen Workf
     "id": "rechnungen-download",
     "metadata": {
       "description": "Rechnungen automatisch herunterladen",
-      "triggers": [{ "type": "cron" }]
+      "triggers": [{ "type": "cron", "expression": "0 6 * * *" }]
     },
     "steps": [{
       "name": "Login und Download",
@@ -52,7 +52,7 @@ Anstatt hunderte Zeilen Puppeteer-Code zu schreiben, beschreibst du deinen Workf
               { "name": "dl", "action": "download",
                 "params": {
                   "url": "{{currentData.downloadLoop.value}}",
-                  "path": "./rechnungen",
+                  "path": "./downloads",
                   "filename": "rechnung-{{currentData.downloadLoop.index}}.pdf"
                 }}
             ]
@@ -63,7 +63,7 @@ Anstatt hunderte Zeilen Puppeteer-Code zu schreiben, beschreibst du deinen Workf
 }
 ```
 
-Secrets werden mit AES-256-CBC verschlüsselt, die UI zeigt den Fortschritt live via SSE, und Cron-Scheduling führt Jobs automatisch aus.
+Secrets werden mit AES-256-GCM verschlüsselt, die UI zeigt den Fortschritt live via SSE, und Cron-Scheduling führt Jobs automatisch aus.
 
 ## Kernfeatures
 
@@ -71,20 +71,20 @@ Secrets werden mit AES-256-CBC verschlüsselt, die UI zeigt den Fortschritt live
   <Card title="JSONC-Konfiguration" icon="seti:json">
     Workflows als JSON mit Kommentaren. Schema-Validierung, Hot Reload, kein Code nötig.
   </Card>
-  <Card title="25+ Actions" icon="puzzle">
+  <Card title="24 Actions" icon="puzzle">
     Navigate, Click, Type, Extract, Loop, Transform, Download, Screenshot, Notify und mehr.
   </Card>
   <Card title="Templates und Transforms" icon="setting">
     Handlebars für String-Interpolation, JSONata für Datentransformationen, 13 Custom Helpers.
   </Card>
   <Card title="Cron-Scheduling" icon="rocket">
-    Automatische Ausführung via Cron mit Zeitzonen-Support. Plus Webhook- und Startup-Trigger.
+    Automatische Ausführung per Cron mit Zeitzone, beim Start oder per HTTP-Request.
   </Card>
   <Card title="Echtzeit-Monitoring" icon="laptop">
-    Angular 21 UI mit Live-Status via SSE, Run-Historie, Debug-Daten und Artefakt-Anzeige.
+    Angular 22 UI mit Live-Status via SSE, Run-Historie, Debug-Daten und Artefakt-Anzeige.
   </Card>
   <Card title="Sicherheit" icon="shield">
-    AES-256-CBC Secrets, JWT Auth, OIDC/SSO, MFA/TOTP, API Keys. Auth optional deaktivierbar.
+    AES-256-GCM Secrets, JWT Auth, OIDC/SSO, MFA/TOTP, API Keys. Auth optional deaktivierbar.
   </Card>
   <Card title="Multi-Datenbank" icon="document">
     SQLite (Standard), PostgreSQL oder MySQL via TypeORM. Docker-ready mit persistenten Volumes.
@@ -116,6 +116,6 @@ Dieses Projekt nutzt offen KI-unterstützte Entwicklung (z.B. [Claude Code](http
 <CardGrid>
   <LinkCard title="Schnellstart" description="Scrape Dojo in 5 Minuten aufsetzen -- Docker oder Source." href="/de/getting-started/quickstart/" />
   <LinkCard title="Konfigurationsformat" description="JSONC-Struktur, Metadata, Variablen, Trigger." href="/de/user-guide/config-format/" />
-  <LinkCard title="Actions-Referenz" description="Alle 25+ Actions mit Parametern und Beispielen." href="/de/user-guide/actions/" />
+  <LinkCard title="Actions-Referenz" description="Alle 24 Actions mit Parametern und Beispielen." href="/de/user-guide/actions/" />
   <LinkCard title="Architektur" description="Tech-Stack, NestJS-Module, Ausführungsablauf." href="/de/developer/" />
 </CardGrid>

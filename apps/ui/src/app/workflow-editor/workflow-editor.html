@@ -1,0 +1,111 @@
+<ng-container *transloco="let t; prefix: 'editor'">
+  <div class="relative flex-1 min-w-0">
+    <app-workflow-canvas class="h-full" />
+
+    <!-- Prüfergebnis -->
+    @if (issues().length) {
+    <div class="absolute left-3 top-3 max-w-[calc(100%-1.5rem)] w-96 z-20">
+      <app-button
+        size="sm"
+        icon="TriangleAlert"
+        [class]="errors() ? 'text-dojo-danger' : 'text-dojo-warning'"
+        [iconRight]="issuesOpen() ? 'ChevronUp' : 'ChevronDown'"
+        (clicked)="issuesOpen.set(!issuesOpen())"
+      >
+        {{ errors() ? t(errors() === 1 ? 'errors_one' : 'errors', { count:
+        errors() }) : t(issues().length === 1 ? 'warnings_one' : 'warnings', {
+        count: issues().length, }) }}
+      </app-button>
+      @if (issuesOpen()) {
+      <ul
+        class="mt-2 max-h-72 overflow-auto rounded-lg border border-dojo-border bg-dojo-surface shadow-lg divide-y divide-dojo-border-muted"
+      >
+        @for (issue of issues(); track $index) {
+        <li>
+          <button
+            type="button"
+            class="w-full flex items-start gap-2 px-3 py-2 text-left text-sm hover:bg-dojo-surface-2"
+            (click)="show(issue)"
+          >
+            <iconify-icon
+              class="mt-0.5 shrink-0"
+              [class]="
+                      issue.severity === 'error'
+                        ? 'text-dojo-danger'
+                        : 'text-dojo-warning'
+                    "
+              [icon]="
+                      issue.severity === 'error'
+                        ? 'lucide:circle-x'
+                        : 'lucide:triangle-alert'
+                    "
+            ></iconify-icon>
+            {{ issue | issueText }}
+          </button>
+        </li>
+        }
+      </ul>
+      }
+    </div>
+    }
+  </div>
+
+  @if (kind(); as kind) {
+  <aside
+    class="absolute inset-y-0 right-0 z-30 w-full sm:w-96 lg:static lg:w-[26rem] flex flex-col shrink-0 border-l border-dojo-border bg-dojo-surface shadow-xl lg:shadow-none"
+    [attr.aria-label]="t('panel')"
+  >
+    <header
+      class="flex items-center gap-3 h-12 px-4 border-b border-dojo-border shrink-0"
+    >
+      @switch (kind) { @case ('palette') {
+      <h2 class="font-semibold">{{ t('add_action') }}</h2>
+      } @case ('workflow') {
+      <h2 class="font-semibold">{{ t('settings.title') }}</h2>
+      } @case ('step') {
+      <h2 class="font-semibold">{{ t('step_title') }}</h2>
+      } @case ('action') {
+      <app-action-icon [type]="selected().action" />
+      <h2 class="font-semibold truncate">
+        {{ texts.title(selected().action) }}
+      </h2>
+      } }
+      <app-icon-button
+        class="ml-auto"
+        size="sm"
+        icon="X"
+        [title]="'common.close' | transloco"
+        (click)="close()"
+      />
+    </header>
+    <div class="flex-1 overflow-y-auto p-4">
+      @switch (kind) { @case ('palette') {
+      <app-action-palette />
+      } @case ('workflow') {
+      <app-workflow-settings />
+      } @case ('step') { @let path = editor.selection()!;
+      <app-form-field [label]="t('name')" [hint]="t('step_hint')">
+        <app-input
+          [disabled]="!editor.canEdit()"
+          [ngModel]="selected().name"
+          (ngModelChange)="editor.set([path[0], path[1], 'name'], $event)"
+        />
+      </app-form-field>
+      @if (editor.canEdit()) {
+      <app-button
+        class="block mt-6"
+        size="sm"
+        variant="ghost"
+        icon="Trash2"
+        (clicked)="editor.remove(path)"
+        >{{ t('delete_step') }}</app-button
+      >
+      } } @case ('action') {
+      <!-- Neu je Knoten, sonst blieben Eingaben und Reiter vom vorigen -->
+      @for (key of [editor.selection()!.join('.')]; track key) {
+      <app-action-settings [path]="editor.selection()!" />
+      } } }
+    </div>
+  </aside>
+  }
+</ng-container>

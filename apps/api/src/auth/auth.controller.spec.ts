@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { AuthController } from './auth.controller';
 import { AuthService } from './services/auth.service';
 import { OidcService } from './services/oidc.service';
@@ -44,6 +44,8 @@ describe('AuthController', () => {
     oidcService = {
       getProviderInfo: vi.fn(),
       isEnabled: vi.fn(),
+      isLocalLoginAllowed: vi.fn().mockReturnValue(true),
+      isRegistrationAllowed: vi.fn().mockReturnValue(true),
       getAuthorizationUrl: vi.fn(),
       handleCallback: vi.fn(),
     };
@@ -88,6 +90,20 @@ describe('AuthController', () => {
     };
     return res;
   }
+
+  it('should reject login and registration when they are disabled', async () => {
+    oidcService.isLocalLoginAllowed.mockReturnValue(false);
+    oidcService.isRegistrationAllowed.mockReturnValue(false);
+
+    await expect(controller.login({} as any, {} as any)).rejects.toThrow(
+      ForbiddenException,
+    );
+    await expect(controller.register({} as any)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(authService.login).not.toHaveBeenCalled();
+    expect(authService.register).not.toHaveBeenCalled();
+  });
 
   describe('login', () => {
     it('should call authService.login with dto and request info', async () => {
@@ -287,7 +303,7 @@ describe('AuthController', () => {
   });
 
   describe('getOidcConfig', () => {
-    it('should return oidcService.getProviderInfo()', () => {
+    it('should return the provider info and the login policy', () => {
       const info = {
         enabled: true,
         name: 'Keycloak',
@@ -297,7 +313,12 @@ describe('AuthController', () => {
 
       const result = controller.getOidcConfig();
 
-      expect(result).toEqual(info);
+      expect(result).toEqual({
+        ...info,
+        authEnabled: expect.any(Boolean),
+        allowLocalLogin: true,
+        allowRegistration: true,
+      });
       expect(oidcService.getProviderInfo).toHaveBeenCalled();
     });
   });

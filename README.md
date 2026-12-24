@@ -36,14 +36,16 @@ _Declarative web scraping & browser automation with JSON workflows_
 
 ## 🥷 What is Scrape Dojo?
 
-Scrape Dojo is a self-hosted web scraping & browser automation platform. Instead of writing Puppeteer code for every site, you define workflows declaratively in **JSON/JSONC** — like Infrastructure-as-Code, but for scraping.
+Scrape Dojo is a self-hosted web scraping & browser automation platform. Instead of writing Puppeteer code for every site, you build workflows in a **visual editor** or declaratively in **JSON/JSONC** — like Infrastructure-as-Code, but for scraping.
 
 **Key capabilities:**
 
+- 🖱️ **Visual workflow editor** — build workflows from nodes with drag & drop and see the result of every node
+- 🤖 **AI assistants & REST API** — let Claude Code and other MCP clients create, check and run workflows
 - ⚡ **25+ built-in actions** — navigate, click, type, extract, loop, download, screenshot, and more
 - 🧩 **Handlebars + JSONata** — dynamic templates and powerful data transformations
-- ⏰ **Cron scheduling** — automate scrapes with cron, webhooks, or startup triggers
-- 🔐 **Encrypted secrets** — AES-256-CBC at-rest encryption for credentials
+- ⏰ **Cron scheduling** — automate scrapes with cron, on startup, or by HTTP request
+- 🔐 **Encrypted secrets** — AES-256-GCM at-rest encryption for credentials
 - 📡 **Real-time monitoring** — SSE-powered live execution tracking in Angular UI
 - 🛡️ **Auth (optional)** — JWT, OIDC/SSO, MFA/TOTP, API keys
 - 🗄️ **Multi-DB** — SQLite (default), MySQL, PostgreSQL
@@ -77,6 +79,7 @@ services:
       - SCRAPE_DOJO_AUTH_MFA_CHALLENGE_SECRET=your_random_mfa_challenge_secret_here
       - DB_TYPE=sqlite
       # - SCRAPE_DOJO_PROXY_URL=http://proxy:8080  # Optional: route scrapes through a proxy
+      # - SCRAPE_DOJO_DOWNLOAD_DIRS=/mnt/invoices  # Optional: more folders the UI may offer files from (besides ./downloads)
     volumes:
       - ./data:/home/pptruser/app/data
       - ./downloads:/home/pptruser/app/downloads
@@ -143,7 +146,8 @@ Create `config/sites/my-first-scrape.jsonc`:
 The scrape auto-appears in the UI (hot reload). Click **Run** or use the API:
 
 ```bash
-curl http://localhost:8080/api/scrape/my-first-scrape
+curl -X POST http://localhost:8080/api/workflows/my-first-scrape/runs \
+  -H "Authorization: Bearer sdj_your-api-key"
 ```
 
 ---
@@ -155,8 +159,10 @@ Everything else lives in the docs:
 | Topic                           | Link                                                                            |
 | ------------------------------- | ------------------------------------------------------------------------------- |
 | 🚀 Quickstart (Docker & Source) | [Getting Started](https://scrape-dojo.com/de/getting-started/quickstart/)       |
+| 🖱️ Workflow editor              | [Workflow Editor](https://scrape-dojo.com/de/user-guide/workflow-editor/)       |
+| 🤖 AI assistants & API          | [AI Assistants](https://scrape-dojo.com/de/user-guide/ai-assistants/)           |
 | 📐 Config format & metadata     | [Configuration](https://scrape-dojo.com/de/user-guide/config-format/)           |
-| ⚡ All 22 actions with examples | [Actions Reference](https://scrape-dojo.com/de/user-guide/actions/)             |
+| ⚡ All 24 actions with examples | [Actions Reference](https://scrape-dojo.com/de/user-guide/actions/)             |
 | 🧩 Templates & JSONata          | [Templates](https://scrape-dojo.com/de/user-guide/templates/)                   |
 | ⏰ Scheduling & triggers        | [Scheduling](https://scrape-dojo.com/de/user-guide/scheduling/)                 |
 | 🔐 Secrets & variables          | [Secrets & Variables](https://scrape-dojo.com/de/user-guide/secrets-variables/) |

@@ -1,8 +1,11 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* Tell Tailwind where to find classes */
 @source "../app/**/*.html";
 @source "../app/**/*.ts";
+
+/* Action colors come from the API metadata, so Tailwind cannot find them in the templates */
+@source inline("text-{amber,blue,cyan,fuchsia,gray,green,indigo,orange,pink,purple,red,rose,sky,slate,teal,violet,yellow}-500");
 
 /* ================================
    🥋 Scrape Dojo Theme
@@ -74,8 +77,8 @@
    ================================ */
 @theme {
   /* Fonts */
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
   /* Border radius */
   --radius-dojo: 0.75rem;
@@ -121,7 +124,9 @@ body {
   overflow: hidden;
   background-color: var(--dojo-bg);
   color: var(--dojo-text);
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 /* ================================

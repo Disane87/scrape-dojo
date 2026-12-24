@@ -62,22 +62,74 @@ Handlebars.registerHelper('typeof', (value: any): string => {
   return typeof value;
 });
 
-// Registriere den JSONata-Helper
-Handlebars.registerHelper('jsonata', (data: any, expression: string) => {
+/** Context key under which an action collects the pending `jsonata` helper results. */
+export const PENDING_JSONATA = Symbol('pendingJsonata');
+
+const JSONATA_TOKEN = /@@jsonata:(\d+)@@/g;
+
+// JSONata evaluates asynchronously but Handlebars renders synchronously. The helper
+// therefore leaves a token behind that BaseAction.resolveAsyncParams() fills in.
+Handlebars.registerHelper(
+  'jsonata',
+  (data: any, expression: string, options: Handlebars.HelperOptions) => {
+    const pending: Promise<string>[] = options?.data?.root?.[PENDING_JSONATA];
+    if (!pending) return 'Error: jsonata is only available in action params';
+
+    pending.push(evaluateToString(data, expression));
+    return `@@jsonata:${pending.length - 1}@@`;
+  },
+);
+
+async function evaluateToString(
+  data: any,
+  expression: string,
+): Promise<string> {
   try {
-    // Erstelle den JSONata-Ausdruck
-    const expr = jsonata(expression);
-
-    // Wende den Ausdruck auf die JSON-Daten an
-    const result = expr.evaluate(data);
-
-    // Gib das Ergebnis als JSON-String zurück
-    return JSON.stringify(result);
+    return JSON.stringify(await jsonata(expression).evaluate(data)) ?? '';
   } catch (error) {
-    // Gib eine Fehlermeldung zurück, falls der Ausdruck fehlschlägt
     return `Error: ${error.message}`;
   }
-});
+}
+
+/** Replaces the tokens left by the `jsonata` helper, recursing into plain objects and arrays. */
+export function replaceJsonataTokens(
+  value: unknown,
+  results: string[],
+): unknown {
+  if (typeof value === 'string') {
+    return value.replace(JSONATA_TOKEN, (_, index) => results[Number(index)]);
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => replaceJsonataTokens(item, results));
+  }
+  if (value && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [
+        k,
+        replaceJsonataTokens(v, results),
+      ]),
+    );
+  }
+  return value;
+}
+
+const JSONATA_ESCAPES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '\\u0022',
+  '#x27': '\\u0027',
+  '#x60': '`',
+  '#x3D': '=',
+};
+
+/** Turns the HTML escapes Handlebars adds into ones that are valid inside a JSONata string. */
+export function htmlEscapesToJsonata(rendered: string): string {
+  return rendered.replace(
+    /&(amp|lt|gt|quot|#x27|#x60|#x3D);/g,
+    (_, name) => JSONATA_ESCAPES[name],
+  );
+}
 
 // Export Handlebars for use in other files
 export default Handlebars;

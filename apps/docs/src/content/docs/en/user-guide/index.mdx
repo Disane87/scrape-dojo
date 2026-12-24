@@ -9,7 +9,7 @@ import { Card, CardGrid, Aside, Tabs, TabItem, LinkCard } from '@astrojs/starlig
 
 Welcome to the user guide! Here you'll find everything you need to work productively with Scrape Dojo. Whether you're just getting started or already building complex workflows — this page gives you the overview and shows you where to find what.
 
-Scrape Dojo is a declarative web scraping and browser automation platform. You define your scrapes as JSONC configurations, and the platform takes care of the rest: launching browsers, executing actions, collecting data, saving results.
+Scrape Dojo is a declarative web scraping and browser automation platform. You build your scrapes in the visual editor or as JSONC files, and the platform takes care of the rest: launching browsers, executing actions, collecting data, saving results.
 
 ## 🚀 What Scrape Dojo can do
 
@@ -48,8 +48,8 @@ Actions are the building blocks of every scrape. Each action has a `name` (ident
 |--------|------------|
 | `extract` | Extracts data from a single element |
 | `extractAll` | Extracts data from multiple elements (returns an array) |
-| `get` | HTTP GET request to a URL |
-| `getAll` | Multiple HTTP GET requests in parallel |
+| `get` | Remembers an element for later actions |
+| `getAll` | Remembers several elements, usually for a loop |
 
 ### 🔄 Flow Control
 
@@ -76,7 +76,7 @@ Actions are the building blocks of every scrape. Each action has a `name` (ident
 | `download` | Downloads a file |
 | `fileExists` | Checks whether a file exists |
 | `notify` | Sends a notification to the UI |
-| `display` | Creates an artifact (JSON, table, image, etc.) for the run view |
+| `artifacts` | Creates an artifact (JSON, table, image, etc.) for the run view |
 
 <Aside type="tip">
 You can find the complete reference with all parameters and examples at [Actions Reference](/en/user-guide/actions/).
@@ -87,6 +87,16 @@ You can find the complete reference with all parameters and examples at [Actions
 Here are the key topics you should know about. Click through — each page explains a concept in detail with examples:
 
 <CardGrid>
+  <LinkCard
+    title="🧩 Workflow Editor"
+    description="Build workflows on a canvas instead of writing JSON"
+    href="/en/user-guide/workflow-editor/"
+  />
+  <LinkCard
+    title="🤖 AI Assistants & API"
+    description="Let AI assistants and your programs build and run workflows"
+    href="/en/user-guide/ai-assistants/"
+  />
   <LinkCard
     title="📐 Configuration Format"
     description="JSONC structure: scrapes, metadata, steps, and actions"
@@ -147,7 +157,7 @@ Imagine you want to collect product links from a page and then visit each produc
           // Result: list of URLs -> previousData.links
           "name": "links",
           "action": "extractAll",
-          "params": { "selector": ".product a", "attribute": "href" }
+          "params": { "selector": ".product a", "property": "href" }
         },
         {
           // Iterates over previousData.links

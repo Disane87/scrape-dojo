@@ -99,14 +99,13 @@ Now it gets interesting: open a product page, wait for it to load, collect all p
               "name": "wait-for-products",
               "action": "waitForSelector",
               "params": {
-                "selector": ".product-card",
-                "visible": true
+                "selector": ".product-card"
               }
             },
             {
-              // Collect all product cards as an array
-              "name": "get-product-elements",
-              "action": "extractAll",
+              // Collect all product cards → previousData.cards
+              "name": "cards",
+              "action": "getAll",
               "params": {
                 "selector": ".product-card"
               }
@@ -117,54 +116,56 @@ Now it gets interesting: open a product page, wait for it to load, collect all p
           "name": "Process products",
           "actions": [
             {
-              // Iterate over each product element
-              "name": "iterate-products",
+              // Iterate over each product card
+              "name": "cardLoop",
               "action": "loop",
               "params": {
-                "elementKey": "get-product-elements",
+                "elementKey": "cards",
                 "actions": [
                   {
-                    "name": "extract-name",
+                    "name": "productName",
                     "action": "extract",
                     "params": {
                       "selector": ".product-title",
-                      "scope": "currentElement"
+                      "element": "$loopItem"
                     }
                   },
                   {
-                    "name": "extract-price",
+                    "name": "productPrice",
                     "action": "extract",
                     "params": {
                       "selector": ".product-price",
-                      "scope": "currentElement"
+                      "element": "$loopItem"
+                    }
+                  },
+                  {
+                    // Add one clean row per product with JSONata
+                    "name": "products",
+                    "action": "transform",
+                    "params": {
+                      "expression": "$append(products, [{ 'name': productName, 'price': $number($replace(productPrice, /[^0-9.]/, '')) }])"
                     }
                   }
                 ]
               }
             },
             {
-              // Structure the raw data with JSONata
-              "name": "structure-data",
-              "action": "transform",
-              "params": {
-                "expression": "loopResults.{ 'name': extractName, 'price': $number($replace(extractPrice, '[^0-9,.]', '')) }"
-              }
-            },
-            {
-              // Save results to the database
+              // Save the results to the database, available in later runs
               "name": "save-results",
               "action": "storeData",
               "params": {
                 "key": "productScraper.products",
-                "value": "{{previousData.structureData}}"
+                "value": "{{previousData.products}}",
+                "persist": true
               }
             },
             {
-              // Display results as an artifact
+              // Display the results as a table
               "name": "show-results",
               "action": "artifacts",
               "params": {
-                "data": "{{previousData.structureData}}",
+                "data": "{{previousData.products}}",
+                "type": "table",
                 "title": "Extracted Products"
               }
             }
@@ -180,14 +181,14 @@ Now it gets interesting: open a product page, wait for it to load, collect all p
 
 1. **`navigate`** — Open the product page
 2. **`waitForSelector`** — Wait until `.product-card` elements are visible (important for SPAs!)
-3. **`extractAll`** — Collect all product cards as an array
+3. **`getAll`** — Collect all product cards as elements
 4. **`loop`** — Iterate over each element and extract name + price
-5. **`transform`** — Convert the raw data into clean objects with a JSONata expression
+5. **`transform`** — Runs inside the loop and adds one clean object per product with a JSONata expression
 6. **`storeData`** — Persist the results in the database (available across runs)
 7. **`artifacts`** — Display the results as a table in the run view
 
 <Aside type="note">
-The `scope: "currentElement"` in the extract actions inside the loop ensures that the search is limited to the current product card element — not the entire page.
+`"element": "$loopItem"` in the extract actions limits the search to the current product card instead of the entire page.
 </Aside>
 
 ## 🔐 Example 3: Login with File Download
@@ -218,12 +219,6 @@ The full package: login with secrets, optional OTP handling, iterate through a d
             "label": "Password",
             "secretRef": "portalPassword",
             "description": "Login password (from secret)"
-          },
-          {
-            "name": "downloadFolder",
-            "type": "string",
-            "default": "downloads/portal",
-            "label": "Download Folder"
           }
         ]
       },
@@ -242,8 +237,7 @@ The full package: login with secrets, optional OTP handling, iterate through a d
               "name": "wait-for-form",
               "action": "waitForSelector",
               "params": {
-                "selector": "form#login-form",
-                "visible": true
+                "selector": "form#login-form"
               }
             },
             {
@@ -277,45 +271,14 @@ The full package: login with secrets, optional OTP handling, iterate through a d
               }
             },
             {
-              // Check if an OTP field is present
-              "name": "check-otp-field",
-              "action": "extract",
+              // Asks for the code in the UI. Skipped when there is no OTP field.
+              "name": "otp",
+              "action": "waitForOtp",
               "params": {
                 "selector": "input[name='otp']",
-                "property": "tagName",
-                "optional": true
-              }
-            },
-            {
-              // If no OTP field → skip the rest of the step
-              "name": "skip-if-no-otp",
-              "action": "skipIf",
-              "params": {
-                "condition": "$not($exists(checkOtpField))"
-              }
-            },
-            {
-              // Wait for OTP input from the user (UI dialog)
-              "name": "wait-for-otp",
-              "action": "otpWait",
-              "params": {
+                "detectSelector": "input[name='otp']",
                 "message": "Please enter OTP code",
                 "timeout": 120000
-              }
-            },
-            {
-              "name": "enter-otp",
-              "action": "type",
-              "params": {
-                "selector": "input[name='otp']",
-                "text": "{{previousData.waitForOtp}}"
-              }
-            },
-            {
-              "name": "submit-otp",
-              "action": "click",
-              "params": {
-                "selector": "button#verify-otp"
               }
             }
           ]
@@ -334,61 +297,69 @@ The full package: login with secrets, optional OTP handling, iterate through a d
               "name": "wait-for-list",
               "action": "waitForSelector",
               "params": {
-                "selector": ".document-list",
-                "visible": true
+                "selector": ".document-list"
               }
             },
             {
-              "name": "get-documents",
-              "action": "extractAll",
+              "name": "documents",
+              "action": "getAll",
               "params": {
                 "selector": ".document-item"
               }
             },
             {
-              "name": "download-files",
+              "name": "documentLoop",
               "action": "loop",
               "params": {
-                "elementKey": "get-documents",
+                "elementKey": "documents",
                 "actions": [
                   {
-                    "name": "extract-filename",
+                    "name": "fileName",
                     "action": "extract",
                     "params": {
                       "selector": ".document-name",
-                      "scope": "currentElement"
+                      "element": "$loopItem"
                     }
                   },
                   {
-                    // Check if the file already exists
-                    "name": "check-exists",
+                    "name": "fileUrl",
+                    "action": "extract",
+                    "params": {
+                      "selector": "a.download-link",
+                      "property": "href",
+                      "element": "$loopItem"
+                    }
+                  },
+                  {
+                    // download puts files into a subfolder named after the scrape id
+                    "name": "alreadyThere",
                     "action": "fileExists",
                     "params": {
-                      "path": "{{variables.downloadFolder}}/{{previousData.extractFilename}}"
+                      "path": "./downloads/portal-downloader/{{previousData.fileName}}"
                     }
                   },
                   {
-                    // If yes → skip this iteration
+                    // If yes → continue with the next document
                     "name": "skip-if-exists",
                     "action": "skipIf",
                     "params": {
-                      "condition": "{{previousData.checkExists}}"
+                      "condition": "alreadyThere"
                     }
                   },
                   {
-                    "name": "click-download",
+                    "name": "savedFile",
                     "action": "download",
                     "params": {
-                      "selector": ".download-button",
-                      "scope": "currentElement",
-                      "folder": "{{variables.downloadFolder}}"
+                      "url": "{{previousData.fileUrl}}",
+                      "path": "./downloads",
+                      "filename": "{{previousData.fileName}}"
                     }
                   },
                   {
                     "name": "log-download",
                     "action": "logger",
                     "params": {
-                      "message": "Downloaded: {{previousData.extractFilename}}"
+                      "message": "Downloaded: {{previousData.fileName}}"
                     }
                   }
                 ]
@@ -398,7 +369,7 @@ The full package: login with secrets, optional OTP handling, iterate through a d
               "name": "log-complete",
               "action": "logger",
               "params": {
-                "message": "Download completed. {{previousData.getDocuments.length}} documents processed."
+                "message": "Download completed. {{previousData.documents.length}} documents processed."
               }
             }
           ]
@@ -412,10 +383,10 @@ The full package: login with secrets, optional OTP handling, iterate through a d
 **Here's what happens:**
 
 1. **Login step**: Open the login page, enter email and password from secrets, submit the form
-2. **OTP handling**: If an OTP field is detected, the scrape waits for the code to be entered via the UI. If not → `skipIf` skips the OTP actions
+2. **OTP handling**: If an OTP field is detected, the scrape waits for the code to be entered via the UI. If not, `waitForOtp` is skipped
 3. **Download step**: Load the document list and iterate over each document
 4. **Deduplication**: `fileExists` checks whether the file already exists — if so, `skipIf` kicks in and the download is skipped
-5. **Download**: New files are downloaded to the configured folder
+5. **Download**: New files end up in `./downloads/portal-downloader/`
 
 <Aside type="tip">
 **Secrets and variables**: The `email` and `password` variables use `secretRef` — the values are automatically loaded from the encrypted secrets. The user can still override them before starting in the UI dialog.

@@ -18,9 +18,10 @@ Hier findest du die vollständige Referenz aller Umgebungsvariablen in Scrape Do
 | `SCRAPE_DOJO_PORT`         | `3000`                  | API Server Port                                        |
 | `SCRAPE_DOJO_DOCKER_ENV`   | `false`                 | Docker-Modus aktivieren                                |
 | `SCRAPE_DOJO_TRUST_PROXY`  | `1`                     | Reverse Proxy Trust Level                              |
-| `SCRAPE_DOJO_CORS_ORIGIN`  | —                       | CORS Origins (kommasepariert)                          |
+| `SCRAPE_DOJO_CORS_ORIGIN`  | —                       | CORS Origins (kommasepariert), gilt auch für `/api/mcp` |
 | `SCRAPE_DOJO_FRONTEND_URL` | `http://localhost:4200` | Frontend URL für OIDC Redirects                        |
 | `SCRAPE_DOJO_PROXY_URL`    | —                       | Browser-Proxy-URL für alle Scraping-Anfragen (siehe unten) |
+| `SCRAPE_DOJO_DOWNLOAD_DIRS` | —                      | Weitere Ordner, aus denen die Oberfläche Dateien herunterladen darf (kommasepariert), `./downloads` ist immer erlaubt |
 | `EXPORT_OPENAPI`           | `false`                 | OpenAPI Spec beim Start exportieren                    |
 
 ### Browser Proxy
@@ -68,6 +69,13 @@ SCRAPE_DOJO_PROXY_URL=socks5://proxy.example.com:1080
   Alle unterstützten Datenbank-Treiber (SQLite, `mysql2` für MySQL/MariaDB und `pg` für PostgreSQL)
   sind im offiziellen Docker-Image enthalten. Setze einfach `DB_TYPE` entsprechend — eine zusätzliche
   Treiber-Installation oder ein eigenes Image-Build ist nicht erforderlich.
+</Aside>
+
+<Aside type="note">
+  Bei SQLite wird beim Speichern immer die ganze Datenbankdatei geschrieben. Eine einzelne Änderung wird sofort
+  gespeichert, viele Änderungen hintereinander (z.B. während eines Laufs) werden gesammelt und etwa einmal pro Sekunde
+  geschrieben. Beim normalen Beenden wird alles gespeichert. Nach einem Absturz oder Stromausfall kann die letzte Sekunde eines Laufs fehlen.
+  Für sehr große Datenmengen eignen sich PostgreSQL oder MySQL besser.
 </Aside>
 
 ## Verschlüsselung
@@ -120,6 +128,10 @@ SCRAPE_DOJO_PROXY_URL=socks5://proxy.example.com:1080
 | `SCRAPE_DOJO_AUTH_OIDC_REDIRECT_URI`  | `http://localhost:3000/auth/oidc/callback` | Callback URL nach Login                                |
 | `SCRAPE_DOJO_AUTH_OIDC_SCOPES`        | `openid profile email`                     | Angeforderte OAuth Scopes (Leerzeichen-separiert)      |
 | `SCRAPE_DOJO_AUTH_OIDC_PROVIDER_NAME` | `OIDC Provider`                            | Anzeigename des Providers in der UI                    |
+| `SCRAPE_DOJO_ALLOW_LOCAL_LOGIN`       | `true`                                     | `false` blendet die Anmeldung mit Passwort aus, es bleibt nur SSO |
+| `SCRAPE_DOJO_ALLOW_REGISTRATION`      | `true`                                     | `false` schaltet die Selbst-Registrierung mit Passwort ab |
+
+`SCRAPE_DOJO_ALLOW_LOCAL_LOGIN=false` wirkt nur, wenn OIDC eingerichtet ist, damit du dich nicht aussperrst. Die Registrierung ist dann ebenfalls aus. Siehe [Nur SSO](/de/developer/authentication/#nur-sso).
 
 ## Docker Container (PUID / PGID / UMASK)
 

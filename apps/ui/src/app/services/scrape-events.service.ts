@@ -1,4 +1,4 @@
-import { Injectable, NgZone, inject } from '@angular/core';
+import { Injectable, NgZone, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Subject, firstValueFrom } from 'rxjs';
 import { ScrapeEvent } from '@scrape-dojo/shared';
@@ -22,15 +22,24 @@ export class ScrapeEventsService {
   private readonly maxRetryDelay = 30000;
   private retryTimeout: ReturnType<typeof setTimeout> | null = null;
 
+  readonly isConnected = signal(false);
   readonly events$ = this.eventsSubject.asObservable();
+
+  constructor() {
+    // Seiten im Back/Forward-Cache halten ihre Verbindung offen. Nach sechs davon
+    // (HTTP/1.1-Limit pro Host) lädt der Browser gar nichts mehr.
+    window.addEventListener('pagehide', () => this.disconnect());
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) this.connect();
+    });
+  }
 
   connect(): void {
     if (this.eventSource || this.connecting) {
       return;
     }
 
-    const token = this.authService.getAccessToken();
-    if (!token) {
+    if (!this.authService.canUseApi()) {
       // Not authenticated -> don't start SSE (prevents noisy reconnect loops)
       return;
     }
@@ -51,6 +60,7 @@ export class ScrapeEventsService {
 
           this.eventSource.onopen = () => {
             this.retryCount = 0;
+            this.isConnected.set(true);
           };
 
           this.eventSource.onmessage = (event) => {
@@ -86,7 +96,7 @@ export class ScrapeEventsService {
 
             this.retryTimeout = setTimeout(() => {
               this.retryTimeout = null;
-              if (this.authService.getAccessToken()) {
+              if (this.authService.canUseApi()) {
                 this.connect();
               }
             }, delay);
@@ -109,7 +119,7 @@ export class ScrapeEventsService {
 
         this.retryTimeout = setTimeout(() => {
           this.retryTimeout = null;
-          if (this.authService.getAccessToken()) {
+          if (this.authService.canUseApi()) {
             this.connect();
           }
         }, delay);
@@ -153,6 +163,7 @@ export class ScrapeEventsService {
 
   private closeEventSource(): void {
     this.connecting = false;
+    this.isConnected.set(false);
     if (this.eventSource) {
       this.eventSource.onmessage = null;
       this.eventSource.onerror = null;
@@ -160,12 +171,5 @@ export class ScrapeEventsService {
       this.eventSource.close();
       this.eventSource = null;
     }
-  }
-
-  isConnected(): boolean {
-    return (
-      this.eventSource !== null &&
-      this.eventSource.readyState === EventSource.OPEN
-    );
   }
 }

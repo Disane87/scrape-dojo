@@ -36,10 +36,15 @@ eventSource.onerror = (error) => {
 
 ### Mit Authentifizierung
 
-Da die EventSource-API keine Custom Headers unterstützt, wird das JWT-Token als Query-Parameter übergeben:
+Die EventSource-API unterstützt keine Custom Headers. Hole zuerst ein Einmal-Ticket und übergib es als Query-Parameter. So steht dein Token nie in einer URL:
 
 ```javascript
-const eventSource = new EventSource('/api/events?access_token=YOUR_JWT_TOKEN');
+const response = await fetch('/api/events/ticket', {
+  method: 'POST',
+  headers: { Authorization: 'Bearer YOUR_JWT_TOKEN' },
+});
+const { ticket } = await response.json();
+const eventSource = new EventSource(`/api/events?ticket=${ticket}`);
 
 eventSource.onmessage = (event) => {
   const data = JSON.parse(event.data);
@@ -48,7 +53,7 @@ eventSource.onmessage = (event) => {
 ```
 
 <Aside type="note">
-Access Tokens haben eine kurze Lebensdauer (Standard: 15 Minuten). Plane automatische Reconnects ein, wenn der Token abläuft!
+Ein Ticket gilt nur einmal und nur kurz. Hole für jeden Reconnect ein neues.
 </Aside>
 
 ## Event-Typen
@@ -178,10 +183,13 @@ export class ScrapeEventsService {
 
   readonly events$ = this.eventsSubject.asObservable();
 
-  connect(token: string): void {
-    this.eventSource = new EventSource(
-      `/api/events?access_token=${token}`
-    );
+  async connect(token: string): Promise<void> {
+    const response = await fetch('/api/events/ticket', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const { ticket } = await response.json();
+    this.eventSource = new EventSource(`/api/events?ticket=${ticket}`);
 
     this.eventSource.onmessage = (event) => {
       const data: ScrapeEvent = JSON.parse(event.data);
@@ -285,11 +293,12 @@ Bei Fehlern wird der `status` auf `error` gesetzt und das `error`-Feld enthält 
 
 ```bash
 # Terminal 1: SSE-Verbindung öffnen
-curl -N -H "Accept: text/event-stream" \
-  "http://localhost:3000/api/events?access_token=$TOKEN"
+TICKET=$(curl -s -X POST http://localhost:3000/api/events/ticket \
+  -H "Authorization: Bearer $TOKEN" | jq -r .ticket)
+curl -N "http://localhost:3000/api/events?ticket=$TICKET"
 
 # Terminal 2: Scrape starten
-curl -X POST http://localhost:3000/api/scrape/my-workflow \
+curl -X POST http://localhost:3000/api/workflows/my-workflow/runs \
   -H "Authorization: Bearer $TOKEN"
 ```
 

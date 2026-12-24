@@ -37,6 +37,7 @@ services:
       - SCRAPE_DOJO_TRUST_PROXY=${SCRAPE_DOJO_TRUST_PROXY:-1}
       - SCRAPE_DOJO_CORS_ORIGIN=${SCRAPE_DOJO_CORS_ORIGIN:-}
       - SCRAPE_DOJO_FRONTEND_URL=${SCRAPE_DOJO_FRONTEND_URL:-http://localhost:8080}
+      - SCRAPE_DOJO_DOWNLOAD_DIRS=${SCRAPE_DOJO_DOWNLOAD_DIRS:-}
       - EXPORT_OPENAPI=${EXPORT_OPENAPI:-false}
 
       # ---- Database ----
@@ -81,6 +82,8 @@ services:
       - SCRAPE_DOJO_AUTH_OIDC_REDIRECT_URI=${SCRAPE_DOJO_AUTH_OIDC_REDIRECT_URI:-http://localhost:3000/auth/oidc/callback}
       - SCRAPE_DOJO_AUTH_OIDC_SCOPES=${SCRAPE_DOJO_AUTH_OIDC_SCOPES:-openid profile email}
       - SCRAPE_DOJO_AUTH_OIDC_PROVIDER_NAME=${SCRAPE_DOJO_AUTH_OIDC_PROVIDER_NAME:-OIDC Provider}
+      - SCRAPE_DOJO_ALLOW_LOCAL_LOGIN=${SCRAPE_DOJO_ALLOW_LOCAL_LOGIN:-true}
+      - SCRAPE_DOJO_ALLOW_REGISTRATION=${SCRAPE_DOJO_ALLOW_REGISTRATION:-true}
 
       # ---- Variables via ENV (prefix: SCRAPE_DOJO_VAR_) ----
       # These become global variables accessible in scrapes as {{variables.<name>}}

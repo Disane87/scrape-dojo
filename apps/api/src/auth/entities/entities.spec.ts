@@ -1,6 +1,7 @@
 import { UserEntity, UserRole, AuthProvider } from './user.entity';
 import { ApiKeyEntity } from './api-key.entity';
 import { TrustedDeviceEntity } from './trusted-device.entity';
+import { epochMs } from './epoch-ms.transformer';
 
 describe('Auth Entities', () => {
   describe('UserEntity', () => {
@@ -55,5 +56,11 @@ describe('Auth Entities', () => {
       expect(device.id).toBe('dev-1');
       expect(device.deviceFingerprint).toBe('fp-hash');
     });
+  });
+
+  it('should read create dates from any database', () => {
+    expect(epochMs.from('2026-01-31 12:00:00')).toBe(Date.UTC(2026, 0, 31, 12));
+    expect(epochMs.from('1769860800000')).toBe(1769860800000);
+    expect(epochMs.from(1769860800000)).toBe(1769860800000);
   });
 });

@@ -1,408 +1,178 @@
-import {
-  Component,
-  EventEmitter,
-  Input,
-  Output,
-  signal,
-  computed,
-  effect,
-} from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, computed, inject, model, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { TranslocoModule } from '@jsverse/transloco';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
+import {
+  ButtonComponent,
+  FormFieldComponent,
+  InputComponent,
+  SelectComponent,
+  TabComponent,
+  TabsComponent,
+} from '../shared';
 
-interface PresetSchedule {
-  label: string;
-  expression: string;
-  description: string;
-  icon: string;
+export type ScheduleType =
+  | 'every_minute'
+  | 'hourly'
+  | 'daily'
+  | 'weekly'
+  | 'monthly'
+  | 'custom';
+
+const isNumber = (part: string) => /^\d+$/.test(part);
+
+/** Welcher einfache Zeitplan steckt in dem Ausdruck? */
+export function scheduleType(expression: string): ScheduleType {
+  const [min, hour, dom, month, dow] = expression.trim().split(/\s+/);
+  if (month !== '*') return 'custom';
+  if ([min, hour, dom, dow].every((p) => p === '*')) return 'every_minute';
+  if (!isNumber(min)) return 'custom';
+  if (hour === '*') return dom === '*' && dow === '*' ? 'hourly' : 'custom';
+  if (!isNumber(hour)) return 'custom';
+  if (dom === '*' && dow === '*') return 'daily';
+  if (dom === '*') return /^[\d,-]+$/.test(dow) ? 'weekly' : 'custom';
+  return dow === '*' && isNumber(dom) ? 'monthly' : 'custom';
 }
+
+/** "1-3,5" → [1, 2, 3, 5]; die 7 steht in Cron ebenfalls für Sonntag */
+export function parseDays(dow: string): number[] {
+  const days = dow.split(',').flatMap((part) => {
+    const [from, to = from] = part.split('-').map(Number);
+    return Array.from({ length: to - from + 1 }, (_, i) => (from + i) % 7);
+  });
+  return [...new Set(days)].sort((a, b) => a - b);
+}
+
+const range = (from: number, to: number, label: (n: string) => string) =>
+  Array.from({ length: to - from + 1 }, (_, i) => ({
+    value: `${from + i}`,
+    label: label(`${from + i}`.padStart(2, '0')),
+  }));
 
 @Component({
   selector: 'app-cron-builder',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslocoModule],
+  imports: [
+    ButtonComponent,
+    FormFieldComponent,
+    FormsModule,
+    InputComponent,
+    SelectComponent,
+    TabComponent,
+    TabsComponent,
+    TranslocoModule,
+  ],
   templateUrl: './cron-builder.html',
-  styleUrls: ['./cron-builder.scss'],
 })
 export class CronBuilderComponent {
-  private initialized = false;
-
-  @Input() set expression(value: string) {
-    if (value && value !== this.cronExpression()) {
-      this.parseCronExpression(value);
-      this.initialized = true;
-    }
-  }
-  @Input() showPresets = true;
-
-  @Output() expressionChange = new EventEmitter<string>();
-
-  // Mode: simple (presets/UI) or advanced (raw expression)
-  mode = signal<'simple' | 'advanced'>('simple');
-
-  // Cron parts
-  minute = signal('0');
-  hour = signal('9');
-  dayOfMonth = signal('*');
-  month = signal('*');
-  dayOfWeek = signal('*');
-
-  // Simple mode selections
-  scheduleType = signal<
-    'every-minute' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'custom'
-  >('daily');
-  selectedHour = signal('9');
-  selectedMinute = signal('0');
-  selectedDays = signal<number[]>([1, 2, 3, 4, 5]); // Mon-Fri
-  selectedDayOfMonth = signal('1');
-
-  // Computed cron expression
-  cronExpression = computed(() => {
-    return `${this.minute()} ${this.hour()} ${this.dayOfMonth()} ${this.month()} ${this.dayOfWeek()}`;
+  private transloco = inject(TranslocoService);
+  private lang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
   });
 
-  // Human readable description
-  humanReadable = computed(() => {
-    const expr = this.cronExpression();
-    return this.generateDescription(expr);
+  expression = model.required<string>();
+
+  protected mode = signal('simple');
+  private parts = computed(() => {
+    const parts = this.expression().trim().split(/\s+/);
+    return Array.from({ length: 5 }, (_, i) => parts[i] || '*');
   });
+  protected type = computed(() => scheduleType(this.parts().join(' ')));
+  protected selectedDays = computed(() => parseDays(this.part(4)));
 
-  // Preset schedules
-  presets: PresetSchedule[] = [
-    {
-      label: 'Jede Minute',
-      expression: '* * * * *',
-      description: 'Läuft jede Minute',
-      icon: '⚡',
-    },
-    {
-      label: 'Stündlich',
-      expression: '0 * * * *',
-      description: 'Jede Stunde zur vollen Stunde',
-      icon: '🕐',
-    },
-    {
-      label: 'Täglich 9:00',
-      expression: '0 9 * * *',
-      description: 'Jeden Tag um 9:00 Uhr',
-      icon: '☀️',
-    },
-    {
-      label: 'Täglich 18:00',
-      expression: '0 18 * * *',
-      description: 'Jeden Tag um 18:00 Uhr',
-      icon: '🌙',
-    },
-    {
-      label: 'Werktags 9:00',
-      expression: '0 9 * * 1-5',
-      description: 'Montag bis Freitag um 9:00',
-      icon: '💼',
-    },
-    {
-      label: 'Wöchentlich',
-      expression: '0 9 * * 1',
-      description: 'Jeden Montag um 9:00',
-      icon: '📅',
-    },
-    {
-      label: 'Monatlich',
-      expression: '0 9 1 * *',
-      description: 'Am 1. jeden Monats um 9:00',
-      icon: '📆',
-    },
+  protected readonly presets = [
+    { key: 'every_minute', expression: '* * * * *' },
+    { key: 'hourly', expression: '0 * * * *' },
+    { key: 'daily_9', expression: '0 9 * * *' },
+    { key: 'daily_18', expression: '0 18 * * *' },
+    { key: 'workdays_9', expression: '0 9 * * 1-5' },
+    { key: 'weekly', expression: '0 9 * * 1' },
+    { key: 'monthly', expression: '0 9 1 * *' },
   ];
-
-  // Days of week
-  daysOfWeek = [
-    { value: 0, short: 'So', long: 'Sonntag' },
-    { value: 1, short: 'Mo', long: 'Montag' },
-    { value: 2, short: 'Di', long: 'Dienstag' },
-    { value: 3, short: 'Mi', long: 'Mittwoch' },
-    { value: 4, short: 'Do', long: 'Donnerstag' },
-    { value: 5, short: 'Fr', long: 'Freitag' },
-    { value: 6, short: 'Sa', long: 'Samstag' },
+  protected readonly fields = [
+    { key: 'minute', range: '0-59' },
+    { key: 'hour', range: '0-23' },
+    { key: 'day_of_month', range: '1-31' },
+    { key: 'month', range: '1-12' },
+    { key: 'day_of_week', range: '0-6' },
   ];
+  protected readonly hours = range(0, 23, (n) => `${n}:00`);
+  protected readonly minutes = range(0, 59, (n) => `:${n}`);
+  protected readonly days = range(1, 31, (n) => `${Number(n)}.`);
 
-  // Hours and minutes for dropdowns
-  hours = Array.from({ length: 24 }, (_, i) => i);
-  minutes = Array.from({ length: 60 }, (_, i) => i);
-  daysOfMonthList = Array.from({ length: 31 }, (_, i) => i + 1);
+  /** Montag zuerst, Namen kommen vom Browser */
+  protected weekdays = computed(() =>
+    [1, 2, 3, 4, 5, 6, 0].map((value) => ({
+      value,
+      short: this.dayName(value, 'short'),
+      long: this.dayName(value, 'long'),
+    })),
+  );
 
-  constructor() {
-    // Emit changes when expression updates (but only after initialization)
-    effect(() => {
-      const expr = this.cronExpression();
-      // Only emit after the component has been initialized with an external expression
-      if (this.initialized) {
-        this.expressionChange.emit(expr);
-      }
+  protected description = computed(() => {
+    this.lang();
+    const [min, hour, dom, , dow] = this.parts();
+    const type = this.type();
+    const time = `${hour.padStart(2, '0')}:${min.padStart(2, '0')}`;
+    const days =
+      type === 'weekly'
+        ? parseDays(dow)
+            .map((day) => this.dayName(day, 'long'))
+            .join(', ')
+        : '';
+    return this.transloco.translate(`cron.describe.${type}`, {
+      time,
+      days,
+      minute: min,
+      day: dom,
     });
+  });
+
+  protected part(index: number): string {
+    return this.parts()[index];
   }
 
-  parseCronExpression(expr: string) {
-    const parts = expr.trim().split(/\s+/);
-    if (parts.length >= 5) {
-      this.minute.set(parts[0]);
-      this.hour.set(parts[1]);
-      this.dayOfMonth.set(parts[2]);
-      this.month.set(parts[3]);
-      this.dayOfWeek.set(parts[4]);
-
-      // Try to detect schedule type
-      this.detectScheduleType();
-    }
+  protected setPart(index: number, value: string): void {
+    // Ein Leerzeichen im Feld würde alle folgenden Felder verschieben
+    const part = `${value}`.replace(/\s/g, '') || '*';
+    this.expression.set(
+      this.parts()
+        .map((old, i) => (i === index ? part : old))
+        .join(' '),
+    );
   }
 
-  detectScheduleType() {
-    const min = this.minute();
-    const hr = this.hour();
-    const dom = this.dayOfMonth();
-    const dow = this.dayOfWeek();
-
-    if (min === '*' && hr === '*' && dom === '*' && dow === '*') {
-      this.scheduleType.set('every-minute');
-    } else if (min !== '*' && hr === '*' && dom === '*' && dow === '*') {
-      this.scheduleType.set('hourly');
-      this.selectedMinute.set(min);
-    } else if (min !== '*' && hr !== '*' && dom === '*' && dow === '*') {
-      this.scheduleType.set('daily');
-      this.selectedMinute.set(min);
-      this.selectedHour.set(hr);
-    } else if (min !== '*' && hr !== '*' && dom === '*' && dow !== '*') {
-      this.scheduleType.set('weekly');
-      this.selectedMinute.set(min);
-      this.selectedHour.set(hr);
-      this.parseSelectedDays(dow);
-    } else if (min !== '*' && hr !== '*' && dom !== '*' && dow === '*') {
-      this.scheduleType.set('monthly');
-      this.selectedMinute.set(min);
-      this.selectedHour.set(hr);
-      this.selectedDayOfMonth.set(dom);
-    } else {
-      this.scheduleType.set('custom');
+  protected setType(type: ScheduleType): void {
+    if (type === 'custom') {
+      this.mode.set('advanced');
+      return;
     }
-  }
-
-  parseSelectedDays(dow: string) {
-    const days: number[] = [];
-    const parts = dow.split(',');
-
-    for (const part of parts) {
-      if (part.includes('-')) {
-        const [start, end] = part.split('-').map(Number);
-        for (let i = start; i <= end; i++) {
-          days.push(i);
-        }
-      } else {
-        days.push(Number(part));
-      }
-    }
-
-    this.selectedDays.set(days);
-  }
-
-  selectPreset(preset: PresetSchedule) {
-    this.initialized = true; // User interaction
-    this.parseCronExpression(preset.expression);
-    this.mode.set('simple');
-  }
-
-  updateScheduleType(
-    type: 'every-minute' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'custom',
-  ) {
-    this.initialized = true; // User interaction
-    this.scheduleType.set(type);
-    this.updateCronFromSimple();
-  }
-
-  updateCronFromSimple() {
-    const type = this.scheduleType();
-    const min = this.selectedMinute();
-    const hr = this.selectedHour();
-    const dom = this.selectedDayOfMonth();
-    const days = this.selectedDays();
-
-    switch (type) {
-      case 'every-minute':
-        this.minute.set('*');
-        this.hour.set('*');
-        this.dayOfMonth.set('*');
-        this.dayOfWeek.set('*');
-        break;
-
-      case 'hourly':
-        this.minute.set(min);
-        this.hour.set('*');
-        this.dayOfMonth.set('*');
-        this.dayOfWeek.set('*');
-        break;
-
-      case 'daily':
-        this.minute.set(min);
-        this.hour.set(hr);
-        this.dayOfMonth.set('*');
-        this.dayOfWeek.set('*');
-        break;
-
-      case 'weekly':
-        this.minute.set(min);
-        this.hour.set(hr);
-        this.dayOfMonth.set('*');
-        this.dayOfWeek.set(this.formatDaysOfWeek(days));
-        break;
-
-      case 'monthly':
-        this.minute.set(min);
-        this.hour.set(hr);
-        this.dayOfMonth.set(dom);
-        this.dayOfWeek.set('*');
-        break;
-    }
-  }
-
-  formatDaysOfWeek(days: number[]): string {
-    if (days.length === 0) return '*';
-    const sorted = [...days].sort((a, b) => a - b);
-    return sorted.join(',');
-  }
-
-  toggleDay(day: number) {
-    this.initialized = true; // User interaction
-    const current = this.selectedDays();
-    if (current.includes(day)) {
-      this.selectedDays.set(current.filter((d) => d !== day));
-    } else {
-      this.selectedDays.set([...current, day]);
-    }
-    this.updateCronFromSimple();
-  }
-
-  updateSimpleValue(field: 'minute' | 'hour' | 'dayOfMonth', value: string) {
-    this.initialized = true; // User interaction
-    switch (field) {
-      case 'minute':
-        this.selectedMinute.set(value);
-        break;
-      case 'hour':
-        this.selectedHour.set(value);
-        break;
-      case 'dayOfMonth':
-        this.selectedDayOfMonth.set(value);
-        break;
-    }
-    this.updateCronFromSimple();
-  }
-
-  updateAdvancedPart(
-    part: 'minute' | 'hour' | 'dayOfMonth' | 'month' | 'dayOfWeek',
-    value: string,
-  ) {
-    this.initialized = true; // User interaction
-    switch (part) {
-      case 'minute':
-        this.minute.set(value);
-        break;
-      case 'hour':
-        this.hour.set(value);
-        break;
-      case 'dayOfMonth':
-        this.dayOfMonth.set(value);
-        break;
-      case 'month':
-        this.month.set(value);
-        break;
-      case 'dayOfWeek':
-        this.dayOfWeek.set(value);
-        break;
-    }
-  }
-
-  generateDescription(expr: string): string {
-    const parts = expr.split(/\s+/);
-    if (parts.length < 5) return 'Ungültiger Ausdruck';
-
-    const [min, hr, dom, mon, dow] = parts;
-
-    // Every minute
-    if (
-      min === '*' &&
-      hr === '*' &&
-      dom === '*' &&
-      mon === '*' &&
-      dow === '*'
-    ) {
-      return 'Jede Minute';
-    }
-
-    // Hourly
-    if (hr === '*' && dom === '*' && mon === '*' && dow === '*') {
-      return min === '0'
-        ? 'Jede Stunde zur vollen Stunde'
-        : `Jede Stunde bei Minute ${min}`;
-    }
-
-    // Build description
-    let desc = '';
-
-    // Time part
-    if (hr !== '*' && min !== '*') {
-      const hourNum = parseInt(hr, 10);
-      const minNum = parseInt(min, 10);
-      desc = `Um ${hourNum.toString().padStart(2, '0')}:${minNum.toString().padStart(2, '0')} Uhr`;
-    }
-
-    // Day of week
-    if (dow !== '*' && dom === '*') {
-      const dayNames = this.formatDayNames(dow);
-      desc += ` jeden ${dayNames}`;
-    }
-
-    // Day of month
-    if (dom !== '*' && dow === '*') {
-      desc += ` am ${dom}. jeden Monats`;
-    }
-
-    // Both wildcards
-    if (dom === '*' && dow === '*') {
-      desc += ' jeden Tag';
-    }
-
-    return desc || expr;
-  }
-
-  formatDayNames(dow: string): string {
-    const dayMap: Record<number, string> = {
-      0: 'Sonntag',
-      1: 'Montag',
-      2: 'Dienstag',
-      3: 'Mittwoch',
-      4: 'Donnerstag',
-      5: 'Freitag',
-      6: 'Samstag',
+    const keep = (index: number, fallback: string) =>
+      isNumber(this.part(index)) ? this.part(index) : fallback;
+    const time = `${keep(0, '0')} ${keep(1, '9')}`;
+    const expressions: Record<Exclude<ScheduleType, 'custom'>, string> = {
+      every_minute: '* * * * *',
+      hourly: `${keep(0, '0')} * * * *`,
+      daily: `${time} * * *`,
+      weekly: `${time} * * 1-5`,
+      monthly: `${time} ${keep(2, '1')} * *`,
     };
+    this.expression.set(expressions[type]);
+  }
 
-    const days: number[] = [];
-    const parts = dow.split(',');
+  protected toggleDay(day: number): void {
+    const days = this.selectedDays();
+    const next = days.includes(day)
+      ? days.filter((d) => d !== day)
+      : [...days, day].sort((a, b) => a - b);
+    // Ohne Tag wäre es kein wöchentlicher Plan mehr
+    if (next.length > 0) this.setPart(4, next.join(','));
+  }
 
-    for (const part of parts) {
-      if (part.includes('-')) {
-        const [start, end] = part.split('-').map(Number);
-        for (let i = start; i <= end; i++) {
-          days.push(i);
-        }
-      } else {
-        days.push(Number(part));
-      }
-    }
-
-    // Check for weekdays
-    const weekdays = [1, 2, 3, 4, 5];
-    if (days.length === 5 && weekdays.every((d) => days.includes(d))) {
-      return 'Werktag (Mo-Fr)';
-    }
-
-    return days.map((d) => dayMap[d]).join(', ');
+  private dayName(day: number, weekday: 'short' | 'long'): string {
+    // Der 1.1.2023 war ein Sonntag
+    return new Date(2023, 0, 1 + day).toLocaleDateString(this.lang(), {
+      weekday,
+    });
   }
 }

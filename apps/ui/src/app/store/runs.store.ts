@@ -10,6 +10,14 @@ import { ScrapeService } from '../services/scrape.service';
 import { EntityStore } from './entity-store.base';
 import { ScrapesStore } from './scrapes.store';
 
+const UI_STATUS: Record<string, RunActionItem['status']> = {
+  running: 'running',
+  completed: 'success',
+  skipped: 'success',
+  error: 'failed',
+  failed: 'failed',
+};
+
 /**
  * Store für Run-History
  * Verwaltet alle Workflow-Ausführungen
@@ -18,6 +26,8 @@ import { ScrapesStore } from './scrapes.store';
 export class RunsStore extends EntityStore<RunHistoryItem> {
   private scrapeService = inject(ScrapeService);
   private scrapesStore = inject(ScrapesStore);
+  /** Events, die eintreffen, während die Struktur ihres Runs noch lädt */
+  private queuedEvents = new Map<string, ScrapeEvent[]>();
 
   constructor() {
     super({
@@ -39,6 +49,34 @@ export class RunsStore extends EntityStore<RunHistoryItem> {
         'error',
       ],
     });
+  }
+
+  /** Workflow starten. Der Run steht sofort im Store, Details kommen per SSE. */
+  start(scrapeId: string, variables?: Record<string, any>): string {
+    const id = `run-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+    this.add({
+      id,
+      scrapeId,
+      status: 'running',
+      trigger: 'manual',
+      startTime: Date.now(),
+      steps: [],
+    });
+
+    const finish = (status: 'success' | 'failed', error?: string) =>
+      this.updateWith(id, (run) => ({
+        ...run,
+        status,
+        endTime: run.endTime ?? Date.now(),
+        // Die per SSE gemeldete Ursache ist genauer als der HTTP-Fehler
+        error: run.error ?? error,
+      }));
+    this.scrapeService.runScrape(scrapeId, id, variables).subscribe({
+      next: ({ success, error }) =>
+        finish(success ? 'success' : 'failed', error),
+      error: (err) => finish('failed', err.error?.message ?? err.message),
+    });
+    return id;
   }
 
   /**
@@ -180,6 +218,12 @@ export class RunsStore extends EntityStore<RunHistoryItem> {
     const runId = event.runId;
     if (!runId) return;
 
+    const queue = this.queuedEvents.get(runId);
+    if (queue) {
+      queue.push(event);
+      return;
+    }
+
     switch (event.type) {
       case 'step-start':
       case 'step-complete':
@@ -204,48 +248,46 @@ export class RunsStore extends EntityStore<RunHistoryItem> {
   }
 
   /**
-   * Scrape-Start: Neuen Run hinzufügen oder existierenden aktualisieren
+   * Scrape-Start: Run anzeigen und seine Struktur vom Server holen
    */
   private handleScrapeStart(event: ScrapeEvent): void {
     if (!event.runId || !event.scrapeId) return;
 
-    const existingRun = this.getById(event.runId)();
-
-    if (existingRun) {
-      // Run existiert bereits, aktualisiere Status
-      this.updateWith(event.runId, (run) => ({
-        ...run,
-        status: 'running',
-        startTime: event.timestamp || Date.now(),
-      }));
+    const running = {
+      status: 'running' as const,
+      startTime: event.timestamp || Date.now(),
+    };
+    if (this.getById(event.runId)()) {
+      this.update(event.runId, running);
     } else {
-      // Neuen Run hinzufügen - Struktur wird vom Backend oder reconnect geladen
-      const scrape = this.scrapesStore.getById(event.scrapeId)();
-
-      const newRun: RunHistoryItem = {
+      this.add({
         id: event.runId,
         scrapeId: event.scrapeId,
-        status: 'running',
-        trigger: 'manual',
-        startTime: event.timestamp || Date.now(),
-        steps: scrape?.stepsCount
-          ? this.createEmptySteps(scrape.stepsCount)
-          : [],
-      };
-
-      this.add(newRun);
+        steps: [],
+        ...running,
+      });
     }
+
+    void this.loadRunStructure(event.runId);
   }
 
   /**
-   * Erstellt leere Step-Struktur für neuen Run
+   * Die Events nennen nur einzelne Steps und Actions. Alle geplanten kennt der Server.
    */
-  private createEmptySteps(count: number): RunStepItem[] {
-    return Array.from({ length: count }, (_, i) => ({
-      name: `Step ${i + 1}`,
-      status: 'pending',
-      actions: [],
-    }));
+  private async loadRunStructure(runId: string): Promise<void> {
+    this.queuedEvents.set(runId, []);
+    try {
+      const { steps, trigger } = await firstValueFrom(
+        this.scrapeService.getRun(runId),
+      );
+      this.update(runId, { steps, trigger });
+    } catch (error) {
+      console.warn(`Failed to load structure of run ${runId}:`, error);
+    } finally {
+      const queued = this.queuedEvents.get(runId) ?? [];
+      this.queuedEvents.delete(runId);
+      queued.forEach((event) => this.handleEvent(event));
+    }
   }
 
   /**
@@ -263,8 +305,10 @@ export class RunsStore extends EntityStore<RunHistoryItem> {
       error: event.error,
     }));
 
-    // Nach erfolgreichem Abschluss: Lade Debug-Daten und Artifacts
-    if (status === 'success' && event.scrapeId) {
+    // Debug-Daten und Artifacts laden — auch bei fehlgeschlagenen Runs.
+    // Vorher lief das nur bei status === 'success', also ausgerechnet dann
+    // nicht, wenn man die Daten zur Fehlersuche am dringendsten braucht.
+    if (event.scrapeId) {
       this.loadRunData(event.runId, event.scrapeId);
     }
   }
@@ -295,6 +339,17 @@ export class RunsStore extends EntityStore<RunHistoryItem> {
     }
   }
 
+  /** Step-Namen müssen nicht eindeutig sein, der Index ist es */
+  private isEventStep(
+    event: ScrapeEvent,
+    step: RunStepItem,
+    index: number,
+  ): boolean {
+    return event.stepIndex === undefined
+      ? step.name === event.stepName
+      : index === event.stepIndex;
+  }
+
   /**
    * Step-Events verarbeiten
    */
@@ -303,8 +358,8 @@ export class RunsStore extends EntityStore<RunHistoryItem> {
 
     this.updateWith(runId, (run) => ({
       ...run,
-      steps: run.steps?.map((step) => {
-        if (step.name !== event.stepName) return step;
+      steps: run.steps?.map((step, index) => {
+        if (!this.isEventStep(event, step, index)) return step;
 
         const updates: Partial<RunStepItem> = {};
 
@@ -335,8 +390,8 @@ export class RunsStore extends EntityStore<RunHistoryItem> {
 
     this.updateWith(runId, (run) => ({
       ...run,
-      steps: run.steps?.map((step) => {
-        if (step.name !== event.stepName) return step;
+      steps: run.steps?.map((step, index) => {
+        if (!this.isEventStep(event, step, index)) return step;
 
         return {
           ...step,
@@ -451,6 +506,7 @@ export class RunsStore extends EntityStore<RunHistoryItem> {
           loopPath,
           0,
           iterationStatus,
+          event.childActions,
         ),
       })),
     }));
@@ -468,14 +524,20 @@ export class RunsStore extends EntityStore<RunHistoryItem> {
     loopPath: Array<{ name: string; index: number }> = [],
     currentDepth: number = 0,
     iterationStatus: string = 'running',
+    childActions: ScrapeEvent['childActions'] = [],
   ): RunActionItem[] {
-    // Map status to UI status
-    const uiStatus =
-      iterationStatus === 'completed'
-        ? 'success'
-        : iterationStatus === 'failed'
-          ? 'failed'
-          : 'running';
+    const uiStatus = UI_STATUS[iterationStatus] ?? 'running';
+    const mergeChildren = (children: RunActionItem[] = []) =>
+      children.map((child, i) =>
+        childActions[i]
+          ? {
+              ...child,
+              status: UI_STATUS[childActions[i].status] ?? child.status,
+              error: childActions[i].error,
+              result: childActions[i].result,
+            }
+          : child,
+      );
 
     return actions.map((action) => {
       // Ziel-Loop gefunden
@@ -489,12 +551,13 @@ export class RunsStore extends EntityStore<RunHistoryItem> {
         if (existingIdx >= 0) {
           iterations[existingIdx] = {
             ...iterations[existingIdx],
-            status: uiStatus as 'running' | 'success' | 'failed',
+            status: uiStatus,
             value: loopValue,
+            childActions: mergeChildren(iterations[existingIdx].childActions),
             endTime:
-              iterationStatus === 'completed' || iterationStatus === 'failed'
-                ? Date.now()
-                : iterations[existingIdx].endTime,
+              uiStatus === 'running'
+                ? iterations[existingIdx].endTime
+                : Date.now(),
           };
         } else if (iterationStatus === 'running') {
           // Nur neue Iteration hinzufügen wenn Status "running" ist
@@ -523,7 +586,7 @@ export class RunsStore extends EntityStore<RunHistoryItem> {
             value: loopValue,
             status: 'running',
             startTime: Date.now(),
-            childActions: childActionsTemplate,
+            childActions: mergeChildren(childActionsTemplate),
           });
         }
 
@@ -553,6 +616,7 @@ export class RunsStore extends EntityStore<RunHistoryItem> {
           loopPath,
           currentDepth + 1,
           iterationStatus,
+          childActions,
         );
 
         const updatedIterations = (action.loopIterations || []).map(
@@ -569,6 +633,7 @@ export class RunsStore extends EntityStore<RunHistoryItem> {
                   loopPath,
                   currentDepth + 1,
                   iterationStatus,
+                  childActions,
                 ),
               };
             }
@@ -623,102 +688,5 @@ export class RunsStore extends EntityStore<RunHistoryItem> {
         endTime: run.endTime,
       });
     });
-  }
-
-  /**
-   * Runs eines bestimmten Scrapes
-   */
-  getRunsByScrapeId(scrapeId: string) {
-    return this.filter((run) => run.scrapeId === scrapeId);
-  }
-
-  /**
-   * Letzten Run eines Scrapes holen
-   */
-  getLatestRunForScrape(scrapeId: string) {
-    return this.filter((run) => run.scrapeId === scrapeId);
-  }
-
-  /**
-   * Step-Status in einem Run aktualisieren
-   */
-  updateStepStatus(
-    runId: string,
-    stepName: string,
-    status: 'pending' | 'running' | 'success' | 'failed',
-    startTime?: number,
-    endTime?: number,
-  ): void {
-    this.updateWith(runId, (run) => ({
-      ...run,
-      steps: run.steps?.map((step) =>
-        step.name === stepName
-          ? {
-              ...step,
-              status,
-              startTime: startTime ?? step.startTime,
-              endTime: endTime ?? step.endTime,
-            }
-          : step,
-      ),
-    }));
-  }
-
-  /**
-   * Action-Status in einem Run aktualisieren
-   */
-  updateActionStatus(
-    runId: string,
-    stepName: string,
-    actionName: string,
-    status: 'pending' | 'running' | 'success' | 'failed',
-    startTime?: number,
-    endTime?: number,
-    result?: any,
-    error?: string,
-  ): void {
-    this.updateWith(runId, (run) => ({
-      ...run,
-      steps: run.steps?.map((step) => {
-        if (step.name !== stepName) return step;
-        return {
-          ...step,
-          actions: step.actions?.map((action) => {
-            if (action.name !== actionName) return action;
-
-            // Bei Loop-Actions: Letzte Iteration abschließen
-            let loopIterations = action.loopIterations;
-            if (
-              loopIterations &&
-              loopIterations.length > 0 &&
-              (status === 'success' || status === 'failed')
-            ) {
-              const lastIteration = loopIterations[loopIterations.length - 1];
-              if (lastIteration.status === 'running') {
-                loopIterations = loopIterations.map((it, idx) =>
-                  idx === loopIterations!.length - 1
-                    ? {
-                        ...it,
-                        status: status as 'success' | 'failed',
-                        endTime: Date.now(),
-                      }
-                    : it,
-                );
-              }
-            }
-
-            return {
-              ...action,
-              status,
-              startTime: startTime ?? action.startTime,
-              endTime: endTime ?? action.endTime,
-              result: result ?? action.result,
-              error: error ?? action.error,
-              loopIterations,
-            };
-          }),
-        };
-      }),
-    }));
   }
 }

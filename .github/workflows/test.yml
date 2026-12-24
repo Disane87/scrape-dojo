@@ -35,6 +35,9 @@ jobs:
       - name: Run API tests with coverage
         run: cd apps/api && npx vitest run --coverage
 
+      - name: Run every action in a real browser
+        run: pnpm test:e2e nodes
+
       - name: Upload API coverage artifacts
         uses: actions/upload-artifact@v7
         if: always()

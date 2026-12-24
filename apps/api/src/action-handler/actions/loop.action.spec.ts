@@ -75,6 +75,30 @@ describe('LoopAction', () => {
       expect(result.iterations[0].status).toBe('completed');
     });
 
+    it('should keep what the actions of each iteration returned', async () => {
+      const inner = { iterations: [{ index: 0 }], total: 1, current: 1 };
+      action = createLoopAction(
+        {
+          elementKey: 'items',
+          actions: [
+            { name: 'price', action: 'extract', params: {} },
+            { name: 'pages', action: 'loop', params: {} },
+          ],
+          reverse: false,
+        },
+        new Map<string, any>([['items', ['a']]]),
+      );
+      mockHandleAction.mockImplementation(async ({ action: type }) =>
+        type === 'loop' ? inner : '9,99 €',
+      );
+
+      const [price, pages] = (await action.run()).iterations[0].childActions;
+
+      expect(price.result).toEqual({ result: '9,99 €' });
+      expect(pages.loopIterations).toEqual(inner.iterations);
+      expect(pages.result).toBeUndefined();
+    });
+
     it('should return empty result when no elements found', async () => {
       const previousData = new Map<string, any>();
 
@@ -318,6 +342,8 @@ describe('LoopAction', () => {
         'Element 1',
         'run-1',
         expect.any(Array),
+        'running',
+        [{ name: 'act', actionType: 'click', status: 'running' }],
       );
     });
 
@@ -351,6 +377,8 @@ describe('LoopAction', () => {
         '42',
         'run-1',
         expect.any(Array),
+        'running',
+        [{ name: 'act', actionType: 'click', status: 'running' }],
       );
     });
 

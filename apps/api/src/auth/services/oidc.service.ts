@@ -38,6 +38,8 @@ export class OidcService implements OnModuleInit {
   private readonly logger = new Logger(OidcService.name);
   private config: openidClient.Configuration | null = null;
   private oidcConfig: OidcConfig;
+  private readonly localLoginAllowed: boolean;
+  private readonly registrationAllowed: boolean;
   private codeVerifiers: Map<string, string> = new Map();
 
   constructor(private readonly configService: ConfigService) {
@@ -71,6 +73,33 @@ export class OidcService implements OnModuleInit {
         'OIDC Provider',
       ),
     };
+
+    // Ohne konfiguriertes OIDC bleibt der lokale Login offen, sonst käme niemand mehr
+    // hinein. Ein nur nicht erreichbarer Provider öffnet ihn dagegen nicht wieder.
+    const { enabled, issuerUrl, clientId } = this.oidcConfig;
+    const oidcConfigured = !!(enabled && issuerUrl && clientId);
+    const localLoginWanted = this.isAllowed('SCRAPE_DOJO_ALLOW_LOCAL_LOGIN');
+    if (!localLoginWanted && !oidcConfigured) {
+      this.logger.warn(
+        '⚠️ SCRAPE_DOJO_ALLOW_LOCAL_LOGIN=false is ignored because OIDC is not configured',
+      );
+    }
+    this.localLoginAllowed = localLoginWanted || !oidcConfigured;
+    this.registrationAllowed =
+      this.localLoginAllowed &&
+      this.isAllowed('SCRAPE_DOJO_ALLOW_REGISTRATION');
+  }
+
+  private isAllowed(key: string): boolean {
+    return this.configService.get<string>(key, 'true') !== 'false';
+  }
+
+  isLocalLoginAllowed(): boolean {
+    return this.localLoginAllowed;
+  }
+
+  isRegistrationAllowed(): boolean {
+    return this.registrationAllowed;
   }
 
   async onModuleInit() {

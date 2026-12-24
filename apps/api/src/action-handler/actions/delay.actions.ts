@@ -29,7 +29,7 @@ export class Delay extends BaseAction<DelayActionParams> {
     }
 
     if (isNaN(this.params.time)) {
-      throw new Error('Invalid time value');
+      throw new Error('"time" must be a number of milliseconds');
     }
 
     this.logger.log(`Delaying for ${this.params.time}ms`);

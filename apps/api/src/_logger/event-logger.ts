@@ -19,6 +19,7 @@ export class EventLogger extends ConsoleLogger {
     process.env.SCRAPE_DOJO_LOG_MAX_BYTES ?? 5_000_000,
   );
   private static initialized = false;
+  private static muted = false;
   private static trimTimer: NodeJS.Timeout | null = null;
 
   /**
@@ -234,6 +235,19 @@ export class EventLogger extends ConsoleLogger {
     }
   }
 
+  /**
+   * Schreibt in Konsole und Datei, aber nicht an die UI. Für Aufrufer, die ihr
+   * Event selbst senden, sonst stünde jede Zeile doppelt im Log-Fenster.
+   */
+  static withoutEvents(write: () => void): void {
+    EventLogger.muted = true;
+    try {
+      write();
+    } finally {
+      EventLogger.muted = false;
+    }
+  }
+
   log(message: unknown, context?: string) {
     super.log(message, context);
     this.emitLogEvent('log', message, context);
@@ -267,7 +281,7 @@ export class EventLogger extends ConsoleLogger {
     EventLogger.writeToFile(level, logMessage, logContext);
 
     // An EventsService senden (für SSE)
-    if (EventLogger.eventsService) {
+    if (EventLogger.eventsService && !EventLogger.muted) {
       EventLogger.eventsService.emitLog(level, logMessage, logContext);
     }
   }

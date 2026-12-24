@@ -1,0 +1,158 @@
+<ng-container *transloco="let t">
+  <header class="px-4 md:px-6 pt-3 border-b border-dojo-border bg-dojo-surface">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <a
+        routerLink="/"
+        class="flex items-center p-1.5 -mr-2 rounded-md text-dojo-text-muted hover:bg-dojo-surface-2 hover:text-dojo-text focus-visible:outline-none focus-visible:ring-2 ring-dojo-accent"
+        [attr.aria-label]="t('workflows.back')"
+        [title]="t('workflows.back')"
+      >
+        <iconify-icon
+          icon="lucide:arrow-left"
+          width="18"
+          height="18"
+        ></iconify-icon>
+      </a>
+      <app-scrape-icon
+        [icon]="metadata()?.icon"
+        [alt]="jobId()"
+        imgClass="size-7 rounded"
+        svgClass="size-6 text-dojo-text-muted"
+        iconSize="24"
+        [class.grayscale]="reason()"
+      />
+      <div class="flex-1 min-w-40">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-lg font-semibold">{{ jobId() }}</h1>
+          @if (reason(); as key) {
+          <app-badge icon="Ban" [pill]="true" variant="warning"
+            >{{ t(key) }}</app-badge
+          >
+          } @if (isRunning()) {
+          <app-badge variant="warning" [pill]="true" [dot]="true" [pulse]="true"
+            >{{ t('status.running') }}</app-badge
+          >
+          }
+        </div>
+        @if (metadata()?.description) {
+        <p class="text-sm text-dojo-text-muted truncate">
+          {{ metadata()!.description }}
+        </p>
+        }
+      </div>
+
+      <div class="flex items-center gap-2">
+        @if (hasCron()) {
+        <app-button
+          size="sm"
+          variant="ghost"
+          [icon]="schedule()?.scheduleEnabled ? 'CalendarCheck' : 'CalendarOff'"
+          [title]="t('workflow.hints.configure_schedule')"
+          (clicked)="openSchedule()"
+        >
+          <span class="hidden sm:inline"
+            >{{ schedule()?.scheduleEnabled && schedule()?.nextScheduledRun ?
+            (schedule()!.nextScheduledRun! | localeDate: 'short' : true) :
+            t('workflows.schedule_off') }}</span
+          >
+        </app-button>
+        } @if (editor.canEdit()) { @if (editor.dirty()) {
+        <app-icon-button
+          icon="RotateCcw"
+          [title]="t('editor.discard')"
+          (click)="editor.discardChanges()"
+        />
+        }
+        <app-button
+          size="sm"
+          icon="Save"
+          [loading]="editor.saving()"
+          [disabled]="!editor.dirty()"
+          (clicked)="editor.save()"
+          >{{ t(editor.dirty() ? 'common.save' : 'editor.saved') }}</app-button
+        >
+        } @if (isRunning()) {
+        <app-button variant="danger" size="sm" icon="Square" (clicked)="stop()"
+          >{{ t('workflow.buttons.stop') }}</app-button
+        >
+        } @else if (startable()) {
+        <app-button
+          variant="primary"
+          size="sm"
+          icon="Play"
+          [disabled]="!editor.draft()"
+          (clicked)="run()"
+          >{{ t('workflow.buttons.run') }}</app-button
+        >
+        }
+      </div>
+    </div>
+
+    <app-tabs
+      class="block mt-1 -mb-px"
+      [activeTab]="tab()"
+      (activeTabChange)="open($event)"
+    >
+      <app-tab
+        id="editor"
+        icon="Workflow"
+        [label]="t('workflow.tabs.editor')"
+      />
+      <app-tab
+        id="runs"
+        icon="History"
+        [label]="t('workflow.tabs.runs')"
+        [badge]="runCount() || undefined"
+      />
+      <app-tab
+        id="variables"
+        icon="Variable"
+        [label]="t('workflow.tabs.variables')"
+      />
+      <app-tab id="code" icon="Code" [label]="t('workflow.tabs.code')" />
+    </app-tabs>
+  </header>
+
+  @if (editor.outdated()) {
+  <app-alert variant="warning" class="block m-3">
+    {{ t('editor.outdated') }}
+    <span class="flex gap-2 mt-2">
+      <app-button size="sm" (clicked)="editor.load(jobId())"
+        >{{ t('editor.load_latest') }}</app-button
+      >
+      <app-button size="sm" variant="ghost" (clicked)="editor.save(true)"
+        >{{ t('editor.overwrite') }}</app-button
+      >
+    </span>
+  </app-alert>
+  } @if (editor.error()) {
+  <app-alert
+    class="block m-3"
+    [dismissible]="true"
+    (dismissed)="editor.error.set('')"
+    >{{ editor.error() }}</app-alert
+  >
+  }
+
+  <div class="flex-1 min-h-0">
+    @switch (tab()) { @case ('runs') {
+    <app-runs-view class="p-4 md:p-6" [scrapeId]="jobId()" />
+    } @case ('variables') {
+    <div class="h-full overflow-auto p-4 md:p-6">
+      <app-workflow-variables [workflowId]="jobId()" />
+    </div>
+    } @default { @if (editor.draft(); as draft) { @if (tab() === 'code') {
+    <app-json-editor
+      class="p-4 md:p-6"
+      [data]="draft"
+      [editable]="editor.canEdit()"
+      [fileName]="editor.document()?.file ?? ''"
+      (dataChange)="setCode($event)"
+    />
+    } @else {
+    <app-workflow-editor />
+    } } @else if (!editor.error()) {
+    <div class="flex justify-center py-16"><app-spinner size="lg" /></div>
+    } } }
+  </div>
+</ng-container>

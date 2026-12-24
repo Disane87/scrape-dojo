@@ -1,10 +1,4 @@
-import {
-  Component,
-  CUSTOM_ELEMENTS_SCHEMA,
-  AfterViewChecked,
-  ElementRef,
-  inject,
-} from '@angular/core';
+import { Component, AfterViewChecked, ElementRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { BaseArtifactComponent } from './base-artifact.component';
@@ -14,7 +8,6 @@ import { FilesService } from '../../../services/files.service';
   selector: 'app-card-artifact',
   standalone: true,
   imports: [CommonModule],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     @if (artifact().flush) {
       <!-- Flush/Compact List Style -->

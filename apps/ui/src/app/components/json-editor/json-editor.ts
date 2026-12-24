@@ -1,21 +1,24 @@
 import {
+  computed,
   Component,
+  EventEmitter,
   Input,
   Output,
-  EventEmitter,
   signal,
   effect,
   OnInit,
   OnDestroy,
   PLATFORM_ID,
   inject,
-  CUSTOM_ELEMENTS_SCHEMA,
 } from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { isPlatformBrowser } from '@angular/common';
 import { ThemeService } from '../../services/theme.service';
 import { TranslocoModule } from '@jsverse/transloco';
-import 'iconify-icon';
+import {
+  CopyButtonComponent,
+  IconButtonComponent,
+  SpinnerComponent,
+} from '../shared';
 
 declare const monaco: typeof import('monaco-editor');
 
@@ -188,8 +191,12 @@ const DOJO_LIGHT_THEME: import('monaco-editor').editor.IStandaloneThemeData = {
 @Component({
   selector: 'app-json-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslocoModule],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  imports: [
+    CopyButtonComponent,
+    IconButtonComponent,
+    SpinnerComponent,
+    TranslocoModule,
+  ],
   templateUrl: './json-editor.html',
   styleUrl: './json-editor.scss',
   host: {
@@ -204,34 +211,35 @@ export class JsonEditorComponent implements OnInit, OnDestroy {
   private editorContainer: HTMLElement | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private initTimeout: ReturnType<typeof setTimeout> | null = null;
-  private copiedTimeout: ReturnType<typeof setTimeout> | null = null;
   private themesRegistered = false;
   private editorReady = signal(false);
 
   @Input()
   set data(value: unknown) {
     this._data.set(value);
-    if (this.editor && !this.isEditing()) {
+    // Eigene Eingaben nicht neu formatieren, sonst springt die Schreibmarke
+    if (this.editor && value !== this.emitted) {
       const json = JSON.stringify(value, null, 2);
       if (this.editor.getValue() !== json) {
+        this.replacing = true;
         this.editor.setValue(json);
+        this.replacing = false;
       }
     }
   }
 
-  @Input() readOnly = true;
-  @Input() showMinimap = false;
   @Input() fileName = 'config.jsonc';
-
+  @Input() editable = false;
+  /** Neuer Inhalt, sobald er gültiges JSON ist */
   @Output() dataChange = new EventEmitter<unknown>();
-  @Output() validationError = new EventEmitter<string | null>();
+
+  protected invalid = signal(false);
+  private emitted: unknown;
+  private replacing = false;
 
   private _data = signal<unknown>(null);
+  protected json = computed(() => JSON.stringify(this._data(), null, 2));
 
-  isEditing = signal(false);
-  hasChanges = signal(false);
-  error = signal<string | null>(null);
-  copied = signal(false);
   isLoading = signal(true);
   wordWrap = signal(false);
 
@@ -256,10 +264,6 @@ export class JsonEditorComponent implements OnInit, OnDestroy {
     if (this.initTimeout) {
       clearTimeout(this.initTimeout);
       this.initTimeout = null;
-    }
-    if (this.copiedTimeout) {
-      clearTimeout(this.copiedTimeout);
-      this.copiedTimeout = null;
     }
     this.resizeObserver?.disconnect();
     this.editor?.dispose();
@@ -337,9 +341,9 @@ export class JsonEditorComponent implements OnInit, OnDestroy {
       value: JSON.stringify(this._data(), null, 2),
       language: 'json',
       theme: currentTheme,
-      readOnly: this.readOnly,
+      readOnly: !this.editable,
       automaticLayout: true,
-      minimap: { enabled: this.showMinimap },
+      minimap: { enabled: false },
       scrollBeyondLastLine: false,
       fontSize: 13,
       fontFamily: "'JetBrains Mono', 'Fira Code', 'Consolas', monospace",
@@ -360,27 +364,21 @@ export class JsonEditorComponent implements OnInit, OnDestroy {
         verticalScrollbarSize: 10,
         horizontalScrollbarSize: 10,
       },
-      suggestOnTriggerCharacters: true,
-      quickSuggestions: true,
-      formatOnPaste: true,
-      formatOnType: true,
     });
 
-    // Listen for changes
     this.editor.onDidChangeModelContent(() => {
-      this.hasChanges.set(true);
-      this.validateJson();
-    });
-
-    // Listen for focus
-    this.editor.onDidFocusEditorText(() => {
-      if (!this.readOnly) {
-        this.isEditing.set(true);
+      if (this.replacing) {
+        this.invalid.set(false);
+        return;
       }
-    });
-
-    this.editor.onDidBlurEditorText(() => {
-      this.isEditing.set(false);
+      try {
+        this.emitted = JSON.parse(this.editor!.getValue());
+        this.invalid.set(false);
+      } catch {
+        this.invalid.set(true);
+        return;
+      }
+      this.dataChange.emit(this.emitted);
     });
 
     // Setup resize observer
@@ -393,44 +391,10 @@ export class JsonEditorComponent implements OnInit, OnDestroy {
     this.editorReady.set(true);
   }
 
-  private validateJson() {
-    if (!this.editor) return;
-
-    const value = this.editor.getValue();
-    try {
-      JSON.parse(value);
-      this.error.set(null);
-      this.validationError.emit(null);
-    } catch (e) {
-      const errorMsg = e instanceof Error ? e.message : 'Invalid JSON';
-      this.error.set(errorMsg);
-      this.validationError.emit(errorMsg);
-    }
-  }
-
-  formatDocument() {
-    if (!this.editor) return;
-    this.editor.getAction('editor.action.formatDocument')?.run();
-  }
-
   toggleWordWrap() {
     this.wordWrap.update((v) => !v);
     this.editor?.updateOptions({
       wordWrap: this.wordWrap() ? 'on' : 'off',
-    });
-  }
-
-  copyToClipboard() {
-    if (!this.editor) return;
-
-    const value = this.editor.getValue();
-    navigator.clipboard.writeText(value).then(() => {
-      this.copied.set(true);
-      if (this.copiedTimeout) clearTimeout(this.copiedTimeout);
-      this.copiedTimeout = setTimeout(() => {
-        this.copiedTimeout = null;
-        this.copied.set(false);
-      }, 2000);
     });
   }
 
@@ -442,26 +406,6 @@ export class JsonEditorComponent implements OnInit, OnDestroy {
   collapseAll() {
     if (!this.editor) return;
     this.editor.getAction('editor.foldAll')?.run();
-  }
-
-  saveChanges() {
-    if (!this.editor || this.error()) return;
-
-    try {
-      const parsed = JSON.parse(this.editor.getValue());
-      this.dataChange.emit(parsed);
-      this.hasChanges.set(false);
-    } catch {
-      // Already handled by validation
-    }
-  }
-
-  discardChanges() {
-    if (!this.editor) return;
-
-    this.editor.setValue(JSON.stringify(this._data(), null, 2));
-    this.hasChanges.set(false);
-    this.error.set(null);
   }
 
   goToLine() {

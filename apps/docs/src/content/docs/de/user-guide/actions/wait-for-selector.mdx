@@ -1,6 +1,6 @@
 ---
 title: waitForSelector
-description: Warte bis ein Element auf der Seite erscheint
+description: Warte bis ein Element auf der Seite erscheint oder verschwindet
 sidebar:
   order: 14
 ---
@@ -18,6 +18,7 @@ Das ist super nützlich bei Seiten, die Inhalte dynamisch nachladen, z.B. nach e
 | `selector` | `string` | Ja | CSS-Selektor des Elements, auf das gewartet werden soll |
 | `timeout` | `number` | Nein | Timeout in Millisekunden (Standard: 30000) |
 | `optional` | `boolean` | Nein | Wenn `true`, wird kein Fehler geworfen, falls das Element nicht erscheint |
+| `hidden` | `boolean` | Nein | Wenn `true`, wird gewartet, bis das Element **verschwunden** oder nicht mehr sichtbar ist (Standard: `false`) |
 | `condition` | `string` | Nein | Handlebars-Template — der Wait wird nur ausgeführt, wenn die Bedingung `"true"` ergibt |
 
 <Aside type="tip">
@@ -30,9 +31,12 @@ Setze `optional: true`, wenn du nicht sicher bist, ob das Element überhaupt auf
 
 ```jsonc
 {
-  "type": "waitForSelector",
-  "description": "Warte bis die Ergebnisse geladen sind",
-  "selector": ".search-results"
+  // Warte bis die Ergebnisse geladen sind
+  "name": "waitForResults",
+  "action": "waitForSelector",
+  "params": {
+    "selector": ".search-results"
+  }
 }
 ```
 
@@ -40,23 +44,45 @@ Setze `optional: true`, wenn du nicht sicher bist, ob das Element überhaupt auf
 
 ```jsonc
 {
-  "type": "waitForSelector",
-  "description": "Warte auf Cookie-Banner (falls vorhanden)",
-  "selector": "#cookie-consent-dialog",
-  "timeout": 5000,
-  "optional": true
+  // Warte auf Cookie-Banner (falls vorhanden)
+  "name": "cookieBanner",
+  "action": "waitForSelector",
+  "params": {
+    "selector": "#cookie-consent-dialog",
+    "timeout": 5000,
+    "optional": true
+  }
 }
 ```
+
+**Warten, bis eine Ladeanzeige verschwunden ist:**
+
+```jsonc
+{
+  "name": "waitForLoader",
+  "action": "waitForSelector",
+  "params": {
+    "selector": ".loading-spinner",
+    "hidden": true,
+    "timeout": 10000
+  }
+}
+```
+
+Ist das Element gar nicht erst da, geht es sofort weiter.
 
 **Bedingter Wait mit Condition:**
 
 ```jsonc
 {
-  "type": "waitForSelector",
-  "description": "Nur warten wenn Login nötig",
-  "selector": "#otp-input",
-  "timeout": 10000,
-  "condition": "{{needsLogin}}"
+  // Nur warten wenn Login nötig
+  "name": "waitForOtpField",
+  "action": "waitForSelector",
+  "params": {
+    "selector": "#otp-input",
+    "timeout": 10000,
+    "condition": "{{needsLogin}}"
+  }
 }
 ```
 
@@ -68,4 +94,4 @@ Wenn `optional` auf `false` steht (Standard) und das Element nicht innerhalb des
 
 - Der Standard-Timeout von 30 Sekunden ist für die meisten Seiten ausreichend. Bei langsamen APIs oder großen Seiten kannst du ihn aber ruhig erhöhen.
 - Nutze `condition` zusammen mit Variablen oder vorherigen Ergebnissen, um Waits nur dann auszuführen, wenn sie wirklich nötig sind.
-- `waitForSelector` gibt `true` zurück, wenn das Element gefunden wurde, und `false`, wenn es optional war und nicht gefunden wurde.
+- `waitForSelector` gibt `true` zurück, wenn das Element gefunden wurde (mit `hidden`: verschwunden ist), und `false`, wenn es optional war und die Zeit abgelaufen ist.

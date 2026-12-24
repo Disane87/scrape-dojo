@@ -7,6 +7,7 @@ const mockAuthService: any = {
   isAdmin: vi.fn(),
   isSessionValidated: vi.fn(),
   checkSetupRequired: vi.fn(),
+  loadOidcConfig: vi.fn(),
 };
 const mockRouter: any = {
   navigate: vi.fn(),
@@ -39,23 +40,33 @@ describe('Auth Guards', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     injectCallCount = 0;
+    mockAuthService.loadOidcConfig.mockResolvedValue({ authEnabled: true });
   });
 
   describe('authGuard', () => {
-    it('should return true when user has access token', () => {
+    it('should return true when user has access token', async () => {
       mockAuthService.getAccessToken.mockReturnValue('valid-token');
-      const result = authGuard(mockRoute, mockState);
+      const result = await authGuard(mockRoute, mockState);
       expect(result).toBe(true);
     });
 
-    it('should redirect to login when no access token', () => {
+    it('should redirect to login when no access token', async () => {
       mockAuthService.getAccessToken.mockReturnValue(null);
-      const result = authGuard(mockRoute, mockState);
+      const result = await authGuard(mockRoute, mockState);
       expect(result).toBe(false);
       expect(mockRouter.navigate).toHaveBeenCalledWith(['/login'], {
         queryParams: { returnUrl: '/dashboard' },
       });
     });
+  });
+
+  it('should skip the login when the API runs without authentication', async () => {
+    mockAuthService.getAccessToken.mockReturnValue(null);
+    mockAuthService.loadOidcConfig.mockResolvedValue({ authEnabled: false });
+
+    expect(await authGuard(mockRoute, mockState)).toBe(true);
+    expect(await guestGuard(mockRoute, mockState)).toBe(false);
+    expect(mockRouter.navigate).toHaveBeenCalledExactlyOnceWith(['/']);
   });
 
   describe('adminGuard', () => {
@@ -85,25 +96,25 @@ describe('Auth Guards', () => {
   });
 
   describe('guestGuard', () => {
-    it('should return true when not authenticated', () => {
+    it('should return true when not authenticated', async () => {
       mockAuthService.isAuthenticated.mockReturnValue(false);
       mockAuthService.isSessionValidated.mockReturnValue(false);
-      const result = guestGuard(mockRoute, mockState);
+      const result = await guestGuard(mockRoute, mockState);
       expect(result).toBe(true);
     });
 
-    it('should redirect to home when authenticated and validated', () => {
+    it('should redirect to home when authenticated and validated', async () => {
       mockAuthService.isAuthenticated.mockReturnValue(true);
       mockAuthService.isSessionValidated.mockReturnValue(true);
-      const result = guestGuard(mockRoute, mockState);
+      const result = await guestGuard(mockRoute, mockState);
       expect(result).toBe(false);
       expect(mockRouter.navigate).toHaveBeenCalledWith(['/']);
     });
 
-    it('should allow when authenticated but session not validated', () => {
+    it('should allow when authenticated but session not validated', async () => {
       mockAuthService.isAuthenticated.mockReturnValue(true);
       mockAuthService.isSessionValidated.mockReturnValue(false);
-      const result = guestGuard(mockRoute, mockState);
+      const result = await guestGuard(mockRoute, mockState);
       expect(result).toBe(true);
     });
   });

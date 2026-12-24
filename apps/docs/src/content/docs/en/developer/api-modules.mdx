@@ -92,11 +92,11 @@ Event types: `scrape-start`, `scrape-end`, `step-status`, `action-status`, `loop
 
 ## 6. SecretsModule
 
-Manages encrypted secrets with AES-256-CBC:
+Manages encrypted secrets with AES-256-GCM:
 
 | Aspect | Details |
 |--------|---------|
-| **Encryption** | AES-256-CBC with `SCRAPE_DOJO_ENCRYPTION_KEY` |
+| **Encryption** | AES-256-GCM with `SCRAPE_DOJO_ENCRYPTION_KEY` |
 | **Storage** | Encrypted in the database (SecretEntity) |
 | **Access** | `{{secrets.name}}` in templates — decrypted at runtime |
 | **ENV Import** | `SCRAPE_DOJO_SECRET_*` variables are imported on startup |
@@ -127,7 +127,7 @@ Enables time-based scrape execution:
 | **Cron Expressions** | Standard cron syntax via `cron-parser` |
 | **Timezones** | Full timezone support (e.g., `Europe/Berlin`) |
 | **Next Execution** | Automatically calculates the next scheduled time |
-| **Management** | Via the UI or the `/api/scrape/:id/schedule` API |
+| **Management** | Via the UI or the `/api/scrapes/:id/schedule` API |
 
 The scheduler regularly checks whether a scrape is due and starts it automatically.
 

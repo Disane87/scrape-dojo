@@ -26,7 +26,8 @@ export class PuppeteerService implements OnModuleDestroy {
 
   // Abort-Flag für laufende Scrapes
   private _aborted = false;
-  private popupBlockerRegistered = false;
+  private popupBlockerBrowser: Browser | null = null;
+  private openingOwnPage = false;
 
   constructor() {
     // Hier kannst du die gewünschten Argumente anpassen
@@ -91,7 +92,7 @@ export class PuppeteerService implements OnModuleDestroy {
     }
 
     // Wenn Browser bereits läuft und verbunden ist, zurückgeben
-    if (this.browser?.isConnected()) {
+    if (this.browser?.connected) {
       return this.browser;
     }
 
@@ -126,7 +127,7 @@ export class PuppeteerService implements OnModuleDestroy {
    * Schließt alle offenen Pages ohne den Browser zu beenden
    */
   public async closeAllPages(): Promise<void> {
-    if (!this.browser?.isConnected()) {
+    if (!this.browser?.connected) {
       return;
     }
 
@@ -277,11 +278,21 @@ export class PuppeteerService implements OnModuleDestroy {
     return null;
   }
 
+  /** Öffnet eine eigene Page, ohne dass der Popup-Blocker sie wieder schließt. */
+  private async openPage(browser: Browser): Promise<puppeteer.Page> {
+    this.openingOwnPage = true;
+    try {
+      return await browser.newPage();
+    } finally {
+      this.openingOwnPage = false;
+    }
+  }
+
   // Methode, um eine Seite zu erhalten - verwendet existierende oder erstellt neue
   public async newPage(): Promise<puppeteer.Page> {
     const browser = await this.getBrowser();
 
-    this.logger.log(`🌐 Browser connected: ${browser.isConnected()}`);
+    this.logger.log(`🌐 Browser connected: ${browser.connected}`);
 
     // Prüfe ob bereits eine Seite existiert (vom Browser-Start)
     const pages = await browser.pages();
@@ -310,7 +321,7 @@ export class PuppeteerService implements OnModuleDestroy {
     } else {
       // Andernfalls erstelle neue Page
       this.logger.log('📃 Creating new page');
-      this.currentPage = await browser.newPage();
+      this.currentPage = await this.openPage(browser);
     }
 
     // Prüfe ob Page noch gültig ist bevor wir sie konfigurieren
@@ -318,8 +329,12 @@ export class PuppeteerService implements OnModuleDestroy {
       this.logger.warn(
         '⚠️ Page was closed before configuration, creating new one',
       );
-      this.currentPage = await browser.newPage();
+      this.currentPage = await this.openPage(browser);
     }
+
+    // Die Version muss zum echten Browser passen, sonst fällt der Scraper auf
+    const major = /\d+/.exec(await browser.version())?.[0];
+    const userAgent = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
 
     try {
       await this.currentPage.setViewport({
@@ -327,10 +342,7 @@ export class PuppeteerService implements OnModuleDestroy {
         height: 1080,
         deviceScaleFactor: 1,
       });
-      // Aktueller User-Agent (Chrome 131, Dezember 2025)
-      await this.currentPage.setUserAgent(
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-      );
+      await this.currentPage.setUserAgent({ userAgent });
     } catch (error) {
       // Wenn die Page während der Konfiguration geschlossen wurde, erstelle eine neue
       if (
@@ -340,25 +352,23 @@ export class PuppeteerService implements OnModuleDestroy {
         this.logger.warn(
           '⚠️ Page closed during configuration, creating new page',
         );
-        this.currentPage = await browser.newPage();
+        this.currentPage = await this.openPage(browser);
         await this.currentPage.setViewport({
           width: 1920,
           height: 1080,
           deviceScaleFactor: 1,
         });
-        await this.currentPage.setUserAgent(
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        );
+        await this.currentPage.setUserAgent({ userAgent });
       } else {
         throw error;
       }
     }
 
-    // Registriere Popup-Blocker nur einmal
-    if (!this.popupBlockerRegistered) {
+    // Registriere Popup-Blocker einmal pro Browser-Instanz
+    if (this.popupBlockerBrowser !== browser) {
       this.logger.log('🛡️ Registering popup blocker');
       browser.on('targetcreated', async (target) => {
-        if (target.type() === 'page') {
+        if (target.type() === 'page' && !this.openingOwnPage) {
           const newPage = await target.page();
           if (newPage && newPage !== this.currentPage) {
             this.logger.log('🚫 Closing popup page');
@@ -366,7 +376,7 @@ export class PuppeteerService implements OnModuleDestroy {
           }
         }
       });
-      this.popupBlockerRegistered = true;
+      this.popupBlockerBrowser = browser;
     }
 
     this.logger.log(`✅ Page ready: ${this.currentPage.url()}`);

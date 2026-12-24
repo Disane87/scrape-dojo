@@ -9,7 +9,7 @@ import { RunStep } from './run-step.entity';
 import { RunLog } from './run-log.entity';
 
 export type RunStatus = 'running' | 'completed' | 'error' | 'aborted';
-export type RunTrigger = 'manual' | 'scheduled' | 'api';
+export type RunTrigger = 'manual' | 'scheduled' | 'api' | 'startup';
 
 @Entity('runs')
 export class Run {

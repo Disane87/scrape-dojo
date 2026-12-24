@@ -1,10 +1,15 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { TranslocoService } from '@jsverse/transloco';
+import { NotificationService } from './notification.service';
+
 @Injectable({
   providedIn: 'root',
 })
 export class FilesService {
   private http = inject(HttpClient);
+  private notifications = inject(NotificationService);
+  private transloco = inject(TranslocoService);
   private apiUrl = '/api/files';
 
   downloadFile(path: string): void {
@@ -68,7 +73,18 @@ export class FilesService {
         },
         error: (error) => {
           console.error('Download error:', error);
-          alert(`Fehler beim Herunterladen der Datei: ${error.message}`);
+          this.notifications.showFromBackend({
+            notificationId: `download-${path}`,
+            scrapeId: '__system__',
+            type: 'error',
+            title: this.transloco.translate('common.download_failed'),
+            message:
+              error.status === 403
+                ? this.transloco.translate('common.download_not_allowed', {
+                    path,
+                  })
+                : path,
+          });
         },
       });
   }

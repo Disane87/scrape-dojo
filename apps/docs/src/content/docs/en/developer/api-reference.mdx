@@ -19,27 +19,49 @@ All protected endpoints require one of the following headers:
 
 ```
 Authorization: Bearer <access-token>
+Authorization: Bearer sdj_<api-key>
 X-API-Key: sdj_<api-key>
 ```
 
-## Scrapes & Execution
+## Workflows
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `GET` | `/api/scrape` | List all scrape configurations |
-| `GET` | `/api/scrape/:id` | Load a single scrape configuration |
-| `POST` | `/api/scrape/:id` | Start a scrape (manually) |
-| `POST` | `/api/scrape/:id/stop` | Cancel a running scrape |
+| `GET` | `/api/workflows` | List all workflows |
+| `POST` | `/api/workflows` | Create a workflow |
+| `GET` | `/api/workflows/:id` | Definition, revision and problems of a workflow |
+| `PUT` | `/api/workflows/:id` | Change a workflow, comments in the file remain |
+| `DELETE` | `/api/workflows/:id` | Delete a workflow and its schedule |
+| `POST` | `/api/workflows/validate` | Check a workflow without saving it |
+| `GET` | `/api/workflows/actions` | All actions with their parameters |
+| `GET` | `/api/workflows/schema` | JSON schema of a workflow |
+| `POST` | `/api/workflows/:id/runs` | Start a run, answers right away with `runId` |
+| `GET` | `/api/workflows/:id/runs/:runId` | Status, errors and results of a run |
+| `POST` | `/api/scrape/stop` | Stop the current run |
+| `POST` | `/api/scrapes/reload` | Read all files in `config/sites/` again |
+| `POST` | `/api/mcp` | MCP server for AI assistants |
 
-### Starting a Scrape
+Creating, changing and deleting needs an admin. The answer to a workflow with errors is `422` with a list of `issues`. How to connect an AI assistant is described in [AI Assistants & API](/en/user-guide/ai-assistants/).
+
+### Changing a Workflow
 
 ```bash
-# Simple start
-curl -X POST http://localhost:3000/api/scrape/my-scrape \
+# Read it, change "definition" and send it back with the revision
+curl http://localhost:3000/api/workflows/my-workflow \
   -H "Authorization: Bearer $TOKEN"
 
-# With runtime variables
-curl -X POST http://localhost:3000/api/scrape/my-scrape \
+curl -X PUT http://localhost:3000/api/workflows/my-workflow \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"definition": {"id": "my-workflow", "steps": []}, "revision": "<revision>"}'
+```
+
+If the workflow was changed in the meantime, the answer is `409`. With `"allowErrors": true` you can save an unfinished workflow.
+
+### Starting a Workflow
+
+```bash
+curl -X POST http://localhost:3000/api/workflows/my-workflow/runs \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"variables": {"year": "2026", "category": "electronics"}}'
@@ -49,15 +71,18 @@ curl -X POST http://localhost:3000/api/scrape/my-scrape \
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `GET` | `/api/scrape/:id/runs` | List all runs of a scrape |
-| `GET` | `/api/scrape/:id/runs/:runId` | Load a single run with details |
-| `DELETE` | `/api/scrape/:id/runs/:runId` | Delete a run |
-| `DELETE` | `/api/scrape/:id/runs` | Delete all runs of a scrape |
+| `GET` | `/api/runs?scrapeId=…&limit=50` | List runs |
+| `GET` | `/api/runs/:runId` | A single run with steps and actions |
+| `GET` | `/api/runs/:runId/debug` | Internal data of a run |
+| `GET` | `/api/runs/:runId/artifacts` | Artifacts of a run |
+| `DELETE` | `/api/runs/:runId` | Delete a run |
+| `DELETE` | `/api/scrapes/:id/runs` | Delete all runs of a workflow |
+| `POST` | `/api/runs/cleanup` | Delete runs older than `olderThanDays` |
 
 ### Fetching Run Details
 
 ```bash
-curl http://localhost:3000/api/scrape/my-scrape/runs/run-abc123 \
+curl http://localhost:3000/api/runs/run-abc123 \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -65,22 +90,23 @@ curl http://localhost:3000/api/scrape/my-scrape/runs/run-abc123 \
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `GET` | `/api/scrape/:id/data` | Retrieve stored data of a scrape |
-| `DELETE` | `/api/scrape/:id/data` | Delete stored data |
-| `GET` | `/api/scrape/:id/schedule` | Retrieve schedule configuration |
-| `PUT` | `/api/scrape/:id/schedule` | Create or update a schedule |
-| `DELETE` | `/api/scrape/:id/schedule` | Delete a schedule |
+| `GET` | `/api/scrapes/:id/data` | Stored data of a workflow |
+| `GET` | `/api/runs/:runId/data` | Data stored by a run |
+| `GET` | `/api/schedules` | All schedules |
+| `GET` | `/api/scrapes/:id/schedule` | Schedule of a workflow |
+| `PUT` | `/api/scrapes/:id/schedule` | Set the schedule |
+| `GET` | `/api/scheduler/status` | Next planned runs |
 
 ### Setting a Schedule
 
 ```bash
-curl -X PUT http://localhost:3000/api/scrape/my-scrape/schedule \
+curl -X PUT http://localhost:3000/api/scrapes/my-scrape/schedule \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "cronExpression": "0 8 * * *",
     "timezone": "Europe/Berlin",
-    "enabled": true
+    "scheduleEnabled": true
   }'
 ```
 
@@ -88,30 +114,32 @@ curl -X PUT http://localhost:3000/api/scrape/my-scrape/schedule \
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `GET` | `/api/events` | SSE stream for real-time events |
-| `GET` | `/api/scrape/:id/runs/:runId/logs` | Retrieve logs of a run |
+| `POST` | `/api/events/ticket` | Get a one-time ticket for the stream |
+| `GET` | `/api/events?ticket=…` | SSE stream for real-time events |
+| `GET` | `/api/logs` | Latest server messages |
 
 ### Opening an SSE Connection
 
 ```bash
-curl -N -H "Accept: text/event-stream" \
-  "http://localhost:3000/api/events?access_token=$TOKEN"
+TICKET=$(curl -s -X POST http://localhost:3000/api/events/ticket \
+  -H "Authorization: Bearer $TOKEN" | jq -r .ticket)
+curl -N "http://localhost:3000/api/events?ticket=$TICKET"
 ```
 
 <Aside type="note">
-The SSE endpoint accepts the token as a query parameter (`?access_token=...`) since the EventSource API doesn't support custom headers.
+The EventSource API doesn't support custom headers, so the stream takes a one-time ticket. That way your token never appears in a URL.
 </Aside>
 
 ## OTP
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `POST` | `/api/scrape/:id/otp` | Send an OTP code to a waiting scrape |
+| `POST` | `/api/otp/:requestId` | Send an OTP code to a waiting run |
 
-### Sending an OTP
+The `requestId` is in the `otp-required` event of the SSE stream.
 
 ```bash
-curl -X POST http://localhost:3000/api/scrape/my-scrape/otp \
+curl -X POST http://localhost:3000/api/otp/<requestId> \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"code": "123456"}'
@@ -121,10 +149,10 @@ curl -X POST http://localhost:3000/api/scrape/my-scrape/otp \
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `GET` | `/api/secrets` | List all secrets (names only, no values!) |
-| `POST` | `/api/secrets` | Create a new secret |
-| `PUT` | `/api/secrets/:name` | Update a secret |
-| `DELETE` | `/api/secrets/:name` | Delete a secret |
+| `GET` | `/api/secrets` | List all secrets (never the values) |
+| `POST` | `/api/secrets` | Create a secret |
+| `PUT` | `/api/secrets/:id` | Update a secret |
+| `DELETE` | `/api/secrets/:id` | Delete a secret |
 
 ### Creating a Secret
 
@@ -144,9 +172,10 @@ Secret values are stored encrypted and **cannot** be retrieved in plaintext via 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/api/variables` | List all variables |
-| `POST` | `/api/variables` | Create a new variable |
-| `PUT` | `/api/variables/:name` | Update a variable |
-| `DELETE` | `/api/variables/:name` | Delete a variable |
+| `GET` | `/api/variables/workflow/:workflowId` | Variables of one workflow |
+| `POST` | `/api/variables` | Create a variable |
+| `PUT` | `/api/variables/:id` | Update a variable |
+| `DELETE` | `/api/variables/:id` | Delete a variable |
 
 ### Creating a Variable
 
@@ -161,27 +190,26 @@ curl -X POST http://localhost:3000/api/variables \
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `POST` | `/api/auth/login` | Login with username + password |
+| `POST` | `/api/auth/login` | Login with email + password |
 | `POST` | `/api/auth/register` | Register a new user |
 | `POST` | `/api/auth/refresh` | Renew access token |
 | `POST` | `/api/auth/logout` | Logout (invalidate token) |
-| `GET` | `/api/auth/setup/status` | Check if setup is needed |
+| `GET` | `/api/auth/me` | The signed-in user |
+| `POST` | `/api/auth/change-password` | Change the password |
+| `GET` | `/api/auth/setup-required` | Check if setup is needed |
 | `POST` | `/api/auth/setup` | Create the first admin user |
-| `POST` | `/api/auth/mfa/setup` | Enable MFA |
-| `POST` | `/api/auth/mfa/verify` | Confirm MFA setup |
-| `POST` | `/api/auth/mfa/challenge` | Answer MFA challenge |
-| `GET` | `/api/auth/oidc/authorize` | Start OIDC login |
+| `POST` | `/api/auth/mfa/setup` | Start the MFA setup |
+| `POST` | `/api/auth/mfa/complete` | Confirm the MFA code and get tokens |
+| `GET` | `/api/auth/oidc/config` | Settings for SSO login |
+| `GET` | `/api/auth/oidc/login` | Start OIDC login |
 | `GET` | `/api/auth/oidc/callback` | Process OIDC callback |
-| `POST` | `/api/auth/api-keys` | Create an API key |
-| `GET` | `/api/auth/api-keys` | List API keys |
-| `DELETE` | `/api/auth/api-keys/:id` | Delete an API key |
 
 ### Login Example
 
 ```bash
 curl -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"username": "admin", "password": "my-password"}'
+  -d '{"email": "admin@example.com", "password": "my-password"}'
 ```
 
 Response:
@@ -194,21 +222,24 @@ Response:
 }
 ```
 
-## Users (Admin)
+## Users & API Keys
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `GET` | `/api/auth/users` | List all users |
-| `GET` | `/api/auth/users/me` | Retrieve your own profile |
-| `PUT` | `/api/auth/users/:id` | Update a user |
-| `DELETE` | `/api/auth/users/:id` | Delete a user |
+| `GET` | `/api/users` | List all users (admin) |
+| `PUT` | `/api/users/:id` | Update a user (admin) |
+| `DELETE` | `/api/users/:id` | Delete a user (admin) |
+| `GET` | `/api/users/me/profile` | Your own profile |
+| `GET` | `/api/users/me/api-keys` | List your API keys |
+| `POST` | `/api/users/me/api-keys` | Create an API key |
+| `DELETE` | `/api/users/me/api-keys/:id` | Revoke an API key |
 
 ## Miscellaneous
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/api/actions/metadata` | Metadata of all available actions |
-| `GET` | `/api/files/download/:path` | Download a file |
+| `POST` | `/api/files/download` | Download a file from `./downloads` or a folder in `SCRAPE_DOJO_DOWNLOAD_DIRS`, body: `{"path": "…"}`. Other paths return `403` |
 | `GET` | `/api/health` | Health check |
 
 ### Health Check
@@ -243,11 +274,13 @@ All API errors follow a consistent format:
 |------|---------|
 | `200` | Success |
 | `201` | Resource created |
+| `202` | Run started |
 | `400` | Bad request (missing parameters, validation errors) |
 | `401` | Not authenticated (token missing or expired) |
 | `403` | Not authorized (insufficient permissions) |
 | `404` | Resource not found |
-| `409` | Conflict (e.g., scrape is already running) |
+| `409` | Conflict (e.g., workflow is already running or was changed) |
+| `422` | Workflow has errors, see `issues` |
 | `429` | Too many requests (rate limiting) |
 | `500` | Internal server error |
 

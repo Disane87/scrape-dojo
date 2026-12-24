@@ -13,12 +13,12 @@
     "sourceMap": true,
     "incremental": true,
     "skipLibCheck": true,
+    "strict": false,
     "strictNullChecks": false,
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "forceConsistentCasingInFileNames": false,
     "noFallthroughCasesInSwitch": false,
-    "baseUrl": ".",
     "paths": {
       "@scrape-dojo/shared": ["../../libs/shared/src/index.ts"]
     },

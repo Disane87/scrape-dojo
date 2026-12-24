@@ -1,13 +1,14 @@
 <button type="button" [class]="buttonClasses()" (click)="copyToClipboard()">
   @if (copied()) {
-  <iconify-icon icon="lucide:check"[class]="iconSizeClass()"></iconify-icon>
+  <iconify-icon icon="lucide:check" [class]="iconSizeClass()"></iconify-icon>
   @if (showLabel()) {
-  <span>{{ copiedLabel() }}</span>
-  }
-  } @else {
-  <iconify-icon icon="lucide:clipboard"[class]="iconSizeClass()"></iconify-icon>
+  <span>{{ copiedLabel() ?? ('common.copied' | transloco) }}</span>
+  } } @else {
+  <iconify-icon
+    icon="lucide:clipboard"
+    [class]="iconSizeClass()"
+  ></iconify-icon>
   @if (showLabel()) {
-  <span>{{ label() }}</span>
-  }
-  }
+  <span>{{ label() ?? ('json_editor.copy' | transloco) }}</span>
+  } }
 </button>

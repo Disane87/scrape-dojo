@@ -9,129 +9,51 @@ describe('ExtractAllAction', () => {
     action = createActionInstance(ExtractAllAction);
   });
 
-  afterEach(() => {
-    vi.clearAllMocks();
+  /** Führt die Funktion für den Browser gegen einfache Objekte aus */
+  const extract = (elements: object[], property = '') => {
+    action.params = { selector: '.item', element: '', property };
+    (action as any).page.$$eval = vi.fn(
+      async (_selector: string, read: (...args: any[]) => any, name: string) =>
+        read(elements, name),
+    );
+    return action.run();
+  };
+
+  it('reads the trimmed text of every element without empty ones', async () => {
+    expect(
+      await extract([
+        { textContent: ' Text 1 ' },
+        { textContent: '   ' },
+        { textContent: null },
+        { textContent: 'Text 2' },
+      ]),
+    ).toEqual(['Text 1', 'Text 2']);
   });
 
-  it('should be defined', () => {
-    expect(ExtractAllAction).toBeDefined();
+  it('reads properties of any type, keeping 0', async () => {
+    expect(await extract([{ tabIndex: 0 }, {}], 'tabIndex')).toEqual(['0']);
   });
 
-  describe('run', () => {
-    it('should extract textContent from multiple elements', async () => {
-      const mockElements = [
-        {
-          getProperty: vi.fn().mockResolvedValue({
-            jsonValue: vi.fn().mockResolvedValue('Text 1'),
-          }),
-        },
-        {
-          getProperty: vi.fn().mockResolvedValue({
-            jsonValue: vi.fn().mockResolvedValue('Text 2'),
-          }),
-        },
-      ];
-      action.params = { selector: '.item', element: '', property: '' } as any;
-      (action as any).page.evaluate.mockResolvedValue('<div>content</div>');
-      (action as any).page.$$.mockResolvedValue(mockElements);
+  it('reads data-* as attribute', async () => {
+    const getAttribute = vi.fn().mockReturnValue('attr-value');
+    expect(await extract([{ getAttribute }], 'data-id')).toEqual([
+      'attr-value',
+    ]);
+    expect(getAttribute).toHaveBeenCalledWith('data-id');
+  });
 
-      const result = await action.run();
+  it('returns null when nothing matches', async () => {
+    expect(await extract([])).toBeNull();
+    expect((action as any).logger.warn).toHaveBeenCalled();
+  });
 
-      expect(result).toEqual(['Text 1', 'Text 2']);
-    });
+  it('returns null on an error', async () => {
+    action.params = { selector: '.item', element: '', property: '' };
+    (action as any).page.$$eval = vi
+      .fn()
+      .mockRejectedValue(new Error('DOM error'));
 
-    it('should default property to textContent when not provided', async () => {
-      const mockPropHandle = { jsonValue: vi.fn().mockResolvedValue('Hello') };
-      const mockElement = {
-        getProperty: vi.fn().mockResolvedValue(mockPropHandle),
-      };
-      action.params = { selector: '.item', element: '', property: '' } as any;
-      (action as any).page.evaluate.mockResolvedValue('');
-      (action as any).page.$$.mockResolvedValue([mockElement]);
-
-      await action.run();
-
-      expect(mockElement.getProperty).toHaveBeenCalledWith('textContent');
-    });
-
-    it('should use getAttribute for data-* attributes', async () => {
-      action.params = {
-        selector: '.item',
-        element: '',
-        property: 'data-id',
-      } as any;
-      (action as any).page.evaluate.mockResolvedValue('');
-      const mockEl = { dummy: true };
-      (action as any).page.$$.mockResolvedValue([mockEl]);
-      // The second evaluate call returns the attribute value
-      (action as any).page.evaluate
-        .mockResolvedValueOnce('')
-        .mockResolvedValueOnce('attr-value');
-
-      const result = await action.run();
-
-      expect(result).toEqual(['attr-value']);
-    });
-
-    it('should return null when no elements found', async () => {
-      action.params = {
-        selector: '.missing',
-        element: '',
-        property: 'textContent',
-      } as any;
-      (action as any).page.evaluate.mockResolvedValue('');
-      (action as any).page.$$.mockResolvedValue([]);
-
-      const result = await action.run();
-
-      expect(result).toBeNull();
-      expect((action as any).logger.warn).toHaveBeenCalled();
-    });
-
-    it('should filter out empty values', async () => {
-      const mockElements = [
-        {
-          getProperty: vi.fn().mockResolvedValue({
-            jsonValue: vi.fn().mockResolvedValue('Value'),
-          }),
-        },
-        {
-          getProperty: vi
-            .fn()
-            .mockResolvedValue({ jsonValue: vi.fn().mockResolvedValue('   ') }),
-        },
-        {
-          getProperty: vi
-            .fn()
-            .mockResolvedValue({ jsonValue: vi.fn().mockResolvedValue(null) }),
-        },
-      ];
-      action.params = {
-        selector: '.item',
-        element: '',
-        property: 'textContent',
-      } as any;
-      (action as any).page.evaluate.mockResolvedValue('');
-      (action as any).page.$$.mockResolvedValue(mockElements);
-
-      const result = await action.run();
-
-      expect(result).toEqual(['Value']);
-    });
-
-    it('should return null on error', async () => {
-      action.params = {
-        selector: '.item',
-        element: '',
-        property: 'textContent',
-      } as any;
-      (action as any).page.evaluate.mockResolvedValue('');
-      (action as any).page.$$.mockRejectedValue(new Error('DOM error'));
-
-      const result = await action.run();
-
-      expect(result).toBeNull();
-      expect((action as any).logger.error).toHaveBeenCalled();
-    });
+    expect(await action.run()).toBeNull();
+    expect((action as any).logger.error).toHaveBeenCalled();
   });
 });

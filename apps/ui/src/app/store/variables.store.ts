@@ -119,11 +119,27 @@ export class VariablesStore extends EntityStore<VariableListItem> {
     );
   }
 
+  /** Anlegen oder ändern, danach steht die Variable im Store */
+  async save(
+    form: { name: string; value: string; description?: string },
+    id: string | undefined,
+    target: { scope: VariableScope; workflowId?: string },
+  ): Promise<void> {
+    const { name, description } = form;
+    const value = form.value.trim();
+    if (id) {
+      this.update(id, await this.updateVariable(id, { value, description }));
+    } else {
+      this.add(await this.create({ name, value, description, ...target }));
+    }
+  }
+
   /**
    * Variable löschen
    */
   async deleteVariable(id: string): Promise<void> {
     await firstValueFrom(this.http.delete(`/api/variables/${id}`));
+    this.remove(id);
   }
 
   /**

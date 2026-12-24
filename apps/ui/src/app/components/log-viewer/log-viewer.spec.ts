@@ -25,6 +25,7 @@ describe('LogViewerComponent', () => {
 
     fixture = TestBed.createComponent(LogViewerComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('title', 'Logs');
     fixture.detectChanges();
   });
 

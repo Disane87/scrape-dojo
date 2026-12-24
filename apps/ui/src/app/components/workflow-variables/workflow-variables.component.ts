@@ -1,203 +1,123 @@
-import {
-  Component,
-  computed,
-  inject,
-  input,
-  signal,
-  CUSTOM_ELEMENTS_SCHEMA,
-} from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
+import { Component, computed, inject, input, viewChild } from '@angular/core';
+import { TranslocoModule } from '@jsverse/transloco';
+import { WorkflowVariable } from '@scrape-dojo/shared';
 import { StoreService } from '../../store/store.service';
-import { VariableListItem } from '@scrape-dojo/shared';
 import {
-  ButtonComponent,
-  IconButtonComponent,
-  ModalComponent,
-  AlertComponent,
-  EmptyStateComponent,
-} from '../shared';
-import 'iconify-icon';
+  EntryForm,
+  EntryManagerComponent,
+} from '../entry-manager/entry-manager.component';
+import { BadgeComponent, ButtonComponent } from '../shared';
 
 @Component({
   selector: 'app-workflow-variables',
   standalone: true,
   imports: [
-    CommonModule,
-    FormsModule,
-    TranslocoModule,
+    BadgeComponent,
     ButtonComponent,
-    IconButtonComponent,
-    ModalComponent,
-    AlertComponent,
-    EmptyStateComponent,
+    EntryManagerComponent,
+    TranslocoModule,
   ],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  templateUrl: './workflow-variables.component.html',
-  styleUrl: './workflow-variables.component.scss',
+  template: `
+    <ng-container *transloco="let t">
+      <p class="text-sm text-dojo-text-muted mb-4">
+        {{ t('workflow.variables.override_info') }}
+      </p>
+      <app-entry-manager
+        kind="variables"
+        [entries]="entries()"
+        [save]="save"
+        [remove]="remove"
+      />
+
+      @if (definitions().length > 0) {
+        <h3 class="mt-8 mb-1 font-medium">
+          {{ t('workflow.variables.definitions_title') }}
+        </h3>
+        <p class="text-sm text-dojo-text-muted mb-3">
+          {{ t('workflow.variables.definitions_info') }}
+        </p>
+        <ul
+          class="border border-dojo-border rounded-md divide-y divide-dojo-border"
+        >
+          @for (definition of definitions(); track definition.name) {
+            <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+              <div class="flex-1 min-w-48">
+                <div class="flex flex-wrap items-center gap-2 text-sm">
+                  <span class="font-mono">{{ definition.name }}</span>
+                  <app-badge>{{ definition.type }}</app-badge>
+                  @if (definition.secretRef) {
+                    <app-badge variant="accent" icon="KeyRound">{{
+                      definition.secretRef
+                    }}</app-badge>
+                  }
+                </div>
+                <p class="text-sm text-dojo-text-muted">
+                  {{ definition.description || definition.label }}
+                </p>
+              </div>
+              @if (definition.default !== undefined) {
+                <span class="text-sm text-dojo-text-muted">
+                  {{ t('workflow.variables.default') }}:
+                  <code>{{
+                    definition.type === 'password'
+                      ? '••••••'
+                      : definition.default
+                  }}</code>
+                </span>
+              }
+              @if (hasValue(definition.name)) {
+                <app-badge variant="success" icon="Check">{{
+                  t('workflow.variables.value_set')
+                }}</app-badge>
+              } @else if (!definition.secretRef) {
+                <app-button
+                  size="sm"
+                  icon="Plus"
+                  (clicked)="setValue(definition)"
+                  >{{ t('workflow.variables.set_value') }}</app-button
+                >
+              }
+            </li>
+          }
+        </ul>
+      }
+    </ng-container>
+  `,
 })
 export class WorkflowVariablesComponent {
-  readonly store = inject(StoreService);
-  private transloco = inject(TranslocoService);
-  readonly workflowId = input.required<string>();
+  private store = inject(StoreService);
+  private manager = viewChild.required(EntryManagerComponent);
 
-  // UI State
-  readonly showDialog = signal(false);
-  readonly editingVariable = signal<VariableListItem | null>(null);
-  readonly formError = signal<string | null>(null);
-  readonly saving = signal(false);
-  readonly deletingId = signal<string | null>(null);
+  workflowId = input.required<string>();
 
-  readonly formData = signal<{
-    name: string;
-    value: string;
-    description?: string;
-  }>({
-    name: '',
-    value: '',
-    description: '',
-  });
-
-  // Computed
-  readonly workflowVariables = computed(() =>
-    this.store.variables.getByWorkflow(this.workflowId()),
-  );
-
-  readonly workflowDefinitions = computed(() =>
+  protected definitions = computed(() =>
     this.store.variables.getWorkflowDefinitions(this.workflowId()),
   );
+  protected entries = computed(() =>
+    this.store.variables.getByWorkflow(this.workflowId()).map((variable) => ({
+      ...variable,
+      secretRef: this.definitions().find((d) => d.name === variable.name)
+        ?.secretRef,
+    })),
+  );
 
-  hasVariableInDB(varName: string): boolean {
-    return this.workflowVariables().some((v) => v.name === varName);
+  protected hasValue(name: string): boolean {
+    return this.entries().some((entry) => entry.name === name);
   }
 
-  createFromDefinition(varDef: any): void {
-    this.editingVariable.set(null);
-    this.formData.set({
-      name: varDef.name,
-      value: String(varDef.default ?? ''),
-      description: varDef.description || '',
+  protected setValue(definition: WorkflowVariable): void {
+    this.manager().create({
+      name: definition.name,
+      value: `${definition.default ?? ''}`,
+      description: definition.description ?? '',
     });
-    this.showDialog.set(true);
   }
 
-  openCreateDialog(): void {
-    this.editingVariable.set(null);
-    this.formError.set(null);
-    this.formData.set({
-      name: '',
-      value: '',
-      description: '',
+  protected save = (form: EntryForm, id?: string) =>
+    this.store.variables.save(form, id, {
+      scope: 'workflow',
+      workflowId: this.workflowId(),
     });
-    this.showDialog.set(true);
-  }
 
-  editVariable(variable: VariableListItem): void {
-    this.editingVariable.set(variable);
-    this.formError.set(null);
-    this.formData.set({
-      name: variable.name,
-      value: variable.value,
-      description: variable.description,
-    });
-    this.showDialog.set(true);
-  }
-
-  updateFormData(field: string, value: any): void {
-    this.formData.update((current) => ({ ...current, [field]: value }));
-  }
-
-  confirmDelete(id: string): void {
-    this.deletingId.set(id);
-  }
-
-  cancelDelete(): void {
-    this.deletingId.set(null);
-  }
-
-  async deleteVariable(id: string): Promise<void> {
-    try {
-      await this.store.variables.deleteVariable(id);
-      // Store direkt aktualisieren statt Reload
-      this.store.variables.remove(id);
-      this.deletingId.set(null);
-    } catch (error: any) {
-      console.error('Failed to delete variable:', error);
-    }
-  }
-
-  async saveVariable(): Promise<void> {
-    const data = this.formData();
-
-    if (!data.name?.trim()) {
-      this.formError.set(this.transloco.translate('validation.name_required'));
-      return;
-    }
-
-    if (!data.value?.trim()) {
-      this.formError.set(this.transloco.translate('validation.value_required'));
-      return;
-    }
-
-    this.saving.set(true);
-    this.formError.set(null);
-
-    try {
-      if (this.editingVariable()) {
-        const updated = await this.store.variables.updateVariable(
-          this.editingVariable()!.id,
-          {
-            value: data.value.trim(),
-            description: data.description?.trim(),
-          },
-        );
-        // Store direkt aktualisieren statt kompletten Reload
-        this.store.variables.update(updated.id, updated);
-      } else {
-        const created = await this.store.variables.create({
-          name: data.name.trim(),
-          value: data.value.trim(),
-          description: data.description?.trim(),
-          scope: 'workflow',
-          workflowId: this.workflowId(),
-        });
-        // Neue Variable direkt zum Store hinzufügen
-        this.store.variables.add(created as any);
-      }
-
-      this.closeDialog();
-    } catch (error: any) {
-      console.error('Save variable error:', error);
-      this.formError.set(
-        error.message || this.transloco.translate('common.save_failed'),
-      );
-    } finally {
-      this.saving.set(false);
-    }
-  }
-
-  closeDialog(): void {
-    this.showDialog.set(false);
-    this.editingVariable.set(null);
-    this.formError.set(null);
-  }
-
-  /**
-   * Findet die Secret-Referenz für eine Variable aus den Workflow-Definitionen
-   */
-  getSecretRef(variableName: string): string | undefined {
-    const definition = this.workflowDefinitions().find(
-      (d) => d.name === variableName,
-    );
-    return definition?.secretRef;
-  }
-
-  formatDate(timestamp: number): string {
-    const lang = this.translocoService.getActiveLang();
-    const locale = lang === 'de' ? 'de-DE' : 'en-US';
-    return new Date(timestamp).toLocaleString(locale);
-  }
-
-  private translocoService = inject(TranslocoService);
+  protected remove = (id: string) => this.store.variables.deleteVariable(id);
 }

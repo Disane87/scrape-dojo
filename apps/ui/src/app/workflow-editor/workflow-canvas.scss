@@ -1,0 +1,29 @@
+.viewport {
+  background-image: radial-gradient(var(--dojo-border) 1px, transparent 1px);
+  background-size: 20px 20px;
+  background-attachment: local;
+}
+
+/* Verbindungslinie mit Pfeil; alle Knoten liegen auf derselben Grundlinie */
+.line {
+  position: relative;
+  height: 2px;
+  background: var(--dojo-text-subtle);
+
+  &.arrow::after {
+    content: '';
+    position: absolute;
+    right: 1px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-top: 2px solid var(--dojo-text-subtle);
+    border-right: 2px solid var(--dojo-text-subtle);
+    transform: translateY(-50%) rotate(45deg);
+  }
+}
+
+.line-down {
+  width: 2px;
+  background: var(--dojo-text-subtle);
+}

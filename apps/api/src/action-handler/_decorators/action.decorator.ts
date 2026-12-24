@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { ActionMetadata } from '../types/action-metadata.types';
+import { actionParams, actionResults } from '../action-params';
 
 const logger = new Logger('ActionRegistry');
 
@@ -41,6 +42,8 @@ export function Action(name: string, options: ActionDecoratorOptions) {
       description: options.description,
       color: options.color,
       category: options.category,
+      params: actionParams[name] ?? [],
+      result: actionResults[name],
     };
 
     // Füge die Aktion zur Liste der registrierten Aktionen hinzu

@@ -1,2 +1,10 @@
-<textarea [class]="textareaClasses()" [placeholder]="placeholder()" [rows]="rows()" [disabled]="disabled()"
-  [readonly]="readonly()" [ngModel]="_value" (ngModelChange)="onInputChange($event)" (blur)="onBlur()"></textarea>
+<textarea
+  [class]="textareaClasses()"
+  [placeholder]="placeholder()"
+  [rows]="rows()"
+  [disabled]="disabled()"
+  [readonly]="readonly()"
+  [ngModel]="_value()"
+  (ngModelChange)="onInputChange($event)"
+  (blur)="onBlur()"
+></textarea>

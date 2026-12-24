@@ -3,16 +3,13 @@ import {
   input,
   output,
   model,
-  ViewChild,
-  ElementRef,
-  AfterViewInit,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { OtpRequest, OtpAlternative } from '@scrape-dojo/shared';
-import { ModalComponent, ButtonComponent } from '../shared';
+import { ButtonComponent, InputComponent, ModalComponent } from '../shared';
 import { TranslocoModule } from '@jsverse/transloco';
 import 'iconify-icon';
 
@@ -24,12 +21,13 @@ import 'iconify-icon';
     FormsModule,
     ModalComponent,
     ButtonComponent,
+    InputComponent,
     TranslocoModule,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './otp-modal.html',
 })
-export class OtpModalComponent implements AfterViewInit {
+export class OtpModalComponent {
   otpRequest = input<OtpRequest | null>(null);
   otpCode = model<string>('');
 
@@ -37,19 +35,9 @@ export class OtpModalComponent implements AfterViewInit {
   alternativeClicked = output<{ requestId: string; selector: string }>();
   close = output<void>();
 
-  @ViewChild('otpInput') otpInput?: ElementRef<HTMLInputElement>;
-
   isOpen = computed(() => this.otpRequest() !== null);
   canSubmit = computed(() => this.otpCode().length >= 4);
   alternatives = computed(() => this.otpRequest()?.alternatives ?? []);
-
-  ngAfterViewInit(): void {
-    this.focusInput();
-  }
-
-  focusInput(): void {
-    setTimeout(() => this.otpInput?.nativeElement?.focus(), 100);
-  }
 
   submitOtp(): void {
     const request = this.otpRequest();

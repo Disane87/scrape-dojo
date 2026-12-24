@@ -16,6 +16,7 @@ Mit der `type`-Action gibst du Text in Eingabefelder ein — genau so, wie du es
 | `selector` | `string` | Ja | — | CSS-Selektor des Eingabefelds. |
 | `text` | `string` | Ja | — | Der Text, der eingegeben werden soll. Unterstützt Handlebars-Templates. |
 | `pressEnter` | `boolean` | Nein | `false` | Wenn `true`, wird nach der Eingabe Enter gedrückt (löst Navigation aus). |
+| `timeout` | `number` | Nein | `30000` | Wie lange nach Enter auf die nächste Seite gewartet wird, in ms. Lädt keine, läuft der Workflow weiter. |
 | `condition` | `string` | Nein | — | Handlebars-Bedingung. Die Action wird nur ausgeführt, wenn das Ergebnis `"true"` ist. |
 
 ## 💡 Beispiele
@@ -67,6 +68,8 @@ Praktisch für Suchfelder, die kein eigenes Submit-Button haben:
   }
 }
 ```
+
+Zeigt die Seite ihre Treffer an, ohne neu zu laden, setze ein kurzes `timeout` wie `2000`. Sonst wartet der Workflow die vollen 30 Sekunden, bevor es weitergeht.
 
 ### 🔀 Bedingte Eingabe
 

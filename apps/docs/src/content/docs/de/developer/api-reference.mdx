@@ -19,27 +19,49 @@ Alle geschützten Endpunkte erfordern einen der folgenden Header:
 
 ```
 Authorization: Bearer <access-token>
+Authorization: Bearer sdj_<api-key>
 X-API-Key: sdj_<api-key>
 ```
 
-## Scrapes & Ausführung
+## Workflows
 
 | Methode | Endpunkt | Beschreibung |
-|---------|----------|-------------|
-| `GET` | `/api/scrape` | Alle Scrape-Konfigurationen auflisten |
-| `GET` | `/api/scrape/:id` | Einzelne Scrape-Konfiguration laden |
-| `POST` | `/api/scrape/:id` | Scrape starten (manuell) |
-| `POST` | `/api/scrape/:id/stop` | Laufenden Scrape abbrechen |
+|--------|----------|-------------|
+| `GET` | `/api/workflows` | Alle Workflows auflisten |
+| `POST` | `/api/workflows` | Workflow anlegen |
+| `GET` | `/api/workflows/:id` | Definition, Revision und Probleme eines Workflows |
+| `PUT` | `/api/workflows/:id` | Workflow ändern, Kommentare in der Datei bleiben |
+| `DELETE` | `/api/workflows/:id` | Workflow samt Zeitplan löschen |
+| `POST` | `/api/workflows/validate` | Workflow prüfen, ohne ihn zu speichern |
+| `GET` | `/api/workflows/actions` | Alle Actions mit ihren Parametern |
+| `GET` | `/api/workflows/schema` | JSON-Schema eines Workflows |
+| `POST` | `/api/workflows/:id/runs` | Lauf starten, antwortet sofort mit `runId` |
+| `GET` | `/api/workflows/:id/runs/:runId` | Status, Fehler und Ergebnisse eines Laufs |
+| `POST` | `/api/scrape/stop` | Aktuellen Lauf abbrechen |
+| `POST` | `/api/scrapes/reload` | Alle Dateien in `config/sites/` neu einlesen |
+| `POST` | `/api/mcp` | MCP-Server für KI-Assistenten |
 
-### Scrape starten
+Anlegen, Ändern und Löschen geht nur als Admin. Hat ein Workflow Fehler, kommt `422` mit einer Liste `issues` zurück. Wie du einen KI-Assistenten verbindest, steht unter [KI-Assistenten & API](/de/user-guide/ai-assistants/).
+
+### Workflow ändern
 
 ```bash
-# Einfach starten
-curl -X POST http://localhost:3000/api/scrape/my-scrape \
+# Lesen, "definition" ändern und mit der Revision zurücksenden
+curl http://localhost:3000/api/workflows/my-workflow \
   -H "Authorization: Bearer $TOKEN"
 
-# Mit Runtime-Variablen
-curl -X POST http://localhost:3000/api/scrape/my-scrape \
+curl -X PUT http://localhost:3000/api/workflows/my-workflow \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"definition": {"id": "my-workflow", "steps": []}, "revision": "<revision>"}'
+```
+
+Wurde der Workflow inzwischen geändert, kommt `409` zurück. Mit `"allowErrors": true` speicherst du einen unfertigen Workflow.
+
+### Workflow starten
+
+```bash
+curl -X POST http://localhost:3000/api/workflows/my-workflow/runs \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"variables": {"year": "2026", "category": "electronics"}}'
@@ -48,70 +70,76 @@ curl -X POST http://localhost:3000/api/scrape/my-scrape \
 ## Runs
 
 | Methode | Endpunkt | Beschreibung |
-|---------|----------|-------------|
-| `GET` | `/api/scrape/:id/runs` | Alle Runs eines Scrapes auflisten |
-| `GET` | `/api/scrape/:id/runs/:runId` | Einzelnen Run mit Details laden |
-| `DELETE` | `/api/scrape/:id/runs/:runId` | Run löschen |
-| `DELETE` | `/api/scrape/:id/runs` | Alle Runs eines Scrapes löschen |
+|--------|----------|-------------|
+| `GET` | `/api/runs?scrapeId=…&limit=50` | Runs auflisten |
+| `GET` | `/api/runs/:runId` | Einzelner Run mit Steps und Actions |
+| `GET` | `/api/runs/:runId/debug` | Interne Daten eines Runs |
+| `GET` | `/api/runs/:runId/artifacts` | Artefakte eines Runs |
+| `DELETE` | `/api/runs/:runId` | Run löschen |
+| `DELETE` | `/api/scrapes/:id/runs` | Alle Runs eines Workflows löschen |
+| `POST` | `/api/runs/cleanup` | Runs löschen, die älter als `olderThanDays` sind |
 
 ### Run-Details abrufen
 
 ```bash
-curl http://localhost:3000/api/scrape/my-scrape/runs/run-abc123 \
+curl http://localhost:3000/api/runs/run-abc123 \
   -H "Authorization: Bearer $TOKEN"
 ```
 
 ## Daten & Scheduling
 
 | Methode | Endpunkt | Beschreibung |
-|---------|----------|-------------|
-| `GET` | `/api/scrape/:id/data` | Gespeicherte Daten eines Scrapes abrufen |
-| `DELETE` | `/api/scrape/:id/data` | Gespeicherte Daten löschen |
-| `GET` | `/api/scrape/:id/schedule` | Schedule-Konfiguration abrufen |
-| `PUT` | `/api/scrape/:id/schedule` | Schedule erstellen oder aktualisieren |
-| `DELETE` | `/api/scrape/:id/schedule` | Schedule löschen |
+|--------|----------|-------------|
+| `GET` | `/api/scrapes/:id/data` | Gespeicherte Daten eines Workflows |
+| `GET` | `/api/runs/:runId/data` | Von einem Run gespeicherte Daten |
+| `GET` | `/api/schedules` | Alle Zeitpläne |
+| `GET` | `/api/scrapes/:id/schedule` | Zeitplan eines Workflows |
+| `PUT` | `/api/scrapes/:id/schedule` | Zeitplan setzen |
+| `GET` | `/api/scheduler/status` | Nächste geplante Läufe |
 
 ### Schedule setzen
 
 ```bash
-curl -X PUT http://localhost:3000/api/scrape/my-scrape/schedule \
+curl -X PUT http://localhost:3000/api/scrapes/my-scrape/schedule \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "cronExpression": "0 8 * * *",
     "timezone": "Europe/Berlin",
-    "enabled": true
+    "scheduleEnabled": true
   }'
 ```
 
 ## Events & Logs (SSE)
 
 | Methode | Endpunkt | Beschreibung |
-|---------|----------|-------------|
-| `GET` | `/api/events` | SSE-Stream für Echtzeit-Events |
-| `GET` | `/api/scrape/:id/runs/:runId/logs` | Logs eines Runs abrufen |
+|--------|----------|-------------|
+| `POST` | `/api/events/ticket` | Einmal-Ticket für den Stream holen |
+| `GET` | `/api/events?ticket=…` | SSE-Stream für Echtzeit-Events |
+| `GET` | `/api/logs` | Letzte Meldungen des Servers |
 
 ### SSE-Verbindung öffnen
 
 ```bash
-curl -N -H "Accept: text/event-stream" \
-  "http://localhost:3000/api/events?access_token=$TOKEN"
+TICKET=$(curl -s -X POST http://localhost:3000/api/events/ticket \
+  -H "Authorization: Bearer $TOKEN" | jq -r .ticket)
+curl -N "http://localhost:3000/api/events?ticket=$TICKET"
 ```
 
 <Aside type="note">
-Der SSE-Endpoint akzeptiert den Token als Query-Parameter (`?access_token=...`), da die EventSource-API keine Custom Headers unterstützt.
+Die EventSource-API unterstützt keine Custom Headers, deshalb nimmt der Stream ein Einmal-Ticket. So steht dein Token nie in einer URL.
 </Aside>
 
 ## OTP
 
 | Methode | Endpunkt | Beschreibung |
-|---------|----------|-------------|
-| `POST` | `/api/scrape/:id/otp` | OTP-Code an einen wartenden Scrape senden |
+|--------|----------|-------------|
+| `POST` | `/api/otp/:requestId` | OTP-Code an einen wartenden Lauf senden |
 
-### OTP senden
+Die `requestId` steht im Event `otp-required` des SSE-Streams.
 
 ```bash
-curl -X POST http://localhost:3000/api/scrape/my-scrape/otp \
+curl -X POST http://localhost:3000/api/otp/<requestId> \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"code": "123456"}'
@@ -120,11 +148,11 @@ curl -X POST http://localhost:3000/api/scrape/my-scrape/otp \
 ## Secrets
 
 | Methode | Endpunkt | Beschreibung |
-|---------|----------|-------------|
-| `GET` | `/api/secrets` | Alle Secrets auflisten (nur Namen, keine Werte!) |
-| `POST` | `/api/secrets` | Neues Secret erstellen |
-| `PUT` | `/api/secrets/:name` | Secret aktualisieren |
-| `DELETE` | `/api/secrets/:name` | Secret löschen |
+|--------|----------|-------------|
+| `GET` | `/api/secrets` | Alle Secrets auflisten (niemals die Werte) |
+| `POST` | `/api/secrets` | Secret erstellen |
+| `PUT` | `/api/secrets/:id` | Secret aktualisieren |
+| `DELETE` | `/api/secrets/:id` | Secret löschen |
 
 ### Secret erstellen
 
@@ -142,11 +170,12 @@ Secret-Werte werden verschlüsselt gespeichert und können über die API **nicht
 ## Variablen
 
 | Methode | Endpunkt | Beschreibung |
-|---------|----------|-------------|
+|--------|----------|-------------|
 | `GET` | `/api/variables` | Alle Variablen auflisten |
-| `POST` | `/api/variables` | Neue Variable erstellen |
-| `PUT` | `/api/variables/:name` | Variable aktualisieren |
-| `DELETE` | `/api/variables/:name` | Variable löschen |
+| `GET` | `/api/variables/workflow/:workflowId` | Variablen eines Workflows |
+| `POST` | `/api/variables` | Variable erstellen |
+| `PUT` | `/api/variables/:id` | Variable aktualisieren |
+| `DELETE` | `/api/variables/:id` | Variable löschen |
 
 ### Variable erstellen
 
@@ -160,28 +189,27 @@ curl -X POST http://localhost:3000/api/variables \
 ## Auth
 
 | Methode | Endpunkt | Beschreibung |
-|---------|----------|-------------|
-| `POST` | `/api/auth/login` | Login mit Benutzername + Passwort |
+|--------|----------|-------------|
+| `POST` | `/api/auth/login` | Login mit E-Mail + Passwort |
 | `POST` | `/api/auth/register` | Neuen Benutzer registrieren |
 | `POST` | `/api/auth/refresh` | Access Token erneuern |
 | `POST` | `/api/auth/logout` | Logout (Token invalidieren) |
-| `GET` | `/api/auth/setup/status` | Prüfen ob Setup nötig ist |
+| `GET` | `/api/auth/me` | Der angemeldete Benutzer |
+| `POST` | `/api/auth/change-password` | Passwort ändern |
+| `GET` | `/api/auth/setup-required` | Prüfen, ob das Setup nötig ist |
 | `POST` | `/api/auth/setup` | Ersten Admin-Benutzer erstellen |
-| `POST` | `/api/auth/mfa/setup` | MFA aktivieren |
-| `POST` | `/api/auth/mfa/verify` | MFA-Setup bestätigen |
-| `POST` | `/api/auth/mfa/challenge` | MFA-Challenge beantworten |
-| `GET` | `/api/auth/oidc/authorize` | OIDC-Login starten |
+| `POST` | `/api/auth/mfa/setup` | MFA-Einrichtung beginnen |
+| `POST` | `/api/auth/mfa/complete` | MFA-Code bestätigen und Tokens erhalten |
+| `GET` | `/api/auth/oidc/config` | Einstellungen für den SSO-Login |
+| `GET` | `/api/auth/oidc/login` | OIDC-Login starten |
 | `GET` | `/api/auth/oidc/callback` | OIDC-Callback verarbeiten |
-| `POST` | `/api/auth/api-keys` | API Key erstellen |
-| `GET` | `/api/auth/api-keys` | API Keys auflisten |
-| `DELETE` | `/api/auth/api-keys/:id` | API Key löschen |
 
 ### Login-Beispiel
 
 ```bash
 curl -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"username": "admin", "password": "mein-passwort"}'
+  -d '{"email": "admin@example.com", "password": "mein-passwort"}'
 ```
 
 Antwort:
@@ -194,21 +222,24 @@ Antwort:
 }
 ```
 
-## Users (Admin)
+## Benutzer & API-Schlüssel
 
 | Methode | Endpunkt | Beschreibung |
-|---------|----------|-------------|
-| `GET` | `/api/auth/users` | Alle Benutzer auflisten |
-| `GET` | `/api/auth/users/me` | Eigenes Profil abrufen |
-| `PUT` | `/api/auth/users/:id` | Benutzer aktualisieren |
-| `DELETE` | `/api/auth/users/:id` | Benutzer löschen |
+|--------|----------|-------------|
+| `GET` | `/api/users` | Alle Benutzer auflisten (Admin) |
+| `PUT` | `/api/users/:id` | Benutzer aktualisieren (Admin) |
+| `DELETE` | `/api/users/:id` | Benutzer löschen (Admin) |
+| `GET` | `/api/users/me/profile` | Eigenes Profil |
+| `GET` | `/api/users/me/api-keys` | Eigene API-Schlüssel auflisten |
+| `POST` | `/api/users/me/api-keys` | API-Schlüssel anlegen |
+| `DELETE` | `/api/users/me/api-keys/:id` | API-Schlüssel widerrufen |
 
 ## Sonstiges
 
 | Methode | Endpunkt | Beschreibung |
-|---------|----------|-------------|
+|--------|----------|-------------|
 | `GET` | `/api/actions/metadata` | Metadaten aller verfügbaren Actions |
-| `GET` | `/api/files/download/:path` | Datei herunterladen |
+| `POST` | `/api/files/download` | Datei aus `./downloads` oder einem Ordner in `SCRAPE_DOJO_DOWNLOAD_DIRS` herunterladen, Body: `{"path": "…"}`. Andere Pfade ergeben `403` |
 | `GET` | `/api/health` | Health-Check |
 
 ### Health-Check
@@ -243,11 +274,13 @@ Alle API-Fehler folgen einem einheitlichen Format:
 |------|-----------|
 | `200` | Erfolgreich |
 | `201` | Ressource erstellt |
+| `202` | Lauf gestartet |
 | `400` | Ungültige Anfrage (fehlende Parameter, Validierungsfehler) |
 | `401` | Nicht authentifiziert (Token fehlt oder abgelaufen) |
 | `403` | Nicht autorisiert (keine Berechtigung) |
 | `404` | Ressource nicht gefunden |
-| `409` | Konflikt (z.B. Scrape läuft bereits) |
+| `409` | Konflikt (z.B. Workflow läuft bereits oder wurde geändert) |
+| `422` | Workflow hat Fehler, siehe `issues` |
 | `429` | Zu viele Anfragen (Rate Limiting) |
 | `500` | Interner Serverfehler |
 

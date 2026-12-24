@@ -179,12 +179,16 @@ describe('SecretsService', () => {
     });
 
     it('should mark secrets with short encrypted values as empty', async () => {
-      const emptySecret = { ...mockSecretEntity, encryptedValue: 'short' };
+      const emptySecret = { ...mockSecretEntity, encryptedValue: 'iv:tag:' };
       databaseService.getAllSecrets.mockResolvedValue([emptySecret]);
 
       const result = await service.listSecrets();
 
       expect(result[0].isEmpty).toBe(true);
+
+      const oneCharacter = { ...mockSecretEntity, encryptedValue: 'iv:tag:a1' };
+      databaseService.getAllSecrets.mockResolvedValue([oneCharacter]);
+      expect((await service.listSecrets())[0].isEmpty).toBe(false);
     });
   });
 

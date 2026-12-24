@@ -547,4 +547,15 @@ describe('EventLogger', () => {
       vi.useRealTimers();
     });
   });
+
+  it('withoutEvents still writes the file but sends nothing to the UI', () => {
+    EventLogger.setEventsService(mockEventsService);
+
+    EventLogger.withoutEvents(() => logger.log('sent by the caller'));
+    expect(mockedAppendFile).toHaveBeenCalledTimes(1);
+    expect(mockEventsService.emitLog).not.toHaveBeenCalled();
+
+    logger.log('own event');
+    expect(mockEventsService.emitLog).toHaveBeenCalledTimes(1);
+  });
 });

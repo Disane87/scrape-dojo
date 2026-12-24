@@ -32,6 +32,18 @@ export class RunRepository {
     return savedRun;
   }
 
+  /** Ends everything that is still marked as running */
+  async failRunning(): Promise<void> {
+    await this.repository.update(
+      { status: 'running' },
+      {
+        status: 'error',
+        endTime: new Date(),
+        error: 'Interrupted by a restart',
+      },
+    );
+  }
+
   async updateStatus(
     runId: string,
     status: RunStatus,

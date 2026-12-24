@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, Subject, tap } from 'rxjs';
 import {
   ScrapeListItem,
   ScrapeRunResponse,
@@ -16,6 +16,9 @@ import {
 export class ScrapeService {
   private http = inject(HttpClient);
   private readonly apiUrl = '/api';
+
+  /** Meldet jeden gespeicherten Zeitplan */
+  readonly scheduleSaved$ = new Subject<ScrapeSchedule>();
 
   getScrapes(): Observable<ScrapeListItem[]> {
     return this.http.get<ScrapeListItem[]>(`${this.apiUrl}/scrapes`);
@@ -164,10 +167,12 @@ export class ScrapeService {
       >
     >,
   ): Observable<ScrapeSchedule> {
-    return this.http.put<ScrapeSchedule>(
-      `${this.apiUrl}/scrapes/${scrapeId}/schedule`,
-      schedule,
-    );
+    return this.http
+      .put<ScrapeSchedule>(
+        `${this.apiUrl}/scrapes/${scrapeId}/schedule`,
+        schedule,
+      )
+      .pipe(tap((saved) => this.scheduleSaved$.next(saved)));
   }
 
   /**

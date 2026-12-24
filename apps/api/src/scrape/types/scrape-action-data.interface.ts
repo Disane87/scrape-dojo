@@ -24,6 +24,8 @@ export type ScrapeActionData = {
   metadata?: ScrapeMetadataForNotify;
   /** Runtime variables die DB-Variablen überschreiben */
   runVariables?: Record<string, any>;
+  /** Aufgelöste Variablen, damit eine Schleife sie nicht für jede Aktion neu lädt */
+  variables?: Record<string, any>;
 };
 
 // Definiere den Typ für currentData

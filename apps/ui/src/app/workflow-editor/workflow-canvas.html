@@ -1,0 +1,416 @@
+<div
+  #viewport
+  class="viewport h-full overflow-auto"
+  [class.cursor-grabbing]="panning()"
+  [class.select-none]="panning()"
+  (pointerdown)="startPan($event)"
+  (pointermove)="pan($event)"
+  (pointerup)="panning.set(false)"
+  (pointercancel)="panning.set(false)"
+  (wheel)="onWheel($event)"
+>
+  <!-- pr/pb: Platz, um auch das Ende unter der Seitenleiste hervorzuziehen -->
+  <div
+    #content
+    class="inline-flex items-baseline min-w-full p-12 pr-40 pb-32"
+    *transloco="let t"
+  >
+    @if (editor.draft(); as draft) {
+    <!-- Start -->
+    <div class="relative shrink-0">
+      <button
+        type="button"
+        class="relative size-20 flex items-center justify-center gap-1 rounded-l-[40px] rounded-r-xl border-2 bg-dojo-surface transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 ring-dojo-accent/40"
+        [class]="
+            samePath(editor.selection(), [])
+              ? 'border-dojo-accent ring-4'
+              : severity(['metadata'])
+                ? 'border-dojo-warning'
+                : 'border-dojo-border'
+          "
+        [attr.aria-label]="t('editor.settings.title')"
+        (click)="editor.select([])"
+      >
+        &#8203;<iconify-icon
+          class="text-dojo-accent"
+          width="32"
+          height="32"
+          [icon]="
+              triggers().length === 1 && triggers()[0].type === 'manual'
+                ? 'lucide:mouse-pointer-click'
+                : 'lucide:zap'
+            "
+        ></iconify-icon>
+      </button>
+      <div
+        class="absolute top-full left-1/2 -translate-x-1/2 w-36 mt-2 text-center"
+      >
+        <div class="text-sm font-medium">{{ t('editor.start') }}</div>
+        <div class="text-xs text-dojo-text-muted truncate">
+          @for (trigger of triggers(); track $index) { {{ $first ? '' : '· '
+          }}{{ t('editor.triggers.' + trigger.type) }} } @empty {
+          <span class="text-dojo-warning">{{ t('editor.no_trigger') }}</span>
+          }
+        </div>
+      </div>
+    </div>
+    <div class="w-14 h-20 shrink-0 flex items-center">
+      &#8203;
+      <div class="line arrow w-full"></div>
+    </div>
+
+    <!-- Schritte untereinander, Aktionen darin von links nach rechts -->
+    <ol class="flex flex-col items-start">
+      @for (step of draft.steps; track $index; let i = $index) { @let path =
+      ['steps', i];
+      <li
+        class="group/step relative rounded-2xl border bg-dojo-surface/60 px-6 pt-16 pb-20"
+        [class]="
+              samePath(editor.selection(), path)
+                ? 'border-dojo-accent'
+                : 'border-dojo-border'
+            "
+      >
+        <header class="absolute top-0 inset-x-0 flex items-center gap-1 p-2">
+          <button
+            type="button"
+            class="flex items-center gap-2 px-2 py-1 rounded-md text-sm font-semibold hover:bg-dojo-surface-2 focus-visible:outline-none focus-visible:ring-2 ring-dojo-accent"
+            (click)="editor.select(path)"
+          >
+            <span class="text-dojo-text-subtle tabular-nums">{{ i + 1 }}</span>
+            <span class="whitespace-nowrap"
+              >{{ step.name || t('editor.unnamed') }}</span
+            >
+          </button>
+          @if (editor.canEdit()) {
+          <span
+            class="flex opacity-0 group-hover/step:opacity-100 focus-within:opacity-100 transition-opacity"
+          >
+            <app-icon-button
+              size="xs"
+              icon="ArrowUp"
+              [title]="t('editor.move_up')"
+              [disabled]="$first"
+              (click)="editor.shift(path, -1)"
+            />
+            <app-icon-button
+              size="xs"
+              icon="ArrowDown"
+              [title]="t('editor.move_down')"
+              [disabled]="$last"
+              (click)="editor.shift(path, 1)"
+            />
+            <app-icon-button
+              size="xs"
+              icon="Trash2"
+              variant="danger"
+              [title]="t('common.delete')"
+              (click)="editor.remove(path)"
+            />
+          </span>
+          }
+        </header>
+        <ng-container
+          *ngTemplateOutlet="
+                chain;
+                context: { $implicit: step.actions, list: [...path, 'actions'] }
+              "
+        />
+      </li>
+      <li class="flex flex-col items-center w-20 h-14" aria-hidden="false">
+        @if (!$last || editor.canEdit()) {
+        <div class="line-down flex-1"></div>
+        } @if (editor.canEdit()) {
+        <button
+          type="button"
+          class="size-6 shrink-0 flex items-center justify-center rounded-md border border-dojo-border bg-dojo-surface text-dojo-text-muted hover:border-dojo-accent hover:text-dojo-accent transition-colors focus-visible:outline-none focus-visible:ring-2 ring-dojo-accent"
+          [attr.aria-label]="t('editor.add_step')"
+          [title]="t('editor.add_step')"
+          (click)="editor.addStep(i + 1)"
+        >
+          <iconify-icon icon="lucide:plus"></iconify-icon>
+        </button>
+        } @if (!$last) {
+        <div class="line-down flex-1"></div>
+        }
+      </li>
+      } @empty {
+      <li>
+        <button
+          type="button"
+          class="h-20 flex items-center gap-2 px-6 rounded-xl border-2 border-dashed border-dojo-border text-dojo-text-muted hover:border-dojo-accent hover:text-dojo-accent transition-colors"
+          [disabled]="!editor.canEdit()"
+          (click)="editor.addStep(0)"
+        >
+          <iconify-icon icon="lucide:plus"></iconify-icon>
+          {{ t('editor.first_step') }}
+        </button>
+      </li>
+      }
+    </ol>
+    }
+  </div>
+</div>
+
+<!-- Werkzeuge -->
+<div
+  class="absolute left-3 bottom-3 flex items-center gap-0.5 p-1 rounded-lg border border-dojo-border bg-dojo-surface shadow-md"
+  *transloco="let t; prefix: 'editor'"
+>
+  <app-icon-button
+    size="sm"
+    icon="ZoomOut"
+    [title]="t('zoom_out')"
+    (click)="zoomTo(zoom() / 1.2)"
+  />
+  <button
+    type="button"
+    class="w-12 text-xs tabular-nums text-dojo-text-muted hover:text-dojo-text"
+    [title]="t('zoom_reset')"
+    (click)="zoomTo(1)"
+  >
+    {{ (zoom() * 100).toFixed(0) }} %
+  </button>
+  <app-icon-button
+    size="sm"
+    icon="ZoomIn"
+    [title]="t('zoom_in')"
+    (click)="zoomTo(zoom() * 1.2)"
+  />
+  <app-icon-button
+    size="sm"
+    icon="Maximize"
+    [title]="t('fit')"
+    (click)="fit()"
+  />
+  @if (editor.canEdit()) {
+  <span class="w-px h-5 mx-1 bg-dojo-border"></span>
+  <app-icon-button
+    size="sm"
+    icon="Undo2"
+    [title]="t('undo')"
+    [disabled]="!editor.canUndo()"
+    (click)="editor.undo()"
+  />
+  <app-icon-button
+    size="sm"
+    icon="Redo2"
+    [title]="t('redo')"
+    [disabled]="!editor.canRedo()"
+    (click)="editor.redo()"
+  />
+  }
+</div>
+
+<!-- Aktionen einer Ebene; alles richtet sich an der Grundlinie des leeren Zeichens aus -->
+<ng-template #chain let-actions let-list="list">
+  <ol class="flex items-baseline" *transloco="let t">
+    @for (action of actions; track $index; let i = $index) { @let path =
+    [...list, i]; @let selected = samePath(editor.selection(), path); @let run =
+    editor.runAction(path); @let issue = severity(path);
+    <li class="flex items-baseline">
+      @if (!$first) {
+      <ng-container
+        *ngTemplateOutlet="gap; context: { list, index: i, arrow: true }"
+      />
+      } @else if (editor.canEdit()) {
+      <ng-container
+        *ngTemplateOutlet="gap; context: { list, index: 0, short: true }"
+      />
+      }
+      <div class="group/node relative shrink-0">
+        <button
+          type="button"
+          class="relative size-20 flex items-center justify-center rounded-xl border-2 bg-dojo-surface transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 ring-dojo-accent/40"
+          [class]="
+              selected
+                ? 'border-dojo-accent ring-4'
+                : run?.status === 'failed' || issue === 'error'
+                  ? 'border-dojo-danger'
+                  : run?.status === 'running'
+                    ? 'border-dojo-warning'
+                    : run?.status === 'success'
+                      ? 'border-dojo-success'
+                      : 'border-dojo-border'
+            "
+          [class.opacity-40]="
+              $any(editor.dragged())?.path === path ||
+              samePath($any(editor.dragged())?.path ?? null, path)
+            "
+          [draggable]="editor.canEdit()"
+          [attr.aria-label]="
+              (action.name || t('editor.unnamed')) +
+              ', ' +
+              texts.title(action.action)
+            "
+          [attr.aria-pressed]="selected"
+          (click)="editor.select(path)"
+          (keydown)="onNodeKey($event, path)"
+          (dragstart)="dragStart($event, path)"
+          (dragend)="editor.dragged.set(null)"
+        >
+          &#8203;<iconify-icon
+            width="34"
+            height="34"
+            [class]="
+                'text-' + metadata.getMetadata(action.action).color + '-500'
+              "
+            [icon]="icon(action.action)"
+          ></iconify-icon>
+          @if (run && run.status !== 'pending') {
+          <app-status-icon
+            class="absolute -bottom-2 -right-2 rounded-full bg-dojo-surface p-0.5"
+            [status]="run.status"
+            [size]="18"
+          />
+          } @if (issue) {
+          <iconify-icon
+            class="absolute -top-2 -right-2 rounded-full bg-dojo-surface p-0.5"
+            [class]="
+                  issue === 'error' ? 'text-dojo-danger' : 'text-dojo-warning'
+                "
+            icon="lucide:triangle-alert"
+            width="18"
+            height="18"
+          ></iconify-icon>
+          }
+        </button>
+        @if (editor.canEdit()) {
+        <span
+          class="absolute bottom-full left-1/2 -translate-x-1/2 pb-1 flex opacity-0 pointer-events-none group-hover/node:opacity-100 group-hover/node:pointer-events-auto group-focus-within/node:opacity-100 group-focus-within/node:pointer-events-auto transition-opacity z-10"
+        >
+          <span
+            class="flex rounded-md border border-dojo-border bg-dojo-surface shadow-sm"
+          >
+            <app-icon-button
+              size="xs"
+              icon="Copy"
+              [title]="t('editor.duplicate')"
+              (click)="editor.duplicate(path)"
+            />
+            <app-icon-button
+              size="xs"
+              icon="Trash2"
+              variant="danger"
+              [title]="t('common.delete')"
+              (click)="editor.remove(path)"
+            />
+          </span>
+        </span>
+        }
+        <div
+          class="absolute top-full left-1/2 -translate-x-1/2 w-36 mt-2 text-center pointer-events-none"
+        >
+          <div class="text-sm font-medium truncate">
+            {{ action.name || texts.title(action.action) }}
+          </div>
+          <div
+            class="text-xs text-dojo-text-muted truncate"
+            [title]="summary(action)"
+          >
+            {{ summary(action) || texts.title(action.action) }}
+          </div>
+        </div>
+      </div>
+
+      @if (isContainer(action)) {
+      <div class="w-10 h-20 shrink-0 flex items-center">
+        &#8203;
+        <div class="line w-full"></div>
+      </div>
+      <div
+        class="relative rounded-2xl border-2 border-dashed px-5 pt-14 pb-20"
+        [class]="selected ? 'border-dojo-accent' : 'border-dojo-border'"
+      >
+        <span
+          class="absolute top-2 left-4 flex items-center gap-1.5 text-xs text-dojo-text-muted whitespace-nowrap"
+        >
+          <iconify-icon icon="lucide:repeat"></iconify-icon>
+          @if (run?.loopTotal) { {{ t('editor.loop_progress', { current:
+          run!.loopCurrent || 0, total: run!.loopTotal, }) }} } @else { {{
+          t('editor.loop') }} }
+        </span>
+        <ng-container
+          *ngTemplateOutlet="
+                chain;
+                context: {
+                  $implicit: children(action),
+                  list: [...path, 'params', 'actions'],
+                }
+              "
+        />
+      </div>
+      }
+    </li>
+    }
+    <!-- Ende der Kette -->
+    <li class="flex items-baseline">
+      @if (editor.canEdit()) { @let last = actions.length;
+      <div
+        class="h-20 shrink-0 flex items-center"
+        (dragover)="dragOver($event)"
+        (drop)="drop($event, list, last)"
+      >
+        &#8203; @if (last) {
+        <div class="line w-8"></div>
+        }
+        <button
+          type="button"
+          class="size-10 flex items-center justify-center rounded-lg border-2 border-dashed transition-colors focus-visible:outline-none focus-visible:ring-2 ring-dojo-accent"
+          [class]="
+              isInsertion(list, last) || editor.dragged()
+                ? 'border-dojo-accent text-dojo-accent bg-dojo-accent/10'
+                : 'border-dojo-border text-dojo-text-muted hover:border-dojo-accent hover:text-dojo-accent'
+            "
+          [attr.aria-label]="t('editor.add_action')"
+          [title]="t('editor.add_action')"
+          (click)="editor.openPalette(list, last)"
+        >
+          <iconify-icon icon="lucide:plus" width="20" height="20">
+          </iconify-icon>
+        </button>
+      </div>
+      } @else if (!actions.length) {
+      <span class="h-20 flex items-center text-sm text-dojo-text-muted"
+        >{{ t('editor.empty') }}</span
+      >
+      }
+    </li>
+  </ol>
+</ng-template>
+
+<!-- Lücke vor einer Aktion: Linie, Einfügen-Knopf und Ablagefläche -->
+<ng-template
+  #gap
+  let-list="list"
+  let-index="index"
+  let-arrow="arrow"
+  let-short="short"
+>
+  <div
+    class="group/gap relative h-20 shrink-0 flex items-center justify-center"
+    [class]="short ? (editor.dragged() ? 'w-12' : 'w-6 -ml-3') : 'w-20'"
+    (dragover)="dragOver($event)"
+    (drop)="drop($event, list, index)"
+    *transloco="let t; prefix: 'editor'"
+  >
+    &#8203; @if (arrow) {
+    <div class="line arrow w-full"></div>
+    } @if (editor.canEdit()) {
+    <button
+      type="button"
+      class="absolute size-6 flex items-center justify-center rounded-md border bg-dojo-surface transition-opacity focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 ring-dojo-accent"
+      [class]="
+          isInsertion(list, index) || editor.dragged()
+            ? 'border-dojo-accent text-dojo-accent'
+            : 'border-dojo-border text-dojo-text-muted opacity-0 group-hover/gap:opacity-100 hover:border-dojo-accent hover:text-dojo-accent'
+        "
+      [attr.aria-label]="t('insert_action')"
+      [title]="t('insert_action')"
+      (click)="editor.openPalette(list, index)"
+    >
+      <iconify-icon icon="lucide:plus"></iconify-icon>
+    </button>
+    }
+  </div>
+</ng-template>

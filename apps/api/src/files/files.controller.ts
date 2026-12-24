@@ -1,10 +1,12 @@
 import {
-  Controller,
-  Post,
+  BadRequestException,
   Body,
+  Controller,
+  ForbiddenException,
   Logger,
+  NotFoundException,
+  Post,
   Res,
-  HttpStatus,
 } from '@nestjs/common';
 import { Response } from 'express';
 import * as path from 'path';
@@ -15,62 +17,60 @@ export class FilesController {
   private readonly logger = new Logger(FilesController.name);
 
   @Post('download')
-  async downloadFile(
-    @Body('path') filePath: string,
-    @Res() res: Response,
-  ): Promise<void> {
-    try {
-      this.logger.log(`📥 Downloading file: ${filePath}`);
-
-      // Konvertiere relativen Pfad in absoluten Pfad
-      const absolutePath = path.isAbsolute(filePath)
-        ? filePath
-        : path.resolve(process.cwd(), filePath);
-
-      this.logger.debug(`Resolved absolute path: ${absolutePath}`);
-
-      // Sicherheitscheck: Stelle sicher, dass der Pfad existiert
-      if (!fs.existsSync(absolutePath)) {
-        this.logger.warn(`❌ File not found: ${absolutePath}`);
-        res
-          .status(HttpStatus.NOT_FOUND)
-          .json({ success: false, message: 'File not found' });
-        return;
-      }
-
-      // Sicherheitscheck: Stelle sicher, dass es eine Datei ist
-      const stats = fs.statSync(absolutePath);
-      if (!stats.isFile()) {
-        this.logger.warn(`❌ Path is not a file: ${absolutePath}`);
-        res
-          .status(HttpStatus.BAD_REQUEST)
-          .json({ success: false, message: 'Path is not a file' });
-        return;
-      }
-
-      // Extrahiere nur den Dateinamen
-      const fileName = path.basename(absolutePath);
-
-      // Sende die Datei als Download (res.download setzt automatisch Content-Disposition)
-      res.download(absolutePath, fileName, (err) => {
-        if (err) {
-          this.logger.error(`❌ Error sending file: ${err.message}`);
-          if (!res.headersSent) {
-            res
-              .status(HttpStatus.INTERNAL_SERVER_ERROR)
-              .json({ success: false, message: err.message });
-          }
-        } else {
-          this.logger.log(`✅ File downloaded successfully: ${fileName}`);
-        }
-      });
-    } catch (error) {
-      this.logger.error(`❌ Error downloading file: ${error.message}`);
-      if (!res.headersSent) {
-        res
-          .status(HttpStatus.INTERNAL_SERVER_ERROR)
-          .json({ success: false, message: error.message });
-      }
+  downloadFile(@Body('path') filePath: string, @Res() res: Response): void {
+    if (typeof filePath !== 'string' || !filePath) {
+      throw new BadRequestException('path is missing');
     }
+
+    const folders = this.allowedFolders();
+    const file = this.resolveInside(filePath, folders);
+    if (!file) this.reject(filePath);
+    if (!fs.existsSync(file)) throw new NotFoundException('File not found');
+
+    // Ein Link im Ordner darf nicht nach draußen führen, der Ordner selbst darf einer sein
+    const realFolders = folders
+      .filter((folder) => fs.existsSync(folder))
+      .map((folder) => fs.realpathSync(folder));
+    const realFile = this.resolveInside(fs.realpathSync(file), realFolders);
+    if (!realFile) this.reject(filePath);
+    if (!fs.statSync(realFile).isFile()) {
+      throw new BadRequestException('Path is not a file');
+    }
+
+    const fileName = path.basename(file);
+    res.download(realFile, fileName, (error) => {
+      if (!error) {
+        this.logger.log(`✅ File downloaded: ${fileName}`);
+        return;
+      }
+      this.logger.error(`❌ Error sending file: ${error.message}`);
+      if (!res.headersSent) {
+        res.status(500).json({ success: false, message: error.message });
+      }
+    });
+  }
+
+  private allowedFolders(): string[] {
+    const extra = (process.env.SCRAPE_DOJO_DOWNLOAD_DIRS ?? '').split(',');
+    return ['./downloads', ...extra]
+      .map((folder) => folder.trim())
+      .filter(Boolean)
+      .map((folder) => path.resolve(folder));
+  }
+
+  private resolveInside(file: string, folders: string[]): string | null {
+    for (const folder of folders) {
+      const relative = path.relative(folder, path.resolve(file));
+      if (relative.startsWith('..') || path.isAbsolute(relative)) continue;
+      return path.join(folder, relative);
+    }
+    return null;
+  }
+
+  private reject(filePath: string): never {
+    this.logger.warn(`⛔ Download outside the allowed folders: ${filePath}`);
+    throw new ForbiddenException(
+      'The file is outside the allowed folders. Add its folder to SCRAPE_DOJO_DOWNLOAD_DIRS.',
+    );
   }
 }

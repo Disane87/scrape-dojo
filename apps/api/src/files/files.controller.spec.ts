@@ -1,163 +1,119 @@
-import { vi } from 'vitest';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
-import { Test, TestingModule } from '@nestjs/testing';
-import { HttpStatus } from '@nestjs/common';
 import { FilesController } from './files.controller';
 
-// Mock the fs module
-vi.mock('fs', () => ({
-  existsSync: vi.fn(),
-  statSync: vi.fn(),
-}));
-
 describe('FilesController', () => {
-  let controller: FilesController;
-  let mockRes: {
-    status: ReturnType<typeof vi.fn>;
-    json: ReturnType<typeof vi.fn>;
-    download: ReturnType<typeof vi.fn>;
-    headersSent: boolean;
+  const controller = new FilesController();
+  let root: string;
+  let res: any;
+
+  const write = (name: string) => {
+    const file = path.join(root, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'x');
+    return file;
   };
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      controllers: [FilesController],
-    }).compile();
-
-    controller = module.get<FilesController>(FilesController);
-
-    mockRes = {
+  beforeEach(() => {
+    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'files-')));
+    vi.spyOn(process, 'cwd').mockReturnValue(root);
+    res = {
       status: vi.fn().mockReturnThis(),
-      json: vi.fn().mockReturnThis(),
+      json: vi.fn(),
       download: vi.fn(),
-      headersSent: false,
     };
-
-    vi.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    fs.rmSync(root, { recursive: true });
   });
 
-  describe('downloadFile', () => {
-    it('should return 404 if file does not exist', async () => {
-      vi.mocked(fs.existsSync).mockReturnValue(false);
-
-      await controller.downloadFile('/some/path/file.txt', mockRes as any);
-
-      expect(mockRes.status).toHaveBeenCalledWith(HttpStatus.NOT_FOUND);
-      expect(mockRes.json).toHaveBeenCalledWith({
-        success: false,
-        message: 'File not found',
-      });
-    });
-
-    it('should return 400 if path is a directory', async () => {
-      vi.mocked(fs.existsSync).mockReturnValue(true);
-      vi.mocked(fs.statSync).mockReturnValue({
-        isFile: () => false,
-      } as any);
-
-      await controller.downloadFile('/some/directory', mockRes as any);
-
-      expect(mockRes.status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
-      expect(mockRes.json).toHaveBeenCalledWith({
-        success: false,
-        message: 'Path is not a file',
-      });
-    });
-
-    it('should call res.download for a valid file', async () => {
-      vi.mocked(fs.existsSync).mockReturnValue(true);
-      vi.mocked(fs.statSync).mockReturnValue({
-        isFile: () => true,
-      } as any);
-
-      const filePath = '/downloads/report.csv';
-      await controller.downloadFile(filePath, mockRes as any);
-
-      expect(mockRes.download).toHaveBeenCalledWith(
-        expect.any(String),
-        'report.csv',
+  it('sends a file from the download folder, by relative and absolute path', () => {
+    const file = write('downloads/shop/a.pdf');
+    for (const requested of ['./downloads/shop/a.pdf', file]) {
+      controller.downloadFile(requested, res);
+      expect(res.download).toHaveBeenLastCalledWith(
+        file,
+        'a.pdf',
         expect.any(Function),
       );
-    });
+    }
+  });
 
-    it('should resolve a relative path to absolute', async () => {
-      vi.mocked(fs.existsSync).mockReturnValue(true);
-      vi.mocked(fs.statSync).mockReturnValue({
-        isFile: () => true,
-      } as any);
-
-      const relativePath = 'downloads/file.txt';
-      await controller.downloadFile(relativePath, mockRes as any);
-
-      const expectedAbsolute = path.resolve(process.cwd(), relativePath);
-      expect(mockRes.download).toHaveBeenCalledWith(
-        expectedAbsolute,
-        'file.txt',
-        expect.any(Function),
+  it('refuses everything outside, whether it exists or not', () => {
+    write('.env');
+    write('data/scrape-dojo.db');
+    write('downloads-old/a.pdf');
+    for (const requested of [
+      '.env',
+      path.join(root, 'data/scrape-dojo.db'),
+      './downloads/../.env',
+      './downloads-old/a.pdf',
+      '../missing',
+    ]) {
+      expect(() => controller.downloadFile(requested, res)).toThrow(
+        'outside the allowed folders',
       );
-    });
+    }
+    expect(res.download).not.toHaveBeenCalled();
+  });
 
-    it('should use absolute path as-is', async () => {
-      vi.mocked(fs.existsSync).mockReturnValue(true);
-      vi.mocked(fs.statSync).mockReturnValue({
-        isFile: () => true,
-      } as any);
+  it('refuses a link that leads outside', () => {
+    write('secret/key.txt');
+    write('downloads/a.pdf');
+    fs.symlinkSync(
+      path.join(root, 'secret'),
+      path.join(root, 'downloads/link'),
+      'junction',
+    );
+    expect(() =>
+      controller.downloadFile('./downloads/link/key.txt', res),
+    ).toThrow('outside the allowed folders');
+  });
 
-      const absolutePath = '/data/downloads/file.txt';
-      await controller.downloadFile(absolutePath, mockRes as any);
+  it('allows a download folder that is a link itself', () => {
+    const file = write('volume/a.pdf');
+    fs.symlinkSync(
+      path.join(root, 'volume'),
+      path.join(root, 'downloads'),
+      'junction',
+    );
+    controller.downloadFile('./downloads/a.pdf', res);
+    expect(res.download.mock.lastCall[0]).toBe(file);
+  });
 
-      expect(mockRes.download).toHaveBeenCalledWith(
-        absolutePath,
-        'file.txt',
-        expect.any(Function),
-      );
-    });
+  it('allows the folders from SCRAPE_DOJO_DOWNLOAD_DIRS', () => {
+    const file = write('invoices/a.pdf');
+    vi.stubEnv('SCRAPE_DOJO_DOWNLOAD_DIRS', `./other, ${root}/invoices`);
+    controller.downloadFile('./invoices/a.pdf', res);
+    expect(res.download.mock.lastCall[0]).toBe(file);
+  });
 
-    it('should handle download error callback', async () => {
-      vi.mocked(fs.existsSync).mockReturnValue(true);
-      vi.mocked(fs.statSync).mockReturnValue({
-        isFile: () => true,
-      } as any);
+  it('reports a missing file, a folder and a missing path', () => {
+    write('downloads/a.pdf');
+    expect(() => controller.downloadFile('./downloads/b.pdf', res)).toThrow(
+      'File not found',
+    );
+    expect(() => controller.downloadFile('./downloads', res)).toThrow(
+      'not a file',
+    );
+    expect(() => controller.downloadFile(undefined, res)).toThrow('missing');
+  });
 
-      mockRes.download.mockImplementation(
-        (_path: string, _name: string, callback: (err?: Error) => void) => {
-          callback(new Error('Stream error'));
-        },
-      );
+  it('answers with an error unless the transfer has already started', () => {
+    write('downloads/a.pdf');
+    res.download.mockImplementation((_p: string, _n: string, done: any) =>
+      done(new Error('Stream error')),
+    );
+    controller.downloadFile('./downloads/a.pdf', res);
+    expect(res.status).toHaveBeenCalledWith(500);
 
-      await controller.downloadFile('/some/file.txt', mockRes as any);
-
-      expect(mockRes.status).toHaveBeenCalledWith(
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-      expect(mockRes.json).toHaveBeenCalledWith({
-        success: false,
-        message: 'Stream error',
-      });
-    });
-
-    it('should not send error response if headers already sent', async () => {
-      vi.mocked(fs.existsSync).mockReturnValue(true);
-      vi.mocked(fs.statSync).mockReturnValue({
-        isFile: () => true,
-      } as any);
-
-      mockRes.headersSent = true;
-      mockRes.download.mockImplementation(
-        (_path: string, _name: string, callback: (err?: Error) => void) => {
-          callback(new Error('Stream error'));
-        },
-      );
-
-      await controller.downloadFile('/some/file.txt', mockRes as any);
-
-      // status should not be called because headers were already sent
-      expect(mockRes.status).not.toHaveBeenCalled();
-    });
+    res.status.mockClear();
+    res.headersSent = true;
+    controller.downloadFile('./downloads/a.pdf', res);
+    expect(res.status).not.toHaveBeenCalled();
   });
 });

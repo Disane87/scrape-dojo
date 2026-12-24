@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
@@ -8,10 +9,19 @@ import * as path from 'path';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 
+// Das Stealth-Plugin richtet jede neue Seite ein, ohne Fehler abzufangen. Schließt
+// der Popup-Blocker sie vorher, würde das sonst die ganze API beenden.
+process.on('unhandledRejection', (reason: Error) => {
+  if (reason?.name !== 'TargetCloseError') throw reason;
+});
+
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true,
   });
+
+  // Große Workflows sprengen die üblichen 100 kB
+  app.useBodyParser('json', { limit: '1mb' });
 
   // Custom Logger setzen, der auch an die UI sendet
   const eventLogger = await app.resolve(EventLogger);

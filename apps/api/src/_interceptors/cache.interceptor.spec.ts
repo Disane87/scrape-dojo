@@ -67,41 +67,23 @@ describe('HttpCacheInterceptor', () => {
     );
   });
 
-  it('should set no-cache for log endpoints', () => {
-    const { context, response } = createContext('GET', '/api/logs');
-    const next = { handle: () => of([]) };
+  it.each([
+    '/api/scrapes',
+    '/api/runs',
+    '/api/logs',
+    '/api/auth/setup-required',
+  ])(
+    'should make the browser revalidate %s so changes show up immediately',
+    (path) => {
+      const { context, response } = createContext('GET', path);
 
-    interceptor.intercept(context, next).subscribe();
-    expect(response.setHeader).toHaveBeenCalledWith(
-      'Cache-Control',
-      'no-cache, no-store, must-revalidate',
-    );
-  });
-
-  it('should set shorter cache for runs endpoint', () => {
-    const { context, response } = createContext('GET', '/api/runs');
-    const next = { handle: () => of([]) };
-
-    interceptor.intercept(context, next).subscribe();
-    expect(response.setHeader).toHaveBeenCalledWith(
-      'Cache-Control',
-      expect.stringContaining('max-age=5'),
-    );
-  });
-
-  it('should set longer cache for scrape definition endpoint', () => {
-    const { context, response } = createContext(
-      'GET',
-      '/api/scrapes/test-scrape',
-    );
-    const next = { handle: () => of({}) };
-
-    interceptor.intercept(context, next).subscribe();
-    expect(response.setHeader).toHaveBeenCalledWith(
-      'Cache-Control',
-      expect.stringContaining('max-age=60'),
-    );
-  });
+      interceptor.intercept(context, { handle: () => of({}) }).subscribe();
+      expect(response.setHeader).toHaveBeenCalledWith(
+        'Cache-Control',
+        'private, no-cache',
+      );
+    },
+  );
 
   it('should respond with 304 when ETag matches If-None-Match', () => {
     const { context, response } = createContext('GET', '/api/scrapes', {});

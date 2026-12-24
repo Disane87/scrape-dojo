@@ -10,6 +10,7 @@ import {
   UseGuards,
   Logger,
   BadRequestException,
+  ForbiddenException,
   Req,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -83,6 +84,9 @@ export class AuthController {
     @Body() dto: LoginDto,
     @Req() req: Request,
   ): Promise<TokenResponseDto | MfaChallengeResponseDto> {
+    if (!this.oidcService.isLocalLoginAllowed()) {
+      throw new ForbiddenException('Local login is disabled');
+    }
     this.logger.log(`Login attempt for: ${dto.email}`);
     const userAgent = req.headers['user-agent'] || '';
     const ipAddress =
@@ -109,6 +113,9 @@ export class AuthController {
   async register(
     @Body() dto: RegisterDto,
   ): Promise<TokenResponseDto | MfaChallengeResponseDto> {
+    if (!this.oidcService.isRegistrationAllowed()) {
+      throw new ForbiddenException('Registration is disabled');
+    }
     this.logger.log(`Registration attempt for: ${dto.email}`);
     return this.authService.register(dto);
   }
@@ -207,10 +214,17 @@ export class AuthController {
 
   @Public()
   @Get('oidc/config')
-  @ApiOperation({ summary: 'Get OIDC provider configuration' })
-  @ApiResponse({ status: 200, description: 'OIDC configuration' })
+  @ApiOperation({ summary: 'Get the available login methods' })
+  @ApiResponse({ status: 200, description: 'OIDC and local login settings' })
   getOidcConfig() {
-    return this.oidcService.getProviderInfo();
+    return {
+      ...this.oidcService.getProviderInfo(),
+      authEnabled:
+        this.configService.get<string>('SCRAPE_DOJO_AUTH_ENABLED', 'true') ===
+        'true',
+      allowLocalLogin: this.oidcService.isLocalLoginAllowed(),
+      allowRegistration: this.oidcService.isRegistrationAllowed(),
+    };
   }
 
   @Public()

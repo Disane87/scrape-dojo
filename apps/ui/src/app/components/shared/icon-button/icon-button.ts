@@ -36,12 +36,15 @@ export class IconButtonComponent {
   /** Disabled state */
   disabled = input<boolean>(false);
 
+  /** Selected in a group of buttons */
+  active = input<boolean>(false);
+
   /** Loading state */
   loading = input<boolean>(false);
 
   buttonClasses = computed(() => {
     const base =
-      'inline-flex items-center justify-center rounded-md transition-colors focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed';
+      'inline-flex items-center justify-center rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-dojo-accent disabled:opacity-50 disabled:cursor-not-allowed';
 
     const variants: Record<IconButtonVariant, string> = {
       default:
@@ -60,7 +63,10 @@ export class IconButtonComponent {
       lg: 'p-2.5',
     };
 
-    return `${base} ${variants[this.variant()]} ${sizes[this.size()]}`;
+    const variant = this.active()
+      ? 'text-dojo-accent bg-dojo-accent/15'
+      : variants[this.variant()];
+    return `${base} ${variant} ${sizes[this.size()]}`;
   });
 
   iconSizeClass = computed(() => {

@@ -1,4 +1,9 @@
-import Handlebars from './handlebars.helper';
+import jsonata from 'jsonata';
+import Handlebars, {
+  htmlEscapesToJsonata,
+  PENDING_JSONATA,
+  replaceJsonataTokens,
+} from './handlebars.helper';
 
 describe('Handlebars Helpers', () => {
   it('should export Handlebars instance', () => {
@@ -92,13 +97,27 @@ describe('Handlebars Helpers', () => {
   });
 
   describe('jsonata helper', () => {
-    it('should be registered as a helper', () => {
-      // jsonata evaluate is async but Handlebars is sync,
-      // so the helper returns a Promise object stringified.
-      // Just verify the helper is registered and doesn't throw.
-      const template = Handlebars.compile('{{{jsonata data "$.name"}}}');
-      const result = template({ data: { name: 'test' } });
-      expect(typeof result).toBe('string');
+    it('leaves a token that is replaced once the expression has resolved', async () => {
+      const pending: Promise<string>[] = [];
+      const rendered = Handlebars.compile('{{jsonata data "$count($)"}} items')(
+        {
+          data: [1, 2],
+          [PENDING_JSONATA]: pending,
+        },
+      );
+      const results = await Promise.all(pending);
+      expect(replaceJsonataTokens({ a: [rendered] }, results)).toEqual({
+        a: ['2 items'],
+      });
     });
+  });
+
+  it('htmlEscapesToJsonata keeps a quote in a value inside the string literal', async () => {
+    const rendered = Handlebars.compile("'{{title}}' & '!'")({
+      title: `Tom's "A" & B`,
+    });
+    expect(await jsonata(htmlEscapesToJsonata(rendered)).evaluate({})).toBe(
+      `Tom's "A" & B!`,
+    );
   });
 });

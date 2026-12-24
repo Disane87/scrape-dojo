@@ -10,6 +10,20 @@ export type TransformActionParams = {
   previousDataKeys?: string[];
 };
 
+/**
+ * JSONata baut Objekte ohne Prototyp. Jede Umwandlung in Text (Log, Template,
+ * storeData) wirft damit "Cannot convert object to primitive value".
+ */
+function toPlain(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(toPlain);
+  if (value && typeof value === 'object' && !Object.getPrototypeOf(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [key, toPlain(entry)]),
+    );
+  }
+  return value;
+}
+
 @Action('transform', {
   displayName: 'Transform',
   icon: 'Zap',
@@ -96,8 +110,7 @@ export class TransformAction extends BaseAction<TransformActionParams> {
         }
       }
 
-      const transformedData = await expression.evaluate(inputData);
-      return transformedData;
+      return toPlain(await expression.evaluate(inputData));
     } catch (error) {
       this.logger.error(`Error during data transformation: ${error.message}`);
       throw error;

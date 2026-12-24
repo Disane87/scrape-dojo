@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { clock } from '../utils/clock';
 import { DurationPipe } from './duration.pipe';
 
 describe('DurationPipe', () => {
@@ -16,27 +17,17 @@ describe('DurationPipe', () => {
     expect(pipe.transform(1000, 3500)).toBe('2.5s');
   });
 
-  it('should format minutes worth of seconds', () => {
-    // 2 minutes = 120 seconds
-    expect(pipe.transform(0, 120000)).toBe('120.0s');
-  });
-
-  it('should format hours worth of seconds', () => {
-    // 1 hour = 3600 seconds
-    expect(pipe.transform(0, 3600000)).toBe('3600.0s');
+  it('should format minutes and hours', () => {
+    expect(pipe.transform(0, 125_000)).toBe('2m 5s');
+    expect(pipe.transform(0, 3_900_000)).toBe('1h 5m');
   });
 
   it('should handle zero duration', () => {
     expect(pipe.transform(1000, 1000)).toBe('0ms');
   });
 
-  it('should use Date.now when end is not provided', () => {
-    const now = Date.now();
-    vi.spyOn(Date, 'now').mockReturnValue(now + 5000);
-
-    const result = pipe.transform(now);
-    expect(result).toBe('5.0s');
-
-    vi.restoreAllMocks();
+  it('should use the clock while there is no end, but never go below zero', () => {
+    expect(pipe.transform(clock() - 5000)).toBe('5.0s');
+    expect(pipe.transform(clock() + 300)).toBe('0ms');
   });
 });

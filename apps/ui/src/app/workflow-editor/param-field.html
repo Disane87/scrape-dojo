@@ -1,0 +1,115 @@
+@let type = param().type;
+<div class="relative" *transloco="let t; prefix: 'editor'">
+  @if (isFixed() && type === 'boolean') {
+  <div class="flex items-center gap-3 pr-8">
+    <app-toggle
+      size="sm"
+      color="orange"
+      [label]="label()"
+      [checked]="!!(value() ?? param().default)"
+      [disabled]="disabled()"
+      (changed)="emit($event === !!param().default ? undefined : $event)"
+    />
+    <div class="min-w-0">
+      <div class="text-sm font-medium">{{ label() }}</div>
+      <p class="text-xs text-dojo-text-muted">{{ hint() }}</p>
+      @if (error()) {
+      <p class="text-xs text-dojo-danger" role="alert">{{ error() }}</p>
+      }
+    </div>
+  </div>
+  } @else if (type === 'results') {
+  <fieldset [disabled]="disabled()">
+    <legend class="text-sm font-medium mb-1.5">{{ label() }}</legend>
+    @for (name of resultNames(); track name) {
+    <label class="flex items-center gap-2 py-0.5 text-sm font-mono">
+      <input
+        type="checkbox"
+        class="accent-dojo-accent"
+        [checked]="includes(name)"
+        (change)="toggleResult(name, $any($event.target).checked)"
+      />{{ name }}
+    </label>
+    }
+    <p class="text-xs text-dojo-text-muted">{{ hint() }}</p>
+  </fieldset>
+  } @else {
+  <app-form-field
+    [label]="label()"
+    [required]="!!param().required"
+    [hint]="hint()"
+    [error]="invalidJson() ? t('invalid_json') : error()"
+  >
+    @if (type === 'result' || isFixed()) {
+    <app-select
+      [options]="options()"
+      [disabled]="disabled()"
+      [ngModel]="value() === param().default ? '' : (value() ?? '')"
+      (ngModelChange)="emit($event || undefined)"
+    />
+    } @else if (multiline()) {
+    <app-textarea
+      resize="vertical"
+      [rows]="text().includes('\n') ? 6 : 3"
+      [mono]="mono()"
+      [placeholder]="placeholder()"
+      [disabled]="disabled()"
+      [ngModel]="text()"
+      (ngModelChange)="setText($event)"
+    />
+    } @else {
+    <app-input
+      autocomplete="off"
+      [mono]="mono()"
+      [placeholder]="placeholder()"
+      [disabled]="disabled()"
+      [ngModel]="text()"
+      (ngModelChange)="setText($event)"
+    />
+    }
+  </app-form-field>
+  }
+
+  <div class="absolute -top-1 right-0 flex">
+    @if (!disabled() && (type === 'boolean' || type === 'select')) {
+    <app-icon-button
+      size="xs"
+      icon="Braces"
+      [active]="!isFixed()"
+      [title]="t(isFixed() ? 'use_expression' : 'use_fixed')"
+      (click)="setMode(isFixed())"
+    />
+    } @if (!disabled() && pickable().length) {
+    <app-icon-button
+      size="xs"
+      icon="DatabaseZap"
+      [active]="pickerOpen()"
+      [title]="t('insert_data')"
+      (click)="pickerOpen.set(!pickerOpen())"
+    />
+    }
+  </div>
+
+  @if (pickerOpen()) {
+  <ul
+    class="mt-2 max-h-56 overflow-auto rounded-md border border-dojo-border bg-dojo-bg divide-y divide-dojo-border-muted"
+    (keydown.escape)="$event.stopPropagation(); pickerOpen.set(false)"
+  >
+    @for (item of pickable(); track item.expression) {
+    <li>
+      <button
+        type="button"
+        class="w-full flex items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-dojo-surface-2 focus-visible:outline-none focus-visible:bg-dojo-surface-2"
+        (click)="insert(item)"
+      >
+        <span class="font-mono shrink-0">{{ item.name }}</span>
+        <span class="ml-auto truncate text-xs text-dojo-text-muted"
+          >{{ preview(item) || (item.action ? texts.title(item.action) :
+          t('data.' + item.source)) }}</span
+        >
+      </button>
+    </li>
+    }
+  </ul>
+  }
+</div>

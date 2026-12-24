@@ -20,7 +20,7 @@ Jeder Run zeichnet folgende Informationen auf:
 | `id` | Eindeutige Run-ID |
 | `scrapeId` | ID des ausgeführten Scrapes |
 | `status` | `running`, `completed`, `error` oder `aborted` |
-| `trigger` | Wie der Run gestartet wurde: `manual`, `scheduled` oder `api` |
+| `trigger` | Wie der Run gestartet wurde: `manual`, `scheduled`, `startup` oder `api` |
 | `startTime` | Startzeitpunkt |
 | `endTime` | Endzeitpunkt |
 | `error` | Fehlermeldung (bei Status `error`) |
@@ -33,12 +33,12 @@ Jeder Run zeichnet folgende Informationen auf:
 |--------|-----------|
 | `running` | Wird aktuell ausgeführt |
 | `completed` | Erfolgreich abgeschlossen |
-| `error` | Mit Fehler beendet |
+| `error` | Mit Fehler beendet oder durch einen Neustart unterbrochen |
 | `aborted` | Manuell abgebrochen |
 
 ## 🖥️ Run History in der UI
 
-Die UI zeigt dir eine Liste aller Runs mit Status, Dauer und Trigger-Typ. Ein Klick auf einen Run öffnet die Detailansicht.
+**Läufe** in der Navigation listet die Runs aller Workflows mit Status, Dauer und Trigger-Typ. Der Tab **Läufe** eines Workflows zeigt nur seine eigenen. Ein Klick auf einen Run öffnet die Details. Im [Workflow-Editor](/de/user-guide/workflow-editor/) zeigt außerdem jeder Knoten sein letztes Ergebnis.
 
 ### 🔍 Detailansicht
 

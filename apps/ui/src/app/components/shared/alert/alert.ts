@@ -38,7 +38,7 @@ export class AlertComponent {
       error: 'bg-dojo-danger/10 border-dojo-danger text-dojo-danger',
       warning: 'bg-dojo-warning/10 border-dojo-warning text-dojo-warning',
       success: 'bg-dojo-success/10 border-dojo-success text-dojo-success',
-      info: 'bg-blue-500/10 border-blue-500 text-blue-400',
+      info: 'bg-dojo-info/10 border-dojo-info text-dojo-info',
     };
 
     return `${base} ${variants[this.variant()]}`;

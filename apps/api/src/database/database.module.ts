@@ -1,4 +1,6 @@
 import { Module, Logger } from '@nestjs/common';
+import { DataSource } from 'typeorm';
+import { SqljsDriver } from 'typeorm/driver/sqljs/SqljsDriver';
 import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import {
@@ -23,6 +25,7 @@ import {
   ActionRepository,
   ScrapeDataRepository,
 } from './repositories';
+import { batchSaves } from './batched-save';
 import * as path from 'path';
 import * as fs from 'fs';
 
@@ -177,6 +180,13 @@ const entities = [
           migrations: ['src/database/migrations/*.ts'],
           migrationsRun: true,
         };
+      },
+      dataSourceFactory: async (options) => {
+        const dataSource = new DataSource(options);
+        if (options.type === 'sqljs') {
+          batchSaves(dataSource.driver as SqljsDriver);
+        }
+        return dataSource;
       },
     }),
     TypeOrmModule.forFeature(entities),

@@ -17,7 +17,9 @@ import {
 } from '../../events/domain-events';
 import { ScrapeLogger } from '../../_logger/scrape-logger.service';
 import { SecretRedactionService } from '../../_logger/secret-redaction.service';
+import { RunTrigger } from '../../database/entities';
 import { BreakLoopError } from '../../action-handler/errors/break-loop.error';
+import { describeHandles } from '../../action-handler/actions/_helpers/describe-handles';
 
 @Injectable()
 export class ScrapeExecutionService {
@@ -43,6 +45,7 @@ export class ScrapeExecutionService {
     previousData: Map<string, any>,
     storedData: any,
     variables?: Record<string, any>,
+    trigger: RunTrigger = 'manual',
   ): Promise<{ success: boolean; aborted?: boolean; error?: string }> {
     this.puppeteerService.resetAbort();
 
@@ -62,8 +65,9 @@ export class ScrapeExecutionService {
         new ScrapeStartedEvent(runId, scrape.id, runId, variablesInfo),
       );
 
+      // Erst anlegen, dann melden: die UI lädt den Run, sobald das Event ankommt
+      await this.databaseService.createRun(runId, scrape.id, trigger);
       this.scrapeEventsService.scrapeStarted(scrape.id, runId, variablesInfo);
-      await this.databaseService.createRun(runId, scrape.id, 'manual');
 
       // Prominente Start-Nachricht
       this.logger.scrape(
@@ -84,7 +88,14 @@ export class ScrapeExecutionService {
       );
 
       // Build and save debug data
-      const debugData = this.buildDebugData(previousData);
+      // Redacted BEFORE persisting, not on the way out: the run's variables
+      // include resolved secrets, so an unredacted debugData writes login
+      // credentials to the database in plain text. Anything that later reads
+      // that row — the debug endpoint, a backup, a database dump — hands them
+      // out. Redacting only on read would leave the plaintext at rest.
+      const debugData = this.secretRedaction.redactObject(
+        describeHandles(this.buildDebugData(previousData)),
+      );
       await this.databaseService.storeData(
         scrape.id,
         '__debugData',
@@ -185,6 +196,13 @@ export class ScrapeExecutionService {
         this.logger.scrape(`Step "${step.name}" completed`);
       } catch (error) {
         await this.databaseService.updateStepStatus(dbStep.id, 'error');
+        this.scrapeEventsService.updateStepStatus(
+          scrape.id,
+          step.name,
+          stepIndex,
+          'error',
+          runId,
+        );
         throw error;
       }
     }
@@ -262,14 +280,14 @@ export class ScrapeExecutionService {
 
         // Simple result storage - no context metadata
         const actionResult = {
-          result,
+          result: describeHandles(result),
         };
 
         // Check if this is a loop action and save loop data
         let loopData = null;
         if (action.action === 'loop' && result && result.iterations) {
           loopData = {
-            iterations: result.iterations,
+            iterations: actionResult.result.iterations,
             total: result.total,
             current: result.current,
           };

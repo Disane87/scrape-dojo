@@ -20,9 +20,10 @@ import { SseTicketService } from './sse-ticket.service';
 import { SchedulerService } from './scheduler.service';
 import { DatabaseService } from '../database/database.service';
 import { AuthorResolverService } from './author-resolver.service';
+import { SecretRedactionService } from '../_logger/secret-redaction.service';
 import { Public } from '../auth/decorators/public.decorator';
 import { Observable, map } from 'rxjs';
-import * as jsonata from 'jsonata';
+import jsonata from 'jsonata';
 
 /**
  * Simple djb2 string hash for artifact deduplication.
@@ -56,6 +57,7 @@ export class ScrapeUIController {
     private schedulerService: SchedulerService,
     private databaseService: DatabaseService,
     private authorResolverService: AuthorResolverService,
+    private secretRedaction: SecretRedactionService,
   ) {}
 
   @Get('scrapes')
@@ -111,9 +113,9 @@ export class ScrapeUIController {
     switch (status) {
       case 'running':
         return 'running';
-      case 'completed':
-        return 'completed';
       case 'failed':
+      case 'error':
+      case 'aborted':
         return 'failed';
       default:
         return 'completed';
@@ -351,32 +353,7 @@ export class ScrapeUIController {
 
     return runs
       .map((run) => {
-        if (!run) return null;
-
-        const runDto = this.databaseService.toRunHistoryDTO(run);
-
-        // Enriche mit Workflow-Struktur
-        try {
-          if (run.scrapeId) {
-            const scrapeDefinition = this.scrapeService
-              .getScrapeDefinitions()
-              .find((s) => s.id === run.scrapeId);
-            if (scrapeDefinition && scrapeDefinition.steps) {
-              runDto.steps = this.enrichStepsWithNestedActions(
-                runDto.steps || [],
-                scrapeDefinition.steps,
-              );
-            }
-          }
-        } catch (error) {
-          // Falls Scrape-Definition nicht mehr existiert, gebe trotzdem Daten zurück
-          console.warn(
-            `Could not enrich run ${run.id}:`,
-            error?.message || error,
-          );
-        }
-
-        return runDto;
+        return run ? this.toEnrichedRun(run) : null;
       })
       .filter((run) => run !== null);
   }
@@ -396,30 +373,7 @@ export class ScrapeUIController {
       return;
     }
 
-    const runDto = this.databaseService.toRunHistoryDTO(run);
-
-    // Enriche mit Workflow-Struktur für nestedActions
-    try {
-      if (run.scrapeId) {
-        const scrapeDefinition = this.scrapeService
-          .getScrapeDefinitions()
-          .find((s) => s.id === run.scrapeId);
-        if (scrapeDefinition && scrapeDefinition.steps) {
-          runDto.steps = this.enrichStepsWithNestedActions(
-            runDto.steps || [],
-            scrapeDefinition.steps,
-          );
-        }
-      }
-    } catch (error) {
-      // Falls Scrape-Definition nicht mehr existiert, gebe trotzdem Daten zurück
-      console.warn(
-        `Could not enrich run ${runId} with workflow structure:`,
-        error?.message || error,
-      );
-    }
-
-    res.status(HttpStatus.OK).json(runDto);
+    res.status(HttpStatus.OK).json(this.toEnrichedRun(run));
   }
 
   /**
@@ -453,7 +407,12 @@ export class ScrapeUIController {
         return;
       }
 
-      const debugData = JSON.parse(debugDataEntry.value);
+      // Auch beim Ausliefern geschwaerzt — fuer Zeilen, die vor dem Fix
+      // an der Quelle geschrieben wurden. Wirkt nur, solange die Secrets
+      // in diesem Prozess registriert sind: Sicherheitsnetz, kein Ersatz.
+      const debugData = this.secretRedaction.redactObject(
+        JSON.parse(debugDataEntry.value),
+      );
       res.status(HttpStatus.OK).json(debugData);
     } catch (error) {
       res.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
@@ -494,7 +453,12 @@ export class ScrapeUIController {
         return;
       }
 
-      const debugData = JSON.parse(debugDataEntry.value);
+      // Auch beim Ausliefern geschwaerzt — fuer Zeilen, die vor dem Fix
+      // an der Quelle geschrieben wurden. Wirkt nur, solange die Secrets
+      // in diesem Prozess registriert sind: Sicherheitsnetz, kein Ersatz.
+      const debugData = this.secretRedaction.redactObject(
+        JSON.parse(debugDataEntry.value),
+      );
 
       // Extract artifacts from debug data
       // Strategy: Only extract artifacts from the deepest loop level to avoid duplicates
@@ -588,6 +552,55 @@ export class ScrapeUIController {
   }
 
   /**
+   * Run-DTO inkl. Workflow-Struktur aus der Scrape-Definition
+   */
+  private toEnrichedRun(run: any) {
+    const runDto = this.databaseService.toRunHistoryDTO(run);
+
+    try {
+      const configSteps = this.scrapeService
+        .getScrapeDefinitions()
+        .find((s) => s.id === run.scrapeId)?.steps;
+      if (configSteps) {
+        runDto.steps = this.enrichStepsWithNestedActions(
+          runDto.steps || [],
+          configSteps,
+        );
+        if (runDto.status === 'running') {
+          runDto.steps = this.appendPending(runDto.steps, configSteps);
+        }
+      }
+    } catch (error) {
+      // Falls Scrape-Definition nicht mehr existiert, gebe trotzdem Daten zurück
+      console.warn(`Could not enrich run ${run.id}:`, error?.message || error);
+    }
+
+    return runDto;
+  }
+
+  /**
+   * Ergänzt bei laufenden Runs, was noch aussteht: die DB kennt nur gestartete Steps
+   */
+  private appendPending(runSteps: any[], configSteps: any[]): any[] {
+    return configSteps.map((configStep, index) => {
+      const template = this.buildNestedActionsTemplate(
+        configStep.actions || [],
+      );
+      const runStep = runSteps[index];
+      if (!runStep) {
+        return { name: configStep.name, status: 'pending', actions: template };
+      }
+      return {
+        ...runStep,
+        actions: [
+          ...runStep.actions,
+          ...template.slice(runStep.actions.length),
+        ],
+      };
+    });
+  }
+
+  /**
    * Reichert Steps mit nestedActions aus der Workflow-Definition an
    */
   private enrichStepsWithNestedActions(
@@ -660,8 +673,8 @@ export class ScrapeUIController {
    * Baut das nestedActions Template für Loop-Actions
    */
   private buildNestedActionsTemplate(configActions: any[]): any[] {
-    return configActions.map((configAction: any) => ({
-      name: configAction.name || configAction.action,
+    return configActions.map((configAction: any, index: number) => ({
+      name: configAction.name || `${configAction.action}-${index}`,
       actionType: configAction.action,
       status: 'pending',
       // Rekursiv für verschachtelte Loops
@@ -811,27 +824,7 @@ export class ScrapeUIController {
     @Param('scrapeId') scrapeId: string,
     @Body() body: UpdateScheduleDTO,
   ) {
-    const schedule = await this.databaseService.updateScheduleConfig(
-      scrapeId,
-      body,
-    );
-
-    // Sync scheduler with new settings
-    if (
-      body.scheduleEnabled !== undefined ||
-      body.cronExpression !== undefined
-    ) {
-      if (schedule.scheduleEnabled && schedule.cronExpression) {
-        await this.schedulerService.scheduleJob(
-          scrapeId,
-          schedule.cronExpression,
-          schedule.timezone,
-        );
-      } else {
-        this.schedulerService.removeJob(scrapeId);
-      }
-    }
-
+    const schedule = await this.schedulerService.configure(scrapeId, body);
     return this.databaseService.toScheduleDTO(schedule);
   }
 

@@ -1,13 +1,27 @@
 import { Component, inject, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { TranslocoModule } from '@jsverse/transloco';
+import { IconButtonComponent } from '../shared';
 import { NotificationService } from '../../services/notification.service';
 import { ScrapeIconComponent } from '../scrape-icon/scrape-icon.component';
 import 'iconify-icon';
 
+interface NotificationStyle {
+  icon: string;
+  /** Border, icon and progress bar all take the text color */
+  color: string;
+}
+
+const STYLES: Record<string, NotificationStyle> = {
+  success: { icon: 'lucide:circle-check', color: 'text-dojo-success' },
+  warning: { icon: 'lucide:triangle-alert', color: 'text-dojo-warning' },
+  error: { icon: 'lucide:circle-x', color: 'text-dojo-danger' },
+  info: { icon: 'lucide:info', color: 'text-dojo-accent' },
+};
+
 @Component({
   selector: 'app-notification-modal',
   standalone: true,
-  imports: [CommonModule, ScrapeIconComponent],
+  imports: [IconButtonComponent, ScrapeIconComponent, TranslocoModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     @if (notification(); as notif) {
@@ -15,15 +29,15 @@ import 'iconify-icon';
         class="fixed inset-0 z-[60] flex items-end justify-end p-4 pointer-events-none"
       >
         <div
-          class="pointer-events-auto w-full max-w-sm bg-dojo-surface border rounded-lg shadow-xl overflow-hidden animate-slide-in"
-          [class]="borderClass(notif.type)"
+          class="pointer-events-auto w-full max-w-sm bg-dojo-surface border border-current/50 rounded-lg shadow-xl overflow-hidden animate-slide-in"
+          role="status"
+          [class]="style(notif.type).color"
         >
           <!-- Header -->
           <div class="flex items-start gap-3 p-4">
             <!-- Icon -->
             <div
-              class="shrink-0 w-10 h-10 rounded-lg flex items-center justify-center"
-              [class]="iconBgClass(notif.type)"
+              class="shrink-0 w-10 h-10 rounded-lg flex items-center justify-center bg-current/15"
             >
               @if (notif.iconUrl && isImageUrl(notif.iconUrl)) {
                 <img
@@ -40,9 +54,8 @@ import 'iconify-icon';
                 />
               } @else {
                 <iconify-icon
-                  [icon]="'lucide:' + iconName(notif.type)"
+                  [icon]="style(notif.type).icon"
                   class="w-5 h-5"
-                  [class]="iconClass(notif.type)"
                 ></iconify-icon>
               }
             </div>
@@ -56,27 +69,28 @@ import 'iconify-icon';
                 {{ notif.message }}
               </p>
 
-              <!-- Scrape Info -->
-              <p class="text-xs text-dojo-text-subtle mt-2">
-                von <span class="font-medium">{{ notif.scrapeId }}</span>
-              </p>
+              <!-- System messages belong to no workflow -->
+              @if (notif.scrapeId !== '__system__') {
+                <p class="text-xs text-dojo-text-muted mt-2">
+                  {{ notif.scrapeId }}
+                </p>
+              }
             </div>
 
             <!-- Close Button -->
-            <button
+            <app-icon-button
+              icon="X"
+              size="xs"
+              [title]="'common.close' | transloco"
               (click)="dismiss(notif.notificationId)"
-              class="shrink-0 p-1 rounded hover:bg-dojo-surface-2 text-dojo-text-muted hover:text-dojo-text transition-colors"
-            >
-              <iconify-icon icon="lucide:x" class="w-4 h-4"></iconify-icon>
-            </button>
+            />
           </div>
 
           <!-- Progress bar for auto-dismiss -->
           @if (notif.autoDismiss && notif.autoDismiss > 0) {
             <div class="h-1 bg-dojo-surface-2">
               <div
-                class="h-full transition-all ease-linear"
-                [class]="progressClass(notif.type)"
+                class="h-full bg-current transition-all ease-linear"
                 [style.animation]="
                   'shrink ' + notif.autoDismiss + 'ms linear forwards'
                 "
@@ -133,68 +147,7 @@ export class NotificationModalComponent {
     );
   }
 
-  borderClass(type: string): string {
-    switch (type) {
-      case 'success':
-        return 'border-emerald-500/50';
-      case 'warning':
-        return 'border-amber-500/50';
-      case 'error':
-        return 'border-rose-500/50';
-      default:
-        return 'border-blue-500/50';
-    }
-  }
-
-  iconBgClass(type: string): string {
-    switch (type) {
-      case 'success':
-        return 'bg-emerald-500/20';
-      case 'warning':
-        return 'bg-amber-500/20';
-      case 'error':
-        return 'bg-rose-500/20';
-      default:
-        return 'bg-blue-500/20';
-    }
-  }
-
-  iconClass(type: string): string {
-    switch (type) {
-      case 'success':
-        return 'text-emerald-400';
-      case 'warning':
-        return 'text-amber-400';
-      case 'error':
-        return 'text-rose-400';
-      default:
-        return 'text-blue-400';
-    }
-  }
-
-  iconName(type: string): string {
-    switch (type) {
-      case 'success':
-        return 'check-circle';
-      case 'warning':
-        return 'alert-triangle';
-      case 'error':
-        return 'x-circle';
-      default:
-        return 'info';
-    }
-  }
-
-  progressClass(type: string): string {
-    switch (type) {
-      case 'success':
-        return 'bg-emerald-500';
-      case 'warning':
-        return 'bg-amber-500';
-      case 'error':
-        return 'bg-rose-500';
-      default:
-        return 'bg-blue-500';
-    }
+  protected style(type: string): NotificationStyle {
+    return STYLES[type] ?? STYLES['info'];
   }
 }

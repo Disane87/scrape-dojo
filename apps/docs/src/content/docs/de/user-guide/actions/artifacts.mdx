@@ -207,7 +207,7 @@ Zeigt einen Dateinamen mit Download-Button an. Der Benutzer kann die Datei direk
 
 **Wann verwenden:** Nach einer `download`-Action oder wenn du einen Dateipfad hast, den der Benutzer herunterladen soll.
 
-**Erwartete Daten:** Ein String mit einem Dateipfad (z.B. `/downloads/report.pdf`).
+**Erwartete Daten:** Ein String mit einem Dateipfad (z.B. `./downloads/report.pdf`).
 
 **Beispiel:**
 ```jsonc
@@ -344,15 +344,34 @@ Ein typisches Szenario: Eine Webseite mit einer Produktliste scrapen und die Erg
       "params": { "url": "https://shop.example.com/produkte" }
     },
     {
-      "name": "produkteDaten",
-      "action": "extractAll",
+      "name": "cards",
+      "action": "getAll",
+      "params": { "selector": ".product-card" }
+    },
+    {
+      "name": "cardLoop",
+      "action": "loop",
       "params": {
-        "selector": ".product-card",
-        "fields": {
-          "name": ".product-title",
-          "preis": ".product-price",
-          "bewertung": ".product-rating"
-        }
+        "elementKey": "cards",
+        "actions": [
+          {
+            "name": "title",
+            "action": "extract",
+            "params": { "selector": ".product-title", "element": "$loopItem" }
+          },
+          {
+            "name": "price",
+            "action": "extract",
+            "params": { "selector": ".product-price", "element": "$loopItem" }
+          },
+          {
+            "name": "produkteDaten",
+            "action": "transform",
+            "params": {
+              "expression": "$append(produkteDaten, [{ 'name': title, 'preis': price }])"
+            }
+          }
+        ]
       }
     },
     {
@@ -422,20 +441,25 @@ In einer `loop`-Action kannst du Artifacts verwenden, um den Fortschritt zu visu
   "name": "seiten",
   "action": "loop",
   "params": {
-    "selector": ".pagination a",
+    "elementKey": "seitenUrls",
     "actions": [
+      {
+        "name": "openPage",
+        "action": "navigate",
+        "params": { "url": "{{currentData.seiten.value}}" }
+      },
       {
         "name": "seitenDaten",
         "action": "extractAll",
-        "params": { "selector": ".item", "fields": { "titel": "h2", "link": "a@href" } }
+        "params": { "selector": ".item h2" }
       },
       {
         "name": "zeigeSeitenDaten",
         "action": "artifacts",
         "params": {
           "data": "{{previousData.seitenDaten}}",
-          "type": "table",
-          "title": "Seite {{loopIndex}}"
+          "type": "json",
+          "title": "Seite {{add currentData.seiten.index 1}}"
         }
       }
     ]

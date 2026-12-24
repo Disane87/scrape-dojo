@@ -163,6 +163,23 @@ describe('ActionHandlerService', () => {
       });
     });
 
+    it('loads the variables once for all actions of a loop', async () => {
+      mockPuppeteerService.getValidPage.mockResolvedValue({ url: vi.fn() });
+      mockActionFactory.create.mockReturnValue({ run: vi.fn() });
+      mockVariableStrategy.resolve.mockClear();
+      mockVariableStrategy.resolve.mockResolvedValueOnce({ user: 'a' });
+      const data = { scrapeId: 'test' } as any;
+      const action = { action: 'navigate', name: 'test' } as any;
+
+      await service.handleAction(action, new Map(), data);
+      await service.handleAction(action, new Map(), data);
+
+      expect(mockVariableStrategy.resolve).toHaveBeenCalledTimes(1);
+      expect(mockActionFactory.create.mock.lastCall[1].variables).toEqual({
+        user: 'a',
+      });
+    });
+
     it('should log run-time variables when they exist', async () => {
       const scrapeAction = { action: 'navigate', name: 'test' } as any;
       const previousData = new Map();

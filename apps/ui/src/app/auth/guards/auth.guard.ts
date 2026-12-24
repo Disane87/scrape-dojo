@@ -11,7 +11,7 @@ import { AuthService } from '../services/auth.service';
 /**
  * Guard that protects routes requiring authentication
  */
-export const authGuard: CanActivateFn = (
+export const authGuard: CanActivateFn = async (
   route: ActivatedRouteSnapshot,
   state: RouterStateSnapshot,
 ) => {
@@ -24,6 +24,9 @@ export const authGuard: CanActivateFn = (
   if (authService.getAccessToken()) {
     return true;
   }
+
+  const { authEnabled } = await authService.loadOidcConfig();
+  if (!authEnabled) return true;
 
   // Store intended URL for redirect after login
   const returnUrl = state.url;
@@ -57,9 +60,15 @@ export const adminGuard: CanActivateFn = (
 /**
  * Guard that prevents authenticated users from accessing (e.g., login page)
  */
-export const guestGuard: CanActivateFn = () => {
+export const guestGuard: CanActivateFn = async () => {
   const authService = inject(AuthService);
   const router = inject(Router);
+
+  const { authEnabled } = await authService.loadOidcConfig();
+  if (!authEnabled) {
+    router.navigate(['/']);
+    return false;
+  }
 
   // Only block the login/register pages once the stored session has been validated.
   // This avoids trapping users on a blank/unauthorized dashboard when stale tokens exist.

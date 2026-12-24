@@ -172,9 +172,9 @@ export class SecretsService implements OnModuleInit {
     }
 
     return entities.map((entity) => {
-      // Prüfe ob Secret leer ist (nur IV + AuthTag + leerer Cipher = ca. 66 Zeichen)
+      // Aufbau ist "iv:authTag:wert", ein leerer Wert endet also am Doppelpunkt
       const isEmpty =
-        !entity.encryptedValue || entity.encryptedValue.length < 70;
+        !entity.encryptedValue || entity.encryptedValue.endsWith(':');
 
       return {
         id: entity.id,

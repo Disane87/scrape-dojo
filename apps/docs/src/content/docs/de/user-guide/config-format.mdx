@@ -78,7 +78,7 @@ Die Metadata beschreibt dein Scrape und konfiguriert sein Verhalten. Alle Felder
 | `email` | `string` | E-Mail-Adresse des Autors |
 | `icon` | `string` | Icon für die UI (mehrere Provider, siehe unten) |
 | `tags` | `string[]` | Tags zum Filtern und Kategorisieren |
-| `category` | `string` | Kategorie für die Sidebar-Gruppierung in der UI |
+| `category` | `string` | Kategorie zur Gruppierung in der Workflow-Liste |
 | `disabled` | `boolean` | Wenn `true`, kann das Scrape nicht ausgeführt werden |
 | `variables` | `WorkflowVariable[]` | Variablen, die beim Start abgefragt werden |
 | `triggers` | `WorkflowTrigger[]` | Wie das Scrape gestartet werden kann |
@@ -244,7 +244,6 @@ Triggers bestimmen, wie ein Scrape gestartet werden kann. Du kannst mehrere Trig
 |-----|-------------|----------------|
 | `manual` | Manueller Start über UI oder API | Optional (Standard: `true`) |
 | `cron` | Zeitgesteuert per Cron-Expression | Optional |
-| `webhook` | Auslösung durch externen HTTP-Request | Optional |
 | `startup` | Automatisch beim App-Start | Optional |
 
 Jeder Trigger hat ein optionales `enabled`-Feld. Damit kannst du einen Trigger temporär deaktivieren, ohne ihn aus der Config zu löschen.
@@ -261,11 +260,6 @@ Jeder Trigger hat ein optionales `enabled`-Feld. Damit kannst du einen Trigger t
         "description": "Werktags um 9 Uhr"
       },
       {
-        "type": "webhook",
-        "secret": "mein-geheimer-token",
-        "methods": ["POST"]
-      },
-      {
         "type": "startup",
         "delay": 5000,
         "enabled": false
@@ -276,7 +270,7 @@ Jeder Trigger hat ein optionales `enabled`-Feld. Damit kannst du einen Trigger t
 ```
 
 <Aside type="note">
-Details zu Scheduling, Cron-Syntax und Webhooks findest du auf der Seite [Scheduling](/de/user-guide/scheduling/).
+Details zu Scheduling, Cron-Syntax und zum Start per HTTP-Request (Webhook) findest du auf der Seite [Scheduling](/de/user-guide/scheduling/). Ein `webhook`-Trigger in älteren Dateien hat keine Wirkung.
 </Aside>
 
 ## 📦 Steps und Actions
@@ -324,7 +318,7 @@ Jede Action hat drei Felder:
   "action": "extract",
   "params": {
     "selector": "h1.product-name",
-    "attribute": "textContent"
+    "property": "textContent"
   }
 }
 ```

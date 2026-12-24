@@ -20,9 +20,13 @@ COPY .postcssrc.json ./
 # Copy all apps and libs (Nx needs full workspace context)
 COPY apps ./apps
 COPY libs ./libs
+COPY scripts/update-version.js ./scripts/
 
 # Install dependencies
 RUN pnpm install --frozen-lockfile
+
+# "nx build" skips the prebuild hook that writes the version into the bundle
+RUN node scripts/update-version.js
 
 # Build the UI with verbose output for debugging
 RUN pnpm nx build ui --configuration=production --verbose

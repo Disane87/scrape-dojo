@@ -1,5 +1,12 @@
-import { Route } from '@angular/router';
+import { inject } from '@angular/core';
+import {
+  ActivatedRouteSnapshot,
+  CanDeactivateFn,
+  Route,
+  Router,
+} from '@angular/router';
 import { authGuard, guestGuard, setupGuard } from './auth';
+import type { WorkflowPage } from './pages/workflow/workflow.page';
 
 const loadLogin = () =>
   import('./auth/pages/login/login.component').then((m) => m.LoginComponent);
@@ -16,12 +23,9 @@ const loadOidcCallback = () =>
     (m) => m.OidcCallbackComponent,
   );
 
-const loadDashboard = () =>
-  import('./pages/dashboard/dashboard').then((m) => m.DashboardComponent);
-const loadVariablesManager = () =>
-  import('./variables-manager/variables-manager.component').then(
-    (m) => m.VariablesManagerComponent,
-  );
+const loadShell = () => import('./layout/shell').then((m) => m.ShellComponent);
+const loadWorkflow = () =>
+  import('./pages/workflow/workflow.page').then((m) => m.WorkflowPage);
 const loadSecretsManager = () =>
   import('./components/secrets-manager/secrets-manager').then(
     (m) => m.SecretsManagerComponent,
@@ -40,15 +44,13 @@ const loadSettingsModal = () =>
   import('./components/settings-modal/settings-modal').then(
     (m) => m.SettingsModalComponent,
   );
-const loadOtpModal = () =>
-  import('./components/otp-modal/otp-modal').then((m) => m.OtpModalComponent);
+const loadNewWorkflow = () =>
+  import('./components/new-workflow/new-workflow').then(
+    (m) => m.NewWorkflowComponent,
+  );
 const loadScheduleModal = () =>
   import('./components/schedule-modal/schedule-modal').then(
     (m) => m.ScheduleModalComponent,
-  );
-const loadNotificationModal = () =>
-  import('./components/notification-modal/notification-modal').then(
-    (m) => m.NotificationModalComponent,
   );
 const loadStatusModal = () =>
   import('./components/status-modal/status-modal').then(
@@ -58,6 +60,14 @@ const loadChangelogModal = () =>
   import('./components/changelog-modal/changelog-modal').then(
     (m) => m.ChangelogModalComponent,
   );
+
+/** Guard statt redirectTo: nach redirectTo bliebe die Seite hinter dem Dialog leer */
+const opens = (url: (route: ActivatedRouteSnapshot) => string) => ({
+  canActivate: [
+    (route: ActivatedRouteSnapshot) => inject(Router).parseUrl(url(route)),
+  ],
+  children: [],
+});
 
 export const appRoutes: Route[] = [
   // Auth Routes (public)
@@ -91,48 +101,84 @@ export const appRoutes: Route[] = [
   // Protected Routes
   {
     path: '',
-    loadComponent: loadDashboard,
+    loadComponent: loadShell,
     canActivate: [authGuard],
-  },
-  {
-    path: 'variables',
-    loadComponent: loadVariablesManager,
-    canActivate: [authGuard],
-  },
-  {
-    path: 'jobs/:jobId',
-    redirectTo: 'jobs/:jobId/history',
-    pathMatch: 'full',
-  },
-  {
-    path: 'jobs/:jobId/:tab',
-    loadComponent: loadDashboard,
-    canActivate: [authGuard],
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./pages/workflows/workflows.page').then(
+            (m) => m.WorkflowsPage,
+          ),
+      },
+      {
+        path: 'runs',
+        loadComponent: () =>
+          import('./pages/runs/runs.page').then((m) => m.RunsPage),
+      },
+      { path: 'secrets', loadComponent: loadSecretsManager },
+      {
+        path: 'variables',
+        loadComponent: () =>
+          import('./pages/variables/variables.page').then(
+            (m) => m.VariablesPage,
+          ),
+      },
+      {
+        path: 'connect',
+        loadComponent: () =>
+          import('./pages/connect/connect.page').then((m) => m.ConnectPage),
+      },
+      {
+        path: 'logs',
+        loadComponent: () =>
+          import('./pages/logs/logs.page').then((m) => m.LogsPage),
+      },
+      {
+        path: 'jobs/:jobId',
+        redirectTo: 'jobs/:jobId/editor',
+        pathMatch: 'full',
+      },
+      // Old names of the tabs
+      { path: 'jobs/:jobId/history', redirectTo: 'jobs/:jobId/runs' },
+      { path: 'jobs/:jobId/output', redirectTo: 'jobs/:jobId/runs' },
+      { path: 'jobs/:jobId/visual', redirectTo: 'jobs/:jobId/editor' },
+      { path: 'jobs/:jobId/definition', redirectTo: 'jobs/:jobId/code' },
+      {
+        path: 'jobs/:jobId/:tab',
+        loadComponent: loadWorkflow,
+        canDeactivate: [
+          // Lazy, sonst käme die ganze Seite ins Startpaket
+          (...args: Parameters<CanDeactivateFn<WorkflowPage>>) =>
+            import('./pages/workflow/workflow.page').then((m) =>
+              m.keepsChanges(...args),
+            ),
+        ],
+      },
+    ],
   },
 
-  // Settings Routes
+  // Old addresses
+  { path: 'settings/secrets', redirectTo: 'secrets' },
   {
-    path: 'settings',
-    loadChildren: () =>
-      import('./settings/settings.routes').then((m) => m.settingsRoutes),
-    canActivate: [authGuard],
+    path: 'settings/:tab',
+    ...opens(
+      ({ params }) =>
+        `/(modal:settings-modal)?settings=${encodeURIComponent(params['tab'])}`,
+    ),
   },
+  { path: 'settings', ...opens(() => '/(modal:settings-modal)') },
 
   // Modal Routes (Auxiliary/Named Outlet)
   {
-    path: 'variables-modal',
+    path: 'new',
     outlet: 'modal',
-    loadComponent: loadVariablesManager,
+    loadComponent: loadNewWorkflow,
     canActivate: [authGuard],
   },
   {
     path: 'secrets',
-    outlet: 'modal',
-    loadComponent: loadSecretsManager,
-    canActivate: [authGuard],
-  },
-  {
-    path: 'secrets/create',
     outlet: 'modal',
     loadComponent: loadSecretsManager,
     canActivate: [authGuard],
@@ -162,21 +208,9 @@ export const appRoutes: Route[] = [
     canActivate: [authGuard],
   },
   {
-    path: 'otp',
-    outlet: 'modal',
-    loadComponent: loadOtpModal,
-    canActivate: [authGuard],
-  },
-  {
     path: 'schedule/:scrapeId',
     outlet: 'modal',
     loadComponent: loadScheduleModal,
-    canActivate: [authGuard],
-  },
-  {
-    path: 'notifications',
-    outlet: 'modal',
-    loadComponent: loadNotificationModal,
     canActivate: [authGuard],
   },
   {

@@ -18,6 +18,7 @@ describe('TypeAction', () => {
       focus: vi.fn().mockResolvedValue(undefined),
       click: vi.fn().mockResolvedValue(undefined),
       type: vi.fn().mockResolvedValue(undefined),
+      press: vi.fn().mockResolvedValue(undefined),
     };
 
     mockPage = {
@@ -62,7 +63,7 @@ describe('TypeAction', () => {
 
       expect(mockPage.$$).toHaveBeenCalledWith('#username');
       expect(mockElement.focus).toHaveBeenCalled();
-      expect(mockElement.click).toHaveBeenCalledWith({ clickCount: 3 });
+      expect(mockElement.click).toHaveBeenCalledWith({ count: 3 });
       expect(mockPage.keyboard.press).toHaveBeenCalledWith('Backspace');
       expect(mockElement.type).toHaveBeenCalledWith('hello');
     });
@@ -138,7 +139,7 @@ describe('TypeAction', () => {
       expect((action as any).logger.debug).toHaveBeenCalledWith(
         expect.stringContaining('Pressing Enter'),
       );
-      expect(mockPage.keyboard.press).toHaveBeenCalledWith('Enter');
+      expect(mockElement.press).toHaveBeenCalledWith('Enter');
       expect(mockPage.waitForNavigation).toHaveBeenCalled();
     });
 

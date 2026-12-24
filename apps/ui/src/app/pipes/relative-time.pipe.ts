@@ -1,16 +1,18 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
+import { clock } from '../utils/clock';
 
 @Pipe({
   name: 'relativeTime',
   standalone: true,
-  pure: true,
+  // Läuft mit der Uhr weiter, auch wenn sich die Eingabe nicht ändert
+  pure: false,
 })
 export class RelativeTimePipe implements PipeTransform {
   private translocoService = inject(TranslocoService);
 
   transform(timestamp: number, currentTime?: number): string {
-    const now = currentTime || Date.now();
+    const now = currentTime || clock();
     const diff = now - timestamp;
 
     const seconds = Math.floor(diff / 1000);

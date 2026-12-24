@@ -1,12 +1,36 @@
 <div class="relative" [class.w-full]="fullWidth()">
   @if (icon()) {
-  <iconify-icon [icon]="toIconify(icon()!)"
-    [class]="iconSizeClass() + ' absolute left-3 top-1/2 -translate-y-1/2 text-dojo-text-muted pointer-events-none'"></iconify-icon>
+  <iconify-icon
+    [icon]="toIconify(icon()!)"
+    [class]="iconSizeClass() + ' absolute left-3 top-1/2 -translate-y-1/2 text-dojo-text-muted pointer-events-none'"
+  ></iconify-icon>
   }
-  <input [type]="type()" [class]="inputClasses()" [placeholder]="placeholder()" [disabled]="disabled()"
-    [readonly]="readonly()" [ngModel]="_value" (ngModelChange)="onInputChange($event)" (blur)="onBlur()" />
-  @if (iconRight()) {
-  <iconify-icon [icon]="toIconify(iconRight()!)"
-    [class]="iconSizeClass() + ' absolute right-3 top-1/2 -translate-y-1/2 text-dojo-text-muted pointer-events-none'"></iconify-icon>
+  <input
+    [type]="revealed() ? 'text' : type()"
+    [class]="inputClasses()"
+    [placeholder]="placeholder()"
+    [disabled]="disabled()"
+    [readOnly]="readonly()"
+    [attr.autocomplete]="autocomplete()"
+    [attr.inputmode]="inputmode()"
+    [attr.maxlength]="maxlength()"
+    [attr.aria-label]="ariaLabel()"
+    [value]="_value()"
+    (input)="onInputChange($any($event.target).value)"
+    (blur)="onBlur()"
+  />
+  @if (type() === 'password') {
+  <app-icon-button
+    class="absolute right-1 top-1/2 -translate-y-1/2"
+    size="sm"
+    [icon]="revealed() ? 'EyeOff' : 'Eye'"
+    [title]="(revealed() ? 'common.hide_password' : 'common.show_password') | transloco"
+    (click)="revealed.set(!revealed())"
+  />
+  } @else if (iconRight()) {
+  <iconify-icon
+    [icon]="toIconify(iconRight()!)"
+    [class]="iconSizeClass() + ' absolute right-3 top-1/2 -translate-y-1/2 text-dojo-text-muted pointer-events-none'"
+  ></iconify-icon>
   }
 </div>

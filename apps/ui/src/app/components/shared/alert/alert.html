@@ -7,6 +7,11 @@
     <ng-content />
   </div>
   @if (dismissible()) {
-  <app-icon-button icon="X" size="xs" variant="ghost" (click)="dismissed.emit()" />
+  <app-icon-button
+    icon="X"
+    size="xs"
+    variant="ghost"
+    (click)="dismissed.emit()"
+  />
   }
 </div>

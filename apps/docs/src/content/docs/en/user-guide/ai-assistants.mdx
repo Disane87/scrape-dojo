@@ -1,0 +1,104 @@
+---
+title: "🤖 AI Assistants & API"
+description: "Let AI assistants and your own programs build, check and run workflows"
+sidebar:
+  order: 64
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+AI assistants such as Claude Code can connect to Scrape Dojo and build workflows for you: "Create a workflow that reads the prices from this shop every morning." They use the Model Context Protocol (MCP). Your own scripts use the REST API for the same things.
+
+## 🔌 Connect an assistant
+
+<Steps>
+
+1. Open **Connect** in Scrape Dojo and create an API key. It is shown only once. Without authentication you don't need a key.
+
+2. Set up your program:
+
+   <Tabs>
+   <TabItem label="Claude Code">
+
+   ```bash
+   claude mcp add --transport http scrape-dojo http://localhost:8080/api/mcp \
+     --header "Authorization: Bearer sdj_your-api-key"
+   ```
+
+   </TabItem>
+   <TabItem label="Other programs">
+
+   ```json
+   {
+     "mcpServers": {
+       "scrape-dojo": {
+         "type": "http",
+         "url": "http://localhost:8080/api/mcp",
+         "headers": { "Authorization": "Bearer sdj_your-api-key" }
+       }
+     }
+   }
+   ```
+
+   </TabItem>
+   </Tabs>
+
+3. Ask for a workflow. The assistant looks at the page, builds the workflow, checks it, saves it and tries it out.
+
+</Steps>
+
+The **Connect** page shows both snippets with your own address.
+
+## 🧰 What an assistant can do
+
+| Tool | Purpose |
+|------|---------|
+| `list_actions` | All actions with their settings |
+| `inspect_page` | Open a page and return its HTML to find selectors |
+| `list_workflows`, `get_workflow` | Read workflows |
+| `validate_workflow` | Check a workflow without saving it |
+| `create_workflow`, `update_workflow`, `delete_workflow` | Create, change and delete workflows |
+| `run_workflow` | Run a workflow and return the results |
+| `get_run`, `list_runs` | Status, errors and results of runs |
+| `list_secrets` | Names of the secrets, never their values |
+
+<Aside type="caution">
+A key has the rights of the user who created it. Only keys of admins can create, change and delete workflows or open pages with `inspect_page`. A workflow controls a real browser inside your network, so only give a key to programs you trust, and use a separate key for each one. You can revoke it on the **Connect** page.
+</Aside>
+
+## 🌐 REST API
+
+```bash
+# Start a workflow with values and get the run ID
+curl -X POST http://localhost:8080/api/workflows/check-prices/runs \
+  -H "Authorization: Bearer sdj_your-api-key" \
+  -H "Content-Type: application/json" \
+  -d '{"variables": {"category": "books"}}'
+# {"runId":"run-1704067200000-abc123"}
+
+# Status, errors and results
+curl http://localhost:8080/api/workflows/check-prices/runs/run-1704067200000-abc123 \
+  -H "Authorization: Bearer sdj_your-api-key"
+```
+
+This also works as a webhook: any service that can send an HTTP request with a header can start a workflow.
+
+Check a workflow, for example in a CI pipeline:
+
+```bash
+curl -X POST http://localhost:8080/api/workflows/validate \
+  -H "Authorization: Bearer sdj_your-api-key" \
+  -H "Content-Type: application/json" \
+  -d '{"definition": {"id": "demo", "steps": []}}'
+```
+
+The answer contains `valid` and a list of `issues` with the exact place of each problem. All endpoints are in the [API Reference](/en/developer/api-reference/#workflows).
+
+## 🔍 Troubleshooting
+
+| Answer | Reason |
+|--------|--------|
+| `401` | The key is missing, wrong or revoked |
+| `403` | The user of the key is not an admin, or a website sent the request from an origin that is not in `SCRAPE_DOJO_CORS_ORIGIN` |
+| `409` | The workflow is already running, or it was changed since it was read |
+| `422` | The workflow has errors, see `issues` |

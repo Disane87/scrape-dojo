@@ -66,6 +66,12 @@ export class CatchEverythingFilter implements ExceptionFilter {
       path: httpAdapter.getRequestUrl(ctx.getRequest()),
     };
 
+    // Validierung meldet, welche Stellen im Workflow nicht stimmen
+    const issues =
+      exception instanceof HttpException &&
+      (exception.getResponse() as any)?.issues;
+    if (issues) responseBody.issues = issues;
+
     if (!isProd) {
       responseBody.exception = String(exception);
       responseBody.stack = (exception as any)?.stack;

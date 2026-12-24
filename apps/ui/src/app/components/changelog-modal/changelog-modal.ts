@@ -4,22 +4,18 @@ import {
   computed,
   signal,
   OnInit,
-  CUSTOM_ELEMENTS_SCHEMA,
   ViewEncapsulation,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { ModalComponent } from '../shared';
+import { EmptyStateComponent, ModalComponent } from '../shared';
 import { HealthService } from '../../services/health.service';
 import { TranslocoModule } from '@jsverse/transloco';
 import { marked } from 'marked';
-import 'iconify-icon';
 
 @Component({
   selector: 'app-changelog-modal',
   standalone: true,
-  imports: [CommonModule, ModalComponent, TranslocoModule],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  imports: [EmptyStateComponent, ModalComponent, TranslocoModule],
   templateUrl: './changelog-modal.html',
   encapsulation: ViewEncapsulation.None,
   styles: [

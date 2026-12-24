@@ -5,6 +5,7 @@ import {
   OnModuleDestroy,
 } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
+import { ScrapeSchedule } from '../database/entities';
 import { ScrapeService } from './scrape.service';
 import { CronExpressionParser } from 'cron-parser';
 
@@ -29,8 +30,10 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleInit() {
     this.logger.log('🕐 Scheduler service initializing...');
+    await this.adoptFileSchedules();
     await this.loadSchedules();
     this.startScheduleChecker();
+    this.runStartupScrapes();
   }
 
   onModuleDestroy() {
@@ -56,6 +59,69 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
       }
     } catch (error) {
       this.logger.error(`❌ Failed to load schedules: ${error.message}`);
+    }
+  }
+
+  /**
+   * Save schedule settings and apply them right away
+   */
+  async configure(
+    scrapeId: string,
+    updates: Parameters<DatabaseService['updateScheduleConfig']>[1],
+  ): Promise<ScrapeSchedule> {
+    const schedule = await this.databaseService.updateScheduleConfig(
+      scrapeId,
+      updates,
+    );
+    if (schedule.scheduleEnabled && schedule.cronExpression) {
+      await this.scheduleJob(
+        scrapeId,
+        schedule.cronExpression,
+        schedule.timezone,
+      );
+    } else {
+      this.removeJob(scrapeId);
+    }
+    return schedule;
+  }
+
+  /**
+   * Use the cron expression from the file as long as nothing was set in the app
+   */
+  private async adoptFileSchedules(): Promise<void> {
+    for (const { id, metadata } of this.scrapeService.getScrapeDefinitions()) {
+      const cron = metadata?.triggers?.find(
+        (t) => t.type === 'cron' && t.expression && t.enabled !== false,
+      );
+      if (!cron || (await this.databaseService.getSchedule(id))) continue;
+      await this.databaseService.updateScheduleConfig(id, {
+        scheduleEnabled: true,
+        cronExpression: cron.expression,
+        ...(cron.timezone && { timezone: cron.timezone }),
+      });
+      this.logger.log(`📅 Schedule from file for ${id}: ${cron.expression}`);
+    }
+  }
+
+  /**
+   * Start scrapes with a startup trigger
+   */
+  private runStartupScrapes(): void {
+    for (const { id, metadata } of this.scrapeService.getScrapeDefinitions()) {
+      const startup = metadata?.triggers?.find(
+        (t) => t.type === 'startup' && t.enabled !== false,
+      );
+      if (!startup) continue;
+      // Ohne Angabe kurz warten, damit die App erst fertig startet
+      setTimeout(() => {
+        this.scrapeService
+          .scrape(id, `startup-${Date.now()}`, undefined, 'startup')
+          .catch((error) =>
+            this.logger.error(
+              `❌ Startup run failed for ${id}: ${error.message}`,
+            ),
+          );
+      }, startup.delay ?? 5000);
     }
   }
 
@@ -221,6 +287,7 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
    * Sync schedules from database
    */
   async syncSchedules(): Promise<void> {
+    await this.adoptFileSchedules();
     const schedules = await this.databaseService.getEnabledSchedules();
     const enabledIds = new Set(schedules.map((s) => s.scrapeId));
 

@@ -6,6 +6,7 @@ import {
   UpdateDateColumn,
   Index,
 } from 'typeorm';
+import { epochMs } from './epoch-ms.transformer';
 
 @Entity('api_keys')
 @Index(['userId'])
@@ -48,25 +49,13 @@ export class ApiKeyEntity {
 
   @CreateDateColumn({
     type: 'bigint',
-    transformer: {
-      to: (value) => value,
-      from: (value) => {
-        const n = typeof value === 'number' ? value : Number(value);
-        return Number.isFinite(n) ? n : Date.now();
-      },
-    },
+    transformer: epochMs,
   })
   createdAt: number;
 
   @UpdateDateColumn({
     type: 'bigint',
-    transformer: {
-      to: (value) => value,
-      from: (value) => {
-        const n = typeof value === 'number' ? value : Number(value);
-        return Number.isFinite(n) ? n : Date.now();
-      },
-    },
+    transformer: epochMs,
   })
   updatedAt: number;
 }

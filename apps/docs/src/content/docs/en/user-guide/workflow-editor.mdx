@@ -1,0 +1,71 @@
+---
+title: "🧩 Workflow Editor"
+description: "Build workflows on a canvas instead of writing JSON"
+sidebar:
+  order: 3
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+You don't have to write JSON to build a workflow. The editor shows every action as a node, connected in the order they run. It reads and writes the same files in `config/sites/`, so you can switch between editor and text file at any time.
+
+![Workflow editor with nodes, a loop and the settings of an action](/screenshots/workflow-editor.png)
+
+## 🆕 Create a workflow
+
+<Steps>
+
+1. Open **Workflows** and click **New workflow**. The name becomes the ID and the file name, for example `check-prices`.
+
+2. Click the **+** and pick an action. You usually start with **Open page**.
+
+3. Fill in the settings on the right. Rare settings are under **More options**.
+
+4. Click **Save**, then **Run**. Every node shows its status live. Click a node and open **Last result** to see what it returned.
+
+</Steps>
+
+## 🖱️ Work on the canvas
+
+| You want to | How |
+|-------------|-----|
+| Insert an action in between | Click the **+** on the line |
+| Move an action | Drag it onto another **+**, also into or out of a loop |
+| Duplicate, move or delete | Buttons above the selected node |
+| Undo / redo | `Ctrl+Z` / `Ctrl+Shift+Z` |
+| Save | `Ctrl+S` |
+| Move the view | Drag the background or scroll |
+| Zoom | `Ctrl` + mouse wheel or the buttons at the bottom left |
+
+A **loop** has a frame. Everything inside the frame runs once for each entry.
+
+## 🔗 Use data from earlier actions
+
+Click the data icon next to a field to insert the result of an earlier action, a variable or a secret. You don't need to know the [template syntax](/en/user-guide/templates/). If you rename an action, the editor updates every reference to it.
+
+## ✅ Checks
+
+The editor checks while you type: missing settings, wrong values, unknown references. Affected nodes get a red mark, and the button at the top left lists all problems. You can save an unfinished workflow and continue later.
+
+## ⏰ Triggers and inputs
+
+Click the **Start** node to set when the workflow runs (by hand, on a schedule, when Scrape Dojo starts) and which values it asks for. See [Scheduling](/en/user-guide/scheduling/).
+
+## 📝 Code
+
+The **Code** tab shows the same workflow as JSON. Changes there and in the editor belong together and are saved with the same button.
+
+<Aside type="note">
+Comments in your `.jsonc` file remain when you save in the editor. If the file was changed somewhere else in the meantime, the editor asks before it overwrites anything.
+</Aside>
+
+<Aside type="caution">
+With authentication enabled, only admins can create, change and delete workflows. Everyone else can look at them and run them. The `config` folder must be writable for the container.
+</Aside>
+
+---
+
+**Related topics:**
+- [Actions Reference](/en/user-guide/actions/)
+- [Configuration Format](/en/user-guide/config-format/)
+- [AI Assistants & API](/en/user-guide/ai-assistants/)

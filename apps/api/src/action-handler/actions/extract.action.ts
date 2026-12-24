@@ -1,7 +1,5 @@
 import { BaseAction } from './bases/base.action';
 import { Action } from '../_decorators/action.decorator';
-import { getValueFromPath } from './_helpers/get-value-from-path.helper';
-import { ElementHandle } from 'puppeteer';
 
 export type ExtractActionParams = {
   selector: string;
@@ -19,11 +17,7 @@ export type ExtractActionParams = {
 export class ExtractAction extends BaseAction<ExtractActionParams> {
   // Verwende den params-Typ aus BaseAction ohne ihn erneut zu definieren
   async run(): Promise<string | null> {
-    const pageOrElement =
-      getValueFromPath<ElementHandle<Element>>(
-        this.data,
-        this.params.element,
-      ) || this.page;
+    const pageOrElement = this.resolveElement(this.params.element) || this.page;
     let prop = this.params.property;
 
     if (!prop) {
@@ -39,22 +33,20 @@ export class ExtractAction extends BaseAction<ExtractActionParams> {
         return null;
       }
 
-      const property = await (await value.getProperty(prop)).jsonValue();
-      if (property) {
-        const result = (property as string).trim();
-        const preview =
-          result.length > 50 ? result.substring(0, 50) + '...' : result;
-        this.logger.log(`📤 Extracted: "${preview}"`);
-        return result;
-      } else {
-        const htmlContent = await this.page.evaluate(
-          (li: HTMLElement, prop: string) => li[prop],
-          pageOrElement,
-          prop,
-        );
-        this.logger.log(`📤 Extracted (fallback): "${htmlContent}"`);
-        return htmlContent;
+      // data-* sind Attribute, keine DOM-Properties
+      const raw = prop.startsWith('data-')
+        ? await value.evaluate((el, attr) => el.getAttribute(attr), prop)
+        : await (await value.getProperty(prop)).jsonValue();
+      if (raw === null || raw === undefined) {
+        this.logger.warn(`⚠️ ${this.params.selector} has no "${prop}"`);
+        return null;
       }
+
+      const result = String(raw).trim();
+      const preview =
+        result.length > 50 ? result.substring(0, 50) + '...' : result;
+      this.logger.log(`📤 Extracted: "${preview}"`);
+      return result;
     } catch (ex) {
       this.logger.error(`❌ Extract error: ${ex.message}`);
       return null;

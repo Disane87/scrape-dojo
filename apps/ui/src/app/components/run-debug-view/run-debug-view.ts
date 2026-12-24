@@ -4,100 +4,43 @@ import {
   signal,
   effect,
   computed,
-  CUSTOM_ELEMENTS_SCHEMA,
   inject,
   DestroyRef,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
 import { RunHistoryItem } from '@scrape-dojo/shared';
 import { ScrapeService } from '../../services/scrape.service';
 import { ArtifactViewerComponent, DisplayArtifact } from '../artifact-viewer';
 import { StoreService } from '../../store/store.service';
+import { TranslocoModule } from '@jsverse/transloco';
+import { EmptyStateComponent, SpinnerComponent } from '../shared';
 
 @Component({
   selector: 'app-run-debug-view',
   standalone: true,
-  imports: [CommonModule, ArtifactViewerComponent],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  imports: [
+    ArtifactViewerComponent,
+    EmptyStateComponent,
+    SpinnerComponent,
+    TranslocoModule,
+  ],
   template: `
-    <div
-      class="h-full flex flex-col bg-dojo-surface border border-dojo-border rounded-md overflow-hidden relative"
-    >
-      <!-- Header -->
-      <div
-        class="flex items-center justify-between px-4 py-2 border-b border-dojo-border bg-dojo-surface-2"
-      >
-        <div class="flex items-center gap-2">
-          <iconify-icon
-            icon="lucide:eye"
-            class="w-4 h-4 text-dojo-accent"
-          ></iconify-icon>
-          <span class="text-sm font-medium text-dojo-text">Artifacts</span>
-        </div>
-        @if (artifacts().length > 0) {
-          <span
-            class="text-xs px-2 py-1 bg-dojo-accent/10 text-dojo-accent rounded"
-          >
-            {{ artifacts().length }} Artifact{{
-              artifacts().length > 1 ? 's' : ''
-            }}
-          </span>
+    <div class="h-full overflow-y-auto p-4 space-y-4">
+      @if (isLoading()) {
+        <div class="flex justify-center py-8"><app-spinner size="lg" /></div>
+      } @else {
+        @for (artifact of artifacts(); track $index) {
+          <app-artifact-viewer [artifact]="artifact" />
+        } @empty {
+          <app-empty-state
+            size="sm"
+            icon="PackageOpen"
+            [title]="
+              (run() ? 'artifacts.empty' : 'artifacts.select_run') | transloco
+            "
+          />
         }
-      </div>
-
-      <!-- Content Container -->
-      <div class="flex-1 overflow-y-auto">
-        @if (!run()) {
-          <div
-            class="absolute inset-0 flex items-center justify-center bg-dojo-surface"
-          >
-            <div class="text-center text-dojo-text-muted">
-              <iconify-icon
-                icon="lucide:mouse-pointer-click"
-                width="96"
-                height="96"
-                class="mx-auto mb-4"
-              ></iconify-icon>
-              <p class="text-sm">Select a workflow run to view artifacts</p>
-            </div>
-          </div>
-        } @else if (isLoading()) {
-          <div
-            class="absolute inset-0 flex items-center justify-center bg-dojo-surface"
-          >
-            <div class="text-center text-dojo-text-muted">
-              <iconify-icon
-                icon="lucide:loader-2"
-                width="64"
-                height="64"
-                class="mx-auto mb-4 animate-spin text-dojo-accent"
-              ></iconify-icon>
-              <p class="text-sm">Loading artifacts...</p>
-            </div>
-          </div>
-        } @else {
-          <div class="p-4 space-y-4">
-            @if (artifacts().length > 0) {
-              @for (artifact of artifacts(); track $index) {
-                <app-artifact-viewer
-                  [artifact]="artifact"
-                ></app-artifact-viewer>
-              }
-            } @else {
-              <div class="text-center text-dojo-text-muted py-8">
-                <iconify-icon
-                  icon="lucide:package-open"
-                  width="48"
-                  height="48"
-                  class="mx-auto mb-3"
-                ></iconify-icon>
-                <p class="text-sm">No artifacts for this run</p>
-              </div>
-            }
-          </div>
-        }
-      </div>
+      }
     </div>
   `,
   styles: [

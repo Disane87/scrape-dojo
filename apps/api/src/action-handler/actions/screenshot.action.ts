@@ -6,11 +6,11 @@ import { Action } from '../_decorators/action.decorator';
 @Action('screenshot', {
   displayName: 'Screenshot',
   icon: 'Camera',
-  description: 'Take a screenshot of the page or element',
+  description: 'Take a screenshot of the page',
   color: 'indigo',
   category: 'utility',
 })
-export class ScreenshotAction extends BaseAction<VideoDecoder> {
+export class ScreenshotAction extends BaseAction<Record<string, never>> {
   async run(): Promise<string> {
     if (!fs.existsSync('./screenshots')) {
       fs.mkdirSync('./screenshots', { recursive: true });

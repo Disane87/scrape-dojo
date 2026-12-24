@@ -117,4 +117,8 @@ export class LanguageService {
   getAvailableLanguages(): string[] {
     return this.translocoService.getAvailableLangs() as string[];
   }
+
+  docsUrl(): string {
+    return `https://scrape-dojo.com/${this.getLanguage()}/user-guide/`;
+  }
 }

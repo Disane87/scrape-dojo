@@ -1,0 +1,71 @@
+---
+title: "🧩 Workflow-Editor"
+description: "Workflows auf einer Fläche bauen statt JSON zu schreiben"
+sidebar:
+  order: 3
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Du musst kein JSON schreiben, um einen Workflow zu bauen. Der Editor zeigt jede Aktion als Knoten, verbunden in der Reihenfolge, in der sie laufen. Er liest und schreibt dieselben Dateien in `config/sites/`. Du kannst also jederzeit zwischen Editor und Textdatei wechseln.
+
+![Workflow-Editor mit Knoten, einer Schleife und den Einstellungen einer Aktion](/screenshots/workflow-editor.png)
+
+## 🆕 Workflow anlegen
+
+<Steps>
+
+1. Öffne **Workflows** und klicke auf **Neuer Workflow**. Aus dem Namen werden ID und Dateiname, zum Beispiel `preise-pruefen`.
+
+2. Klicke auf das **+** und wähle eine Aktion. Meist beginnst du mit **Seite öffnen**.
+
+3. Fülle rechts die Einstellungen aus. Seltene Einstellungen findest du unter **Weitere Optionen**.
+
+4. Klicke auf **Speichern** und dann auf **Starten**. Jeder Knoten zeigt live seinen Status. Klicke einen Knoten an und öffne **Letztes Ergebnis**, um zu sehen, was er geliefert hat.
+
+</Steps>
+
+## 🖱️ Auf der Fläche arbeiten
+
+| Du willst | So geht es |
+|-----------|------------|
+| Eine Aktion dazwischen einfügen | Das **+** auf der Linie anklicken |
+| Eine Aktion verschieben | Auf ein anderes **+** ziehen, auch in eine Schleife hinein oder heraus |
+| Duplizieren, verschieben, löschen | Knöpfe über dem ausgewählten Knoten |
+| Rückgängig / wiederholen | `Strg+Z` / `Strg+Umschalt+Z` |
+| Speichern | `Strg+S` |
+| Ausschnitt verschieben | Hintergrund ziehen oder scrollen |
+| Zoomen | `Strg` + Mausrad oder die Knöpfe unten links |
+
+Eine **Schleife** hat einen Rahmen. Alles darin läuft einmal für jeden Eintrag.
+
+## 🔗 Daten früherer Aktionen verwenden
+
+Über das Datensymbol neben einem Feld setzt du das Ergebnis einer früheren Aktion, eine Variable oder ein Secret ein. Die [Template-Syntax](/de/user-guide/templates/) musst du dafür nicht kennen. Benennst du eine Aktion um, passt der Editor alle Verweise darauf an.
+
+## ✅ Prüfung
+
+Der Editor prüft beim Tippen: fehlende Einstellungen, falsche Werte, unbekannte Verweise. Betroffene Knoten sind rot markiert, der Knopf oben links listet alle Probleme auf. Einen unfertigen Workflow kannst du speichern und später weiterbauen.
+
+## ⏰ Start und Eingaben
+
+Klicke auf den Knoten **Start**, um festzulegen, wann der Workflow läuft (von Hand, nach Zeitplan, beim Start von Scrape Dojo) und nach welchen Werten er fragt. Mehr dazu unter [Scheduling](/de/user-guide/scheduling/).
+
+## 📝 Code
+
+Der Tab **Code** zeigt denselben Workflow als JSON. Änderungen dort und im Editor gehören zusammen und werden mit demselben Knopf gespeichert.
+
+<Aside type="note">
+Kommentare in deiner `.jsonc`-Datei bleiben erhalten, wenn du im Editor speicherst. Wurde die Datei inzwischen woanders geändert, fragt der Editor, bevor er etwas überschreibt.
+</Aside>
+
+<Aside type="caution">
+Mit eingeschalteter Anmeldung können nur Admins Workflows anlegen, ändern und löschen. Alle anderen können sie ansehen und starten. Der Ordner `config` muss für den Container beschreibbar sein.
+</Aside>
+
+---
+
+**Verwandte Themen:**
+- [Actions-Referenz](/de/user-guide/actions/)
+- [Konfigurationsformat](/de/user-guide/config-format/)
+- [KI-Assistenten & API](/de/user-guide/ai-assistants/)

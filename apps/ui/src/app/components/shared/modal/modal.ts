@@ -1,6 +1,8 @@
 import {
   Component,
   computed,
+  effect,
+  HostListener,
   input,
   output,
   CUSTOM_ELEMENTS_SCHEMA,
@@ -21,6 +23,9 @@ export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
   templateUrl: './modal.html',
 })
 export class ModalComponent {
+  /** Open dialogs, the last one lies on top */
+  private static stack: ModalComponent[] = [];
+
   protected readonly toIconify = toIconify;
 
   /** Whether the modal is open */
@@ -59,6 +64,16 @@ export class ModalComponent {
     return `${base} ${sizes[this.size()]}`;
   });
 
+  constructor() {
+    effect((onCleanup) => {
+      if (!this.isOpen()) return;
+      ModalComponent.stack.push(this);
+      onCleanup(() => {
+        ModalComponent.stack = ModalComponent.stack.filter((m) => m !== this);
+      });
+    });
+  }
+
   onBackdropClick() {
     if (this.closeOnBackdrop()) {
       this.closed.emit();
@@ -67,5 +82,12 @@ export class ModalComponent {
 
   close() {
     this.closed.emit();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    if (ModalComponent.stack.at(-1) !== this) return;
+    // The next dialog must not react to the same key press
+    setTimeout(() => this.close());
   }
 }

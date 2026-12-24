@@ -1,7 +1,5 @@
 import {
   Component,
-  EventEmitter,
-  Output,
   signal,
   computed,
   effect,
@@ -15,7 +13,6 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { CronBuilderComponent } from '../cron-builder/cron-builder';
-import { ScrapeSchedule } from '@scrape-dojo/shared';
 import { ScrapeService } from '../../services/scrape.service';
 import {
   ModalComponent,
@@ -53,11 +50,8 @@ export class ScheduleModalComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
 
-  @Output() saved = new EventEmitter<ScrapeSchedule>();
-
   isOpen = signal(true); // Always true for auxiliary route
   scrapeId = signal<string | null>(null);
-  scrapeName = signal('');
 
   ngOnInit(): void {
     // Load scrapeId from route params
@@ -77,6 +71,23 @@ export class ScheduleModalComponent implements OnInit {
   scheduleEnabled = signal(false);
   cronExpression = signal('0 9 * * *');
   timezone = signal('Europe/Berlin');
+
+  protected readonly options = [
+    {
+      key: 'manual',
+      icon: 'lucide:play',
+      label: 'schedule_modal.manual_execution',
+      hint: 'schedule.manual_start_info',
+      value: this.manualEnabled,
+    },
+    {
+      key: 'schedule',
+      icon: 'lucide:calendar-clock',
+      label: 'schedule_modal.automatic_execution',
+      hint: 'schedule_modal.runs_automatically',
+      value: this.scheduleEnabled,
+    },
+  ];
 
   // UI state
   loading = signal(false);
@@ -163,10 +174,6 @@ export class ScheduleModalComponent implements OnInit {
     }
   }
 
-  onCronExpressionChange(expression: string): void {
-    this.cronExpression.set(expression);
-  }
-
   async save(): Promise<void> {
     const scrapeId = this.scrapeId();
     if (!scrapeId || !this.isValid() || this.saving()) return;
@@ -185,7 +192,6 @@ export class ScheduleModalComponent implements OnInit {
       );
 
       if (schedule) {
-        this.saved.emit(schedule);
         this.close();
       }
     } catch (err: any) {

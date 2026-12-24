@@ -1,17 +1,19 @@
 import {
+  afterNextRender,
   Component,
   computed,
+  ElementRef,
+  inject,
   input,
   output,
+  signal,
   forwardRef,
   CUSTOM_ELEMENTS_SCHEMA,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import {
-  ControlValueAccessor,
-  NG_VALUE_ACCESSOR,
-  FormsModule,
-} from '@angular/forms';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { TranslocoModule } from '@jsverse/transloco';
+import { IconButtonComponent } from '../icon-button/icon-button';
 import { toIconify } from '../../../utils/icon.utils';
 import 'iconify-icon';
 
@@ -28,7 +30,7 @@ export type InputType =
 @Component({
   selector: 'app-input',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, IconButtonComponent, TranslocoModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './input.html',
   providers: [
@@ -69,6 +71,24 @@ export class InputComponent implements ControlValueAccessor {
   /** Icon on right side */
   iconRight = input<string>();
 
+  /** Native autocomplete hint, e.g. for password managers */
+  autocomplete = input<string>();
+
+  /** Native inputmode, e.g. numeric for codes */
+  inputmode = input<string>();
+
+  /** Maximum number of characters */
+  maxlength = input<number>();
+
+  /** Focus the field as soon as it appears */
+  focused = input<boolean>(false);
+
+  /** Accessible name when there is no visible label */
+  ariaLabel = input<string>();
+
+  /** Password is shown in clear text */
+  protected revealed = signal(false);
+
   /** Full width */
   fullWidth = input<boolean>(true);
 
@@ -76,7 +96,7 @@ export class InputComponent implements ControlValueAccessor {
   valueChange = output<string>();
 
   // Internal value
-  protected _value = '';
+  protected _value = signal('');
 
   // ControlValueAccessor callbacks
   private onChange: (value: string) => void = () => {};
@@ -96,7 +116,8 @@ export class InputComponent implements ControlValueAccessor {
     const mono = this.mono() ? 'font-mono' : '';
     const centered = this.centered() ? 'text-center' : '';
     const iconPadding = this.icon() ? 'pl-9' : '';
-    const iconRightPadding = this.iconRight() ? 'pr-9' : '';
+    const iconRightPadding =
+      this.iconRight() || this.type() === 'password' ? 'pr-9' : '';
 
     return `${base} ${sizes[this.size()]} ${width} ${mono} ${centered} ${iconPadding} ${iconRightPadding}`;
   });
@@ -110,8 +131,15 @@ export class InputComponent implements ControlValueAccessor {
     return sizes[this.size()];
   });
 
+  constructor() {
+    const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    afterNextRender(() => {
+      if (this.focused()) element.querySelector('input')?.focus();
+    });
+  }
+
   onInputChange(value: string) {
-    this._value = value;
+    this._value.set(value);
     this.onChange(value);
     this.valueChange.emit(value);
   }
@@ -122,7 +150,7 @@ export class InputComponent implements ControlValueAccessor {
 
   // ControlValueAccessor implementation
   writeValue(value: string): void {
-    this._value = value || '';
+    this._value.set(value ?? '');
   }
 
   registerOnChange(fn: (value: string) => void): void {

@@ -81,10 +81,13 @@ export class ActionHandlerService implements OnModuleInit {
     // ✨ STRATEGY PATTERN: Variablen-Resolution
     // Priorisiere explizit übergebene runVariables, falls nicht vorhanden nutze die aus data
     const effectiveRunVariables = runVariables ?? data?.runVariables;
-    const variablesMap = await this.variableStrategy.resolve(
-      data?.scrapeId,
-      effectiveRunVariables,
-    );
+    const variablesMap =
+      data?.variables ??
+      (await this.variableStrategy.resolve(
+        data?.scrapeId,
+        effectiveRunVariables,
+      ));
+    if (data) data.variables = variablesMap;
 
     if (
       effectiveRunVariables &&
@@ -110,6 +113,7 @@ export class ActionHandlerService implements OnModuleInit {
     };
 
     const instance = this.actionFactory.create(actionInstance, context, this);
+    await instance.resolveAsyncParams?.();
     return await instance.run();
   }
 

@@ -79,6 +79,12 @@ export class DatabaseService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
+    // Was beim Beenden noch lief, läuft nicht mehr und würde den Start sperren
+    await Promise.all([
+      this.runRepo.failRunning(),
+      this.stepRepo.failRunning(),
+      this.actionRepo.failRunning(),
+    ]);
     this.logger.log('🗃️ Database service initialized');
   }
 
@@ -751,10 +757,6 @@ export class DatabaseService implements OnModuleInit {
                 `Failed to parse loop data for action ${action.actionName}: ${error.message}`,
               );
             }
-          } else if (action.actionType === 'loop') {
-            this.logger.warn(
-              `⚠️ Loop action ${action.actionName} has no loopData!`,
-            );
           }
 
           return actionDto;

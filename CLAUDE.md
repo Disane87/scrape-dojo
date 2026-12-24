@@ -8,9 +8,9 @@ Scrape Dojo is a full-stack web scraping and browser automation platform. Users 
 
 ## Monorepo Structure
 
-- **Build system**: Nx 22.3.3 with pnpm
+- **Build system**: Nx 23 with pnpm
 - `apps/api/` — NestJS 11 backend (TypeScript, port 3000)
-- `apps/ui/` — Angular 21 frontend (TypeScript, Vite, Tailwind CSS 4)
+- `apps/ui/` — Angular 22 frontend (TypeScript, Vite, Tailwind CSS 4)
 - `apps/docs/` — Astro Starlight documentation site (`de/` + `en/`)
 - `libs/shared/` — Shared types/interfaces (`@scrape-dojo/shared` via tsconfig paths)
 - `config/sites/` — Scrape configuration files (.jsonc)
@@ -47,8 +47,7 @@ pnpm lint:fix           # Auto-fix
 npx nx test api -- --testPathPattern="path/to/file"
 
 # Code generation
-pnpm generate:types     # Generate action TypeScript types
-pnpm create:schema      # Create JSON schema for scrapes
+pnpm create:schema      # Create config/scrapes.schema.json from the action catalogue
 ```
 
 ## Architecture
@@ -63,15 +62,18 @@ The API uses a modular NestJS architecture:
 - **AuthModule** — JWT + local strategy, OIDC/SSO, MFA/TOTP, API keys. Auth is conditionally enabled via `SCRAPE_DOJO_AUTH_ENABLED` env var. JwtAuthGuard is registered as a global guard when auth is enabled
 - **EventsModule** — Server-Sent Events for real-time scrape status updates to the UI
 - **SecretsModule** — Encrypted at-rest storage using `SCRAPE_DOJO_ENCRYPTION_KEY`
+- **Workflows** (`src/workflows/`) — Create, change, check and run workflow files via `/api/workflows` and the MCP server `/api/mcp`
 - **PuppeteerService** — Manages headless Chrome instances with stealth plugin
 
 Global middleware configured in `main.ts`: ValidationPipe (whitelist + transform), Helmet, CORS, rate limiting on auth endpoints.
 
-API routes are all prefixed with `/api`: `/api/scrape`, `/api/auth/*`, `/api/secrets`, `/api/variables`, `/api/files`, `/api/health`, `/api/docs` (Swagger).
+API routes are all prefixed with `/api`: `/api/scrape`, `/api/workflows`, `/api/mcp`, `/api/auth/*`, `/api/secrets`, `/api/variables`, `/api/files`, `/api/health`, `/api/docs` (Swagger).
 
 ### Frontend (Angular UI)
 
-- **State**: BehaviorSubject-based store service (`store/store.service.ts`)
+- **Layout**: `layout/shell` (navigation, OTP dialogs, notifications) around the `pages/` (workflows, workflow, runs, variables, connect, logs)
+- **Workflow editor**: `workflow-editor/` — `workflow-tree.ts` (pure functions on the definition), `workflow-editor.store.ts` (draft, undo, save), canvas and settings forms generated from the action metadata
+- **State**: BehaviorSubject-based store service (`store/store.service.ts`), signals for the editor
 - **i18n**: Transloco with English and German (`@jsverse/transloco`)
 - **Styling**: Tailwind CSS 4 with Iconify icons
 - **Auth**: Guards (authGuard, guestGuard, setupGuard) + HTTP interceptor for JWT
