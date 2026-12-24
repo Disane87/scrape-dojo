@@ -89,7 +89,7 @@ export class TypeAction extends BaseAction<TypeActionParams> {
     const target = await this.findFirstUsableElement(this.params.selector);
     await target.focus();
     // Clear existing content (works for input/textarea)
-    await target.click({ clickCount: 3 });
+    await target.click({ count: 3 });
     await this.page.keyboard.press('Backspace');
 
     await target.type(text);

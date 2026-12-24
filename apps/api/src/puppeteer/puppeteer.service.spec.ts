@@ -142,7 +142,7 @@ describe('PuppeteerService', () => {
         close: vi.fn().mockResolvedValue(undefined),
       };
       const mockBrowser = {
-        isConnected: vi.fn().mockReturnValue(true),
+        connected: true,
         pages: vi.fn().mockResolvedValue([mockPage1, mockPage2]),
       };
       (service as any).browser = mockBrowser;
@@ -161,7 +161,7 @@ describe('PuppeteerService', () => {
         close: vi.fn(),
       };
       const mockBrowser = {
-        isConnected: vi.fn().mockReturnValue(true),
+        connected: true,
         pages: vi.fn().mockResolvedValue([mockPage]),
       };
       (service as any).browser = mockBrowser;
@@ -172,7 +172,7 @@ describe('PuppeteerService', () => {
     });
 
     it('should do nothing if browser is not connected', async () => {
-      const mockBrowser = { isConnected: vi.fn().mockReturnValue(false) };
+      const mockBrowser = { connected: false };
       (service as any).browser = mockBrowser;
 
       await service.closeAllPages();
@@ -190,7 +190,7 @@ describe('PuppeteerService', () => {
         close: vi.fn().mockRejectedValue(new Error('page error')),
       };
       const mockBrowser = {
-        isConnected: vi.fn().mockReturnValue(true),
+        connected: true,
         pages: vi.fn().mockResolvedValue([mockPage]),
       };
       (service as any).browser = mockBrowser;
@@ -219,7 +219,7 @@ describe('PuppeteerService', () => {
 
   describe('getBrowser', () => {
     it('should return cached browser when connected', async () => {
-      const mockBrowser = { isConnected: vi.fn().mockReturnValue(true) };
+      const mockBrowser = { connected: true };
       (service as any).browser = mockBrowser;
 
       const result = await service.getBrowser();
@@ -234,7 +234,7 @@ describe('PuppeteerService', () => {
     });
 
     it('should wait for existing browserPromise', async () => {
-      const mockBrowser = { isConnected: vi.fn().mockReturnValue(true) };
+      const mockBrowser = { connected: true };
       const promise = Promise.resolve(mockBrowser);
       (service as any).browserPromise = promise;
       (service as any).browser = null;
@@ -244,7 +244,7 @@ describe('PuppeteerService', () => {
     });
 
     it('should call setup() when no browser and no promise', async () => {
-      const mockBrowser = { isConnected: vi.fn().mockReturnValue(false) };
+      const mockBrowser = { connected: false };
       (service as any).browser = null;
       (service as any).browserPromise = null;
 
@@ -341,10 +341,11 @@ describe('PuppeteerService', () => {
         url: vi.fn().mockReturnValue('about:blank'),
       };
       const mockBrowser = {
-        isConnected: vi.fn().mockReturnValue(true),
+        connected: true,
         pages: vi.fn().mockResolvedValue([]),
         newPage: vi.fn().mockResolvedValue(newMockPage),
         on: vi.fn(),
+        version: vi.fn().mockResolvedValue('Chrome/150.0.1.2'),
       };
       (service as any).browser = mockBrowser;
 
@@ -364,10 +365,11 @@ describe('PuppeteerService', () => {
     });
 
     const createMockBrowser = (pages: any[] = []) => ({
-      isConnected: vi.fn().mockReturnValue(true),
+      connected: true,
       pages: vi.fn().mockResolvedValue(pages),
       newPage: vi.fn().mockResolvedValue(createMockPage()),
       on: vi.fn(),
+      version: vi.fn().mockResolvedValue('Chrome/150.0.1.2'),
     });
 
     it('should reuse currentPage if not closed', async () => {
@@ -389,6 +391,9 @@ describe('PuppeteerService', () => {
       const result = await service.newPage();
       expect(result).toBe(existingPage);
       expect(service.currentPage).toBe(existingPage);
+      expect(existingPage.setUserAgent).toHaveBeenCalledWith({
+        userAgent: expect.stringContaining('Chrome/150.0.0.0'),
+      });
     });
 
     it('should create new page when no pages exist', async () => {

@@ -33,7 +33,7 @@ RUN CI=true pnpm prune --prod
 
 # Stage 2: Production - Use official Puppeteer image
 # This image has Chrome pre-installed and all dependencies configured
-FROM ghcr.io/puppeteer/puppeteer:23.11.1 AS production
+FROM ghcr.io/puppeteer/puppeteer:26.3.0 AS production
 
 # Switch to root for system setup
 USER root

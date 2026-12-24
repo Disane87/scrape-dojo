@@ -63,7 +63,7 @@ describe('TypeAction', () => {
 
       expect(mockPage.$$).toHaveBeenCalledWith('#username');
       expect(mockElement.focus).toHaveBeenCalled();
-      expect(mockElement.click).toHaveBeenCalledWith({ clickCount: 3 });
+      expect(mockElement.click).toHaveBeenCalledWith({ count: 3 });
       expect(mockPage.keyboard.press).toHaveBeenCalledWith('Backspace');
       expect(mockElement.type).toHaveBeenCalledWith('hello');
     });
