@@ -97,11 +97,20 @@ export class SecretsManagerComponent implements AfterViewInit {
     { name, value, description }: EntryForm,
     id?: string,
   ): Promise<void> => {
+    // Der Server legt Secrets, die ein Workflow nennt, leer an
+    const placeholder = this.secretsService
+      .secrets()
+      .find((secret) => secret.name === name && secret.isEmpty);
     if (id) {
       await this.secretsService.updateSecret(id, {
         name,
         description,
         ...(value && { value }),
+      });
+    } else if (placeholder) {
+      await this.secretsService.updateSecret(placeholder.id, {
+        value,
+        ...(description && { description }),
       });
     } else {
       await this.secretsService.createSecret(name, value, description);
