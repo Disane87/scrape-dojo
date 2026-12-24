@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Sure, you can start your scrapes manually every time. But let's be honest -- that gets annoying after a while. Scrape Dojo offers you various trigger types to run your scrapes automatically. Whether time-based via cron, via an external webhook, or right at app startup.
+Sure, you can start your scrapes manually every time. But let's be honest -- that gets annoying after a while. Scrape Dojo offers you various trigger types to run your scrapes automatically. Time-based via cron, right at app startup, or by an HTTP request from another program.
 
 Set it up once and it runs on its own. That's how it should be!
 
@@ -17,7 +17,6 @@ Set it up once and it runs on its own. That's how it should be!
 |------|-------------|
 | `manual` | Manual execution only via UI or API |
 | `cron` | Time-based execution using a cron expression |
-| `webhook` | Triggered by an external HTTP request |
 | `startup` | Automatic execution on application startup |
 
 Triggers are defined in the `metadata.triggers` array of the scrape configuration:
@@ -32,7 +31,7 @@ Triggers are defined in the `metadata.triggers` array of the scrape configuratio
         "version": "1.0.0",
         "triggers": [
           { "type": "manual" },
-          { "type": "cron" }
+          { "type": "cron", "expression": "0 9 * * *", "timezone": "Europe/Berlin" }
         ]
       },
       "steps": [
@@ -45,7 +44,14 @@ Triggers are defined in the `metadata.triggers` array of the scrape configuratio
 
 ## ⏰ Cron Configuration
 
-A scrape with `"type": "cron"` in the triggers array can be configured with a cron expression via the UI or API.
+The easiest way is the [workflow editor](/en/user-guide/workflow-editor/): click the **Start** node and switch on **Schedule**. You can also write `expression` and `timezone` into the config file or use the API.
+
+- If you change the cron trigger in the file or the editor, it replaces a schedule set in the app or via the API.
+- If you remove it, the schedule is switched off.
+
+<Aside type="caution">
+Older versions ignored `expression` in the config file. Since it takes effect now, workflows that already contain one start running on schedule after the update. Remove the trigger or set `"enabled": false` if you don't want that.
+</Aside>
 
 ### 🔧 Configure a Schedule via the API
 
@@ -184,40 +190,18 @@ All common IANA timezones are supported (e.g. `UTC`, `Europe/Berlin`, `America/N
 Watch out for daylight saving time! `0 9 * * *` with `timezone: "UTC"` is 10:00 AM in Germany (CET) or 11:00 AM (CEST).
 </Aside>
 
-## 🪝 Webhook Trigger
+## 🪝 Start via Webhook or API
 
-<Aside type="caution">
-  The webhook trigger is currently **planned but not yet implemented**. The trigger type exists in the configuration schema, but there is no API endpoint to receive webhook calls yet. This section describes the planned behavior.
-</Aside>
-
-The webhook trigger will let you start scrapes through external HTTP requests:
-
-```jsonc
-{
-  "metadata": {
-    "triggers": [
-      {
-        "type": "webhook",
-        "secret": "my-secret-token",
-        "methods": ["POST"]
-      }
-    ]
-  }
-}
-```
-
-Planned invocation:
+Any program that can send an HTTP request can start a workflow. You don't need a trigger in the config, just an API key from the **Connect** page:
 
 ```bash
-curl -X POST http://localhost:3000/api/webhooks/{scrapeId} \
+curl -X POST http://localhost:8080/api/workflows/{scrapeId}/runs \
+  -H "Authorization: Bearer sdj_your-api-key" \
   -H "Content-Type: application/json" \
-  -H "X-Webhook-Secret: my-secret-token" \
   -d '{ "variables": { "orderId": "12345" } }'
 ```
 
-<Aside type="note">
-You can pass variables via the request body, which are then available in the scrape as `{{variables.orderId}}`. This makes your webhooks dynamic.
-</Aside>
+The values are available in the workflow as `{{variables.orderId}}`. More in [AI Assistants & API](/en/user-guide/ai-assistants/).
 
 ## 🚀 Startup Trigger
 
@@ -229,16 +213,14 @@ The startup trigger automatically runs a scrape when the application starts:
     "triggers": [
       {
         "type": "startup",
-        "config": {
-          "delay": 5000
-        }
+        "delay": 5000
       }
     ]
   }
 }
 ```
 
-The optional `delay` value specifies the delay in milliseconds after application startup. This is useful so the app can fully boot up before the scrape kicks off.
+The optional `delay` value specifies the delay in milliseconds after application startup (default: `5000`). This is useful so the app can fully boot up before the scrape kicks off.
 
 ## 🔗 Combining Triggers
 
@@ -249,28 +231,23 @@ You can define multiple triggers for the same scrape -- no problem:
   "metadata": {
     "triggers": [
       { "type": "manual" },
-      { "type": "cron" },
-      {
-        "type": "webhook",
-        "config": {
-          "webhookSecret": "my-secret"
-        }
-      }
+      { "type": "cron", "expression": "0 6 * * 1-5" },
+      { "type": "startup", "delay": 10000 }
     ]
   }
 }
 ```
 
-The run history shows you which trigger initiated the execution (`manual`, `scheduled`, `api`).
+The run history shows you which trigger initiated the execution (`manual`, `scheduled`, `startup`, `api`).
 
 ## ✅ Best Practices
 
 - **Set the timezone explicitly**, especially for international teams
 - **Don't choose intervals too short** -- at least 15 minutes is recommended
-- **Avoid overlap** -- make sure the scrape finishes before the next execution
+- **Overlap is not a problem** -- workflows run one after another, a workflow that is due while another one runs waits its turn
 - **Test manually first**, then activate the schedule
 - **Check logs regularly**, especially after activating a new schedule
-- **Use webhook secrets** and make them accessible over HTTPS
+- **Use a separate API key per program** and call the API over HTTPS
 
 ## 🔍 Troubleshooting
 
@@ -298,4 +275,4 @@ The run history shows you which trigger initiated the execution (`manual`, `sche
 **Related topics:**
 - [Secrets & Variables](/en/user-guide/secrets-variables/)
 - [Run History & Monitoring](/en/user-guide/run-history/)
-- [API Reference](/en/api/reference/)
+- [API Reference](/en/developer/api-reference/)

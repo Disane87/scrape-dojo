@@ -78,7 +78,7 @@ The metadata describes your scrape and configures its behavior. All fields are o
 | `email` | `string` | Author's email address |
 | `icon` | `string` | Icon for the UI (multiple providers, see below) |
 | `tags` | `string[]` | Tags for filtering and categorization |
-| `category` | `string` | Category for sidebar grouping in the UI |
+| `category` | `string` | Category for grouping in the workflow list |
 | `disabled` | `boolean` | If `true`, the scrape cannot be started |
 | `variables` | `WorkflowVariable[]` | Variables that are prompted when starting |
 | `triggers` | `WorkflowTrigger[]` | How the scrape can be started |
@@ -244,7 +244,6 @@ Triggers determine how a scrape can be started. You can combine multiple trigger
 |------|------------|----------------|
 | `manual` | Manual start via UI or API | Optional (default: `true`) |
 | `cron` | Time-based via cron expression | Optional |
-| `webhook` | Triggered by an external HTTP request | Optional |
 | `startup` | Automatically on app start | Optional |
 
 Each trigger has an optional `enabled` field. This lets you temporarily disable a trigger without removing it from the config.
@@ -261,11 +260,6 @@ Each trigger has an optional `enabled` field. This lets you temporarily disable 
         "description": "Weekdays at 9 AM"
       },
       {
-        "type": "webhook",
-        "secret": "my-secret-token",
-        "methods": ["POST"]
-      },
-      {
         "type": "startup",
         "delay": 5000,
         "enabled": false
@@ -276,7 +270,7 @@ Each trigger has an optional `enabled` field. This lets you temporarily disable 
 ```
 
 <Aside type="note">
-Details on scheduling, cron syntax, and webhooks can be found on the [Scheduling](/en/user-guide/scheduling/) page.
+Details on scheduling, cron syntax, and starting via HTTP request (webhook) can be found on the [Scheduling](/en/user-guide/scheduling/) page. A `webhook` trigger in older files has no effect.
 </Aside>
 
 ## 📦 Steps and Actions

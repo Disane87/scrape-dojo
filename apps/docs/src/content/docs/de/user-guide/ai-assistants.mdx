@@ -1,0 +1,104 @@
+---
+title: "🤖 KI-Assistenten & API"
+description: "KI-Assistenten und eigene Programme Workflows bauen, prüfen und starten lassen"
+sidebar:
+  order: 64
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+KI-Assistenten wie Claude Code können sich mit Scrape Dojo verbinden und Workflows für dich bauen: „Lege einen Workflow an, der jeden Morgen die Preise aus diesem Shop liest.“ Dafür nutzen sie das Model Context Protocol (MCP). Deine eigenen Skripte erledigen dasselbe über die REST-API.
+
+## 🔌 Assistenten verbinden
+
+<Steps>
+
+1. Öffne in Scrape Dojo die Seite **Verbinden** und lege einen API-Schlüssel an. Er wird nur einmal angezeigt. Ohne Anmeldung brauchst du keinen Schlüssel.
+
+2. Richte dein Programm ein:
+
+   <Tabs>
+   <TabItem label="Claude Code">
+
+   ```bash
+   claude mcp add --transport http scrape-dojo http://localhost:8080/api/mcp \
+     --header "Authorization: Bearer sdj_dein-api-key"
+   ```
+
+   </TabItem>
+   <TabItem label="Andere Programme">
+
+   ```json
+   {
+     "mcpServers": {
+       "scrape-dojo": {
+         "type": "http",
+         "url": "http://localhost:8080/api/mcp",
+         "headers": { "Authorization": "Bearer sdj_dein-api-key" }
+       }
+     }
+   }
+   ```
+
+   </TabItem>
+   </Tabs>
+
+3. Bitte um einen Workflow. Der Assistent sieht sich die Seite an, baut den Workflow, prüft ihn, speichert ihn und probiert ihn aus.
+
+</Steps>
+
+Die Seite **Verbinden** zeigt beide Vorlagen mit deiner eigenen Adresse.
+
+## 🧰 Was ein Assistent kann
+
+| Werkzeug | Zweck |
+|----------|-------|
+| `list_actions` | Alle Aktionen mit ihren Einstellungen |
+| `inspect_page` | Eine Seite öffnen und ihr HTML liefern, um Selektoren zu finden |
+| `list_workflows`, `get_workflow` | Workflows lesen |
+| `validate_workflow` | Einen Workflow prüfen, ohne ihn zu speichern |
+| `create_workflow`, `update_workflow`, `delete_workflow` | Workflows anlegen, ändern und löschen |
+| `run_workflow` | Einen Workflow starten und die Ergebnisse liefern |
+| `get_run`, `list_runs` | Status, Fehler und Ergebnisse von Läufen |
+| `list_secrets` | Namen der Secrets, niemals ihre Werte |
+
+<Aside type="caution">
+Ein Schlüssel hat die Rechte der Person, die ihn angelegt hat. Nur Schlüssel von Admins können Workflows anlegen, ändern und löschen oder mit `inspect_page` Seiten öffnen. Ein Workflow steuert einen echten Browser in deinem Netz. Gib einen Schlüssel deshalb nur Programmen, denen du vertraust, und jedem einen eigenen. Widerrufen kannst du ihn auf der Seite **Verbinden**.
+</Aside>
+
+## 🌐 REST-API
+
+```bash
+# Workflow mit Werten starten, die Antwort enthält die ID des Laufs
+curl -X POST http://localhost:8080/api/workflows/preise-pruefen/runs \
+  -H "Authorization: Bearer sdj_dein-api-key" \
+  -H "Content-Type: application/json" \
+  -d '{"variables": {"category": "books"}}'
+# {"runId":"run-1704067200000-abc123"}
+
+# Status, Fehler und Ergebnisse
+curl http://localhost:8080/api/workflows/preise-pruefen/runs/run-1704067200000-abc123 \
+  -H "Authorization: Bearer sdj_dein-api-key"
+```
+
+Das funktioniert auch als Webhook: Jeder Dienst, der einen HTTP-Request mit Header senden kann, kann einen Workflow starten.
+
+Einen Workflow prüfen, zum Beispiel in einer CI-Pipeline:
+
+```bash
+curl -X POST http://localhost:8080/api/workflows/validate \
+  -H "Authorization: Bearer sdj_dein-api-key" \
+  -H "Content-Type: application/json" \
+  -d '{"definition": {"id": "demo", "steps": []}}'
+```
+
+Die Antwort enthält `valid` und eine Liste `issues` mit der genauen Stelle jedes Problems. Alle Endpunkte stehen in der [API-Referenz](/de/developer/api-reference/#workflows).
+
+## 🔍 Fehlersuche
+
+| Antwort | Grund |
+|---------|-------|
+| `401` | Der Schlüssel fehlt, ist falsch oder widerrufen |
+| `403` | Die Person zum Schlüssel ist kein Admin, oder eine Website hat die Anfrage von einem Origin gesendet, der nicht in `SCRAPE_DOJO_CORS_ORIGIN` steht |
+| `409` | Der Workflow läuft bereits oder wurde seit dem Lesen geändert |
+| `422` | Der Workflow hat Fehler, siehe `issues` |

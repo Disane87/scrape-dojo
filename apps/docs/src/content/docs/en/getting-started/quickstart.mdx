@@ -276,11 +276,11 @@ The scrape runs three actions in sequence:
 
 2. You'll see your scrape "my-first-scrape" in the overview — Scrape Dojo automatically picks up new config files (hot reload).
 
-3. Click on the scrape to open the detail view.
+3. Click on the scrape to open it in the [workflow editor](/en/user-guide/workflow-editor/).
 
 4. Click **"Run"** to start the scrape.
 
-5. Watch the live execution in real-time via Server-Sent Events (SSE) right in the UI. You'll see every step and every action with its status and result.
+5. Watch it live: every node shows its status, and **Runs** lists every step and action with its result.
 
 </Steps>
 
@@ -301,7 +301,7 @@ curl http://localhost:3000/api/scrape/my-first-scrape
 You can also pass variables when starting:
 
 ```bash
-curl -X POST http://localhost:3000/api/scrape/my-first-scrape \
+curl -X POST http://localhost:3000/api/workflows/my-first-scrape/runs \
   -H "Content-Type: application/json" \
   -d '{ "variables": { "targetUrl": "https://example.org" } }'
 ```

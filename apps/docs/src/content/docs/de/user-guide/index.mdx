@@ -9,7 +9,7 @@ import { Card, CardGrid, Aside, Tabs, TabItem, LinkCard } from '@astrojs/starlig
 
 Willkommen im Benutzerhandbuch! Hier findest du alles, was du brauchst, um mit Scrape Dojo produktiv zu arbeiten. Egal ob du gerade erst anfängst oder schon komplexe Workflows baust — diese Seite gibt dir den Überblick und zeigt dir, wo du was findest.
 
-Scrape Dojo ist eine deklarative Web-Scraping- und Browser-Automatisierungsplattform. Du definierst deine Scrapes als JSONC-Konfigurationen, und die Plattform kümmert sich um den Rest: Browser starten, Actions ausführen, Daten sammeln, Ergebnisse speichern.
+Scrape Dojo ist eine deklarative Web-Scraping- und Browser-Automatisierungsplattform. Du baust deine Scrapes im visuellen Editor oder als JSONC-Dateien, und die Plattform kümmert sich um den Rest: Browser starten, Actions ausführen, Daten sammeln, Ergebnisse speichern.
 
 ## 🚀 Was Scrape Dojo kann
 
@@ -48,8 +48,8 @@ Actions sind die Bausteine jedes Scrapes. Jede Action hat einen `name` (Bezeichn
 |--------|-------------|
 | `extract` | Extrahiert Daten aus einem einzelnen Element |
 | `extractAll` | Extrahiert Daten aus mehreren Elementen (gibt Array zurück) |
-| `get` | HTTP-GET-Anfrage an eine URL |
-| `getAll` | Mehrere HTTP-GET-Anfragen parallel ausführen |
+| `get` | Merkt sich ein Element für spätere Actions |
+| `getAll` | Merkt sich mehrere Elemente, meist für eine Schleife |
 
 ### 🔄 Ablaufsteuerung
 
@@ -76,7 +76,7 @@ Actions sind die Bausteine jedes Scrapes. Jede Action hat einen `name` (Bezeichn
 | `download` | Lädt eine Datei herunter |
 | `fileExists` | Prüft ob eine Datei existiert |
 | `notify` | Sendet eine Benachrichtigung an die UI |
-| `display` | Erzeugt ein Artefakt (JSON, Tabelle, Bild etc.) für die Run-Ansicht |
+| `artifacts` | Erzeugt ein Artefakt (JSON, Tabelle, Bild etc.) für die Run-Ansicht |
 
 <Aside type="tip">
 Die vollständige Referenz mit allen Parametern und Beispielen findest du unter [Actions-Referenz](/de/user-guide/actions/).
@@ -87,6 +87,16 @@ Die vollständige Referenz mit allen Parametern und Beispielen findest du unter 
 Hier sind die wichtigsten Themen, die du kennen solltest. Klick dich durch — jede Seite erklärt ein Konzept im Detail mit Beispielen:
 
 <CardGrid>
+  <LinkCard
+    title="🧩 Workflow-Editor"
+    description="Workflows auf einer Fläche bauen statt JSON zu schreiben"
+    href="/de/user-guide/workflow-editor/"
+  />
+  <LinkCard
+    title="🤖 KI-Assistenten & API"
+    description="KI-Assistenten und eigene Programme Workflows bauen und starten lassen"
+    href="/de/user-guide/ai-assistants/"
+  />
   <LinkCard
     title="📐 Konfigurationsformat"
     description="JSONC-Aufbau: Scrapes, Metadaten, Steps und Actions"

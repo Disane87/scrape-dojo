@@ -177,13 +177,13 @@ For automated access (CI/CD, monitoring, external systems), there are API keys:
 |--------|---------|
 | **Format** | Prefix `sdj_` followed by a random string |
 | **Storage** | SHA256 hash in the database (plaintext is only shown once) |
-| **Header** | `X-API-Key: sdj_your-api-key` |
-| **Creation** | Via the UI (settings) or `POST /api/auth/api-keys` |
+| **Header** | `Authorization: Bearer sdj_your-api-key` or `X-API-Key: sdj_your-api-key` |
+| **Creation** | On the **Connect** page or `POST /api/users/me/api-keys` |
 
 ### Usage
 
 ```bash
-curl http://localhost:3000/api/scrape \
+curl http://localhost:3000/api/workflows \
   -H "X-API-Key: sdj_abc123def456"
 ```
 

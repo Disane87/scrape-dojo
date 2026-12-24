@@ -62,15 +62,18 @@ The API uses a modular NestJS architecture:
 - **AuthModule** — JWT + local strategy, OIDC/SSO, MFA/TOTP, API keys. Auth is conditionally enabled via `SCRAPE_DOJO_AUTH_ENABLED` env var. JwtAuthGuard is registered as a global guard when auth is enabled
 - **EventsModule** — Server-Sent Events for real-time scrape status updates to the UI
 - **SecretsModule** — Encrypted at-rest storage using `SCRAPE_DOJO_ENCRYPTION_KEY`
+- **Workflows** (`src/workflows/`) — Create, change, check and run workflow files via `/api/workflows` and the MCP server `/api/mcp`
 - **PuppeteerService** — Manages headless Chrome instances with stealth plugin
 
 Global middleware configured in `main.ts`: ValidationPipe (whitelist + transform), Helmet, CORS, rate limiting on auth endpoints.
 
-API routes are all prefixed with `/api`: `/api/scrape`, `/api/auth/*`, `/api/secrets`, `/api/variables`, `/api/files`, `/api/health`, `/api/docs` (Swagger).
+API routes are all prefixed with `/api`: `/api/scrape`, `/api/workflows`, `/api/mcp`, `/api/auth/*`, `/api/secrets`, `/api/variables`, `/api/files`, `/api/health`, `/api/docs` (Swagger).
 
 ### Frontend (Angular UI)
 
-- **State**: BehaviorSubject-based store service (`store/store.service.ts`)
+- **Layout**: `layout/shell` (navigation, OTP dialogs, notifications) around the `pages/` (workflows, workflow, runs, variables, connect, logs)
+- **Workflow editor**: `workflow-editor/` — `workflow-tree.ts` (pure functions on the definition), `workflow-editor.store.ts` (draft, undo, save), canvas and settings forms generated from the action metadata
+- **State**: BehaviorSubject-based store service (`store/store.service.ts`), signals for the editor
 - **i18n**: Transloco with English and German (`@jsverse/transloco`)
 - **Styling**: Tailwind CSS 4 with Iconify icons
 - **Auth**: Guards (authGuard, guestGuard, setupGuard) + HTTP interceptor for JWT
