@@ -106,7 +106,7 @@ export class OidcCallbackComponent implements OnInit {
           const returnUrl = params['return_url']
             ? decodeURIComponent(params['return_url'])
             : '/';
-          this.router.navigate([returnUrl]);
+          this.router.navigateByUrl(returnUrl);
         },
         error: (err) => {
           console.error('Failed to load user profile:', err);

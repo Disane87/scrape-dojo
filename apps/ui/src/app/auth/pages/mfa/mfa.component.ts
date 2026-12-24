@@ -235,11 +235,11 @@ export class MfaComponent implements OnInit {
           this.authService.loadUserProfile().subscribe({
             next: () => {
               this.isLoading = false;
-              this.router.navigate([this.returnUrl]);
+              this.router.navigateByUrl(this.returnUrl);
             },
             error: () => {
               this.isLoading = false;
-              this.router.navigate([this.returnUrl]);
+              this.router.navigateByUrl(this.returnUrl);
             },
           });
         },
