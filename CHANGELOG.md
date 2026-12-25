@@ -1,3 +1,9 @@
+## [1.16.1](https://github.com/disane87/scrape-dojo/compare/v1.16.0...v1.16.1) (2026-12-25)
+
+### 🛠️ Fixes
+
+- **🐳 docker:** build the release image although puppeteer dropped other platforms (#214) ([28dd509](https://github.com/disane87/scrape-dojo/commit/28dd5099c3ee9a171efa1290bb3e33149ca8618d)), closes [#214](https://github.com/disane87/scrape-dojo/issues/214)
+
 ## [1.16.0](https://github.com/disane87/scrape-dojo/compare/v1.15.1...v1.16.0) (2026-12-24)
 
 ### 🚀 Features
