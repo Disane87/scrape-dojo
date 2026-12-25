@@ -54,7 +54,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --prod --no-frozen-lockfile --ignore-scripts
 
 # Stage 3: Production - Puppeteer base with nginx
-FROM ghcr.io/puppeteer/puppeteer:26.3.0 AS production
+# shortcut: the base image only exists for amd64, so the arm64 image needs emulation
+# (as in earlier releases); install Chromium on a Debian base for native arm64
+FROM --platform=linux/amd64 ghcr.io/puppeteer/puppeteer:26.3.0 AS production
 
 # Switch to root for system package installation
 USER root
