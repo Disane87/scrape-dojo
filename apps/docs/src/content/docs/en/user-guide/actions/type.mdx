@@ -92,3 +92,7 @@ The `condition` is evaluated as a Handlebars template. The input only runs if th
 <Aside type="tip">
 The `type` action automatically clears the input field before typing. So you don't need to worry about old text sticking around. If direct typing doesn't work (some React apps can be picky), Scrape Dojo automatically falls back to a JavaScript-based approach.
 </Aside>
+
+<Aside type="note">
+Some login pages, such as Amazon, ask for a passkey as soon as they load. In Docker and in production, Chrome runs without a window, and its invisible passkey dialog would block typing and clicking. Scrape Dojo therefore suppresses the dialog. Signing in with a passkey is not possible there: use your password in workflows.
+</Aside>

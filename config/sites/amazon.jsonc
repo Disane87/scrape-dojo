@@ -5,7 +5,7 @@
       "id": "amazon",
       "metadata": {
         "description": "Amazon order history & invoice scraper",
-        "version": "2.2.0",
+        "version": "2.2.1",
         "author": "gh:@disane87",
         "email": "mfranke87@icloud.com",
         "icon": "dbi:amazon:light",
@@ -197,6 +197,15 @@
               "action": "navigate",
               "params": {
                 "url": "https://www.amazon.de/your-orders/orders"
+              }
+            },
+            {
+              // Ohne Login leitet Amazon auf /ap/signin um: Dann soll der Lauf fehlschlagen statt leer durchzulaufen
+              "name": "Check login",
+              "action": "waitForSelector",
+              "params": {
+                "selector": "#time-filter",
+                "timeout": 15000
               }
             },
             {
