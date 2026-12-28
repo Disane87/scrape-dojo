@@ -118,7 +118,10 @@ export class RunDialogComponent implements OnInit {
 
     if (stored !== undefined) {
       if (variable.type === 'boolean') return stored.toLowerCase() === 'true';
-      return variable.type === 'number' ? Number(stored) : stored;
+      // Leer heißt nicht gesetzt: Number('') wäre 0
+      return variable.type === 'number' && !this.isBlank(stored)
+        ? Number(stored)
+        : stored;
     }
     return (
       variable.defaultValue ??
