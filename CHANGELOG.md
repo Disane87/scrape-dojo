@@ -1,3 +1,9 @@
+## [1.16.2](https://github.com/disane87/scrape-dojo/compare/v1.16.1...v1.16.2) (2026-12-28)
+
+### 🛠️ Fixes
+
+- **🕷️ scrape:** keep passkey dialogs from blocking the login (#215) ([8be83e1](https://github.com/disane87/scrape-dojo/commit/8be83e16942a3a5ab4c9b3e019966e865052c6e3)), closes [#215](https://github.com/disane87/scrape-dojo/issues/215) [#137](https://github.com/disane87/scrape-dojo/issues/137)
+
 ## [1.16.1](https://github.com/disane87/scrape-dojo/compare/v1.16.0...v1.16.1) (2026-12-25)
 
 ### 🛠️ Fixes
