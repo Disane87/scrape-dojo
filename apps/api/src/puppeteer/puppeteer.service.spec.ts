@@ -338,6 +338,7 @@ describe('PuppeteerService', () => {
         isClosed: vi.fn().mockReturnValue(false),
         setViewport: vi.fn().mockResolvedValue(undefined),
         setUserAgent: vi.fn().mockResolvedValue(undefined),
+        createCDPSession: vi.fn().mockResolvedValue({ send: vi.fn() }),
         url: vi.fn().mockReturnValue('about:blank'),
       };
       const mockBrowser = {
@@ -360,6 +361,7 @@ describe('PuppeteerService', () => {
       close: vi.fn().mockResolvedValue(undefined),
       setViewport: vi.fn().mockResolvedValue(undefined),
       setUserAgent: vi.fn().mockResolvedValue(undefined),
+      createCDPSession: vi.fn().mockResolvedValue({ send: vi.fn() }),
       url: vi.fn().mockReturnValue('about:blank'),
       ...overrides,
     });
@@ -395,6 +397,25 @@ describe('PuppeteerService', () => {
         userAgent: expect.stringContaining('Chrome/150.0.0.0'),
       });
     });
+
+    it.each([
+      { headless: true, calls: [['WebAuthn.enable', { enableUI: false }]] },
+      { headless: false, calls: [] },
+    ])(
+      'should suppress passkey dialogs only when headless ($headless)',
+      async ({ headless, calls }) => {
+        (service as any).headless = headless;
+        const send = vi.fn().mockResolvedValue(undefined);
+        const page = createMockPage({
+          createCDPSession: vi.fn().mockResolvedValue({ send }),
+        });
+        (service as any).browser = createMockBrowser([page]);
+
+        await service.newPage();
+
+        expect(send.mock.calls).toEqual(calls);
+      },
+    );
 
     it('should create new page when no pages exist', async () => {
       service.currentPage = null;

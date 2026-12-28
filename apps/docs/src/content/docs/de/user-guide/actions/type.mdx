@@ -92,3 +92,7 @@ Die `condition` wird als Handlebars-Template ausgewertet. Nur wenn das Ergebnis 
 <Aside type="tip">
 Die `type`-Action leert das Eingabefeld vor dem Tippen automatisch. Du musst dir also keine Sorgen machen, dass alter Text stehen bleibt. Falls das direkte Tippen nicht funktioniert (manche React-Apps sind da eigen), versucht Scrape Dojo automatisch einen Fallback über JavaScript.
 </Aside>
+
+<Aside type="note">
+Manche Login-Seiten, z.B. Amazon, fragen beim Laden sofort nach einem Passkey. In Docker und in Produktion läuft Chrome ohne Fenster, und der unsichtbare Passkey-Dialog würde Tippen und Klicken blockieren. Scrape Dojo unterdrückt ihn deshalb. Eine Anmeldung per Passkey ist dort nicht möglich: Nutze in Workflows dein Passwort.
+</Aside>

@@ -20,6 +20,7 @@ export class PuppeteerService implements OnModuleDestroy {
   private browserPromise: Promise<Browser> | null = null;
   private debug: boolean;
   private inDocker: boolean;
+  private headless: boolean;
   private arguments: string[];
 
   public currentPage: puppeteer.Page;
@@ -35,6 +36,10 @@ export class PuppeteerService implements OnModuleDestroy {
     this.inDocker =
       process.env.DOCKER_ENV === 'true' ||
       process.env.SCRAPE_DOJO_DOCKER_ENV === 'true';
+    this.headless =
+      this.inDocker ||
+      process.env.SCRAPE_DOJO_NODE_ENV === 'production' ||
+      process.env.NODE_ENV === 'production';
     this.arguments = [];
 
     if (this.inDocker) {
@@ -199,10 +204,7 @@ export class PuppeteerService implements OnModuleDestroy {
     this.logger.log(`🍪 Using persistent browser data from: ${userDataDir}`);
 
     return (await puppeteerExtra.launch({
-      headless:
-        this.inDocker ||
-        process.env.SCRAPE_DOJO_NODE_ENV === 'production' ||
-        process.env.NODE_ENV === 'production',
+      headless: this.headless,
       args: this.arguments,
       dumpio: false,
       devtools: this.debug,
@@ -288,6 +290,24 @@ export class PuppeteerService implements OnModuleDestroy {
     }
   }
 
+  private async configurePage(
+    page: puppeteer.Page,
+    userAgent: string,
+  ): Promise<void> {
+    await page.setViewport({
+      width: 1920,
+      height: 1080,
+      deviceScaleFactor: 1,
+    });
+    await page.setUserAgent({ userAgent });
+
+    // Der Passkey-Dialog von Chrome ist headless unsichtbar und verschluckt alle Tasten und Klicks (#137)
+    if (this.headless) {
+      const session = await page.createCDPSession();
+      await session.send('WebAuthn.enable', { enableUI: false });
+    }
+  }
+
   // Methode, um eine Seite zu erhalten - verwendet existierende oder erstellt neue
   public async newPage(): Promise<puppeteer.Page> {
     const browser = await this.getBrowser();
@@ -337,12 +357,7 @@ export class PuppeteerService implements OnModuleDestroy {
     const userAgent = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
 
     try {
-      await this.currentPage.setViewport({
-        width: 1920,
-        height: 1080,
-        deviceScaleFactor: 1,
-      });
-      await this.currentPage.setUserAgent({ userAgent });
+      await this.configurePage(this.currentPage, userAgent);
     } catch (error) {
       // Wenn die Page während der Konfiguration geschlossen wurde, erstelle eine neue
       if (
@@ -353,12 +368,7 @@ export class PuppeteerService implements OnModuleDestroy {
           '⚠️ Page closed during configuration, creating new page',
         );
         this.currentPage = await this.openPage(browser);
-        await this.currentPage.setViewport({
-          width: 1920,
-          height: 1080,
-          deviceScaleFactor: 1,
-        });
-        await this.currentPage.setUserAgent({ userAgent });
+        await this.configurePage(this.currentPage, userAgent);
       } else {
         throw error;
       }
