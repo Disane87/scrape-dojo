@@ -57,6 +57,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
 # The Puppeteer image only exists for amd64
 FROM --platform=linux/amd64 ghcr.io/puppeteer/puppeteer:26.3.0 AS base-amd64
 
+# Switch to root for system package installation
 USER root
 
 # arm64: same user, plus the libraries that Chrome needs
