@@ -1,3 +1,9 @@
+## [1.16.3](https://github.com/disane87/scrape-dojo/compare/v1.16.2...v1.16.3) (2026-12-30)
+
+### 🛠️ Fixes
+
+- **🎨 ui:** keep an empty number variable empty in the run dialog (#218) ([51b74a0](https://github.com/disane87/scrape-dojo/commit/51b74a01704bf07a5faa8bb033f8b9eb792377d4)), closes [#218](https://github.com/disane87/scrape-dojo/issues/218)
+
 ## [1.16.2](https://github.com/disane87/scrape-dojo/compare/v1.16.1...v1.16.2) (2026-12-28)
 
 ### 🛠️ Fixes
