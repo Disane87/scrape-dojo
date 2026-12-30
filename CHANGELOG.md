@@ -1,3 +1,9 @@
+## [1.16.4](https://github.com/disane87/scrape-dojo/compare/v1.16.3...v1.16.4) (2026-12-30)
+
+### 🛠️ Fixes
+
+- **🐳 docker:** build a native arm64 image (#220) ([d9b1637](https://github.com/disane87/scrape-dojo/commit/d9b1637c5df2a30394170ff23bd1aaa57b111167)), closes [#220](https://github.com/disane87/scrape-dojo/issues/220)
+
 ## [1.16.3](https://github.com/disane87/scrape-dojo/compare/v1.16.2...v1.16.3) (2026-12-30)
 
 ### 🛠️ Fixes
